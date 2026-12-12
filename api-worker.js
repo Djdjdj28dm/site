@@ -35,10 +35,12 @@
 const TTL = 60 * 60 * 24 * 90; // 90 gün
 
 function cors(env, origin) {
-  const allowed = env.ALLOWED_ORIGIN || "*";
-  const ok = !allowed || allowed === "*" || (origin && origin.startsWith(allowed));
+  // ALLOWED_ORIGIN boşsa herkese açık çalış (site çalışsın diye)
+  const allowed = (env.ALLOWED_ORIGIN || "").trim();
+  const herkes = !allowed || allowed === "*";
+  const ok = herkes || (origin && origin.startsWith(allowed));
   return {
-    "Access-Control-Allow-Origin": ok ? (origin || allowed) : allowed,
+    "Access-Control-Allow-Origin": ok ? (origin || "*") : allowed,
     "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
     "Access-Control-Allow-Headers": "Content-Type, X-Admin-Key",
     "Access-Control-Max-Age": "86400",
@@ -127,7 +129,11 @@ async function handle(request, env) {
         tumBindingler: Object.keys(env),
         kodSurumu: "v4-esnek",
       };
+      // origin opsiyonel: eksikse herkese açık çalışır, sadece uyarı
       const ready = checks.kv && checks.adminKey;
+      checks.originUyari = checks.origin === "(ayarlanmamış)"
+        ? "ALLOWED_ORIGIN yok — site yine çalışır, sadece güvenlik sıkı değil"
+        : null;
       return json({ ok: ready, hazir: ready, kontroller: checks }, ready ? 200 : 503, headers);
     }
 
