@@ -371,11 +371,29 @@
           if (v > window.Wallet.balance()) { err.textContent = "Bakiyenden fazla çekemezsin"; return; }
           if (v < 50) { err.textContent = "En az ₺50,00"; return; }
           err.textContent = "";
-          window.Wallet.setBalance(window.Wallet.balance() - v);
-          window.Wallet.addTx({ type:"withdraw", ico:"⇪", name:"Çekim talebi",
-            date:new Date().toLocaleString("tr-TR"), amount:"−" + window.Wallet.money(v), status:"BEKLİYOR" });
+
+          btn.disabled = true; btn.textContent = "GÖNDERİLİYOR…";
+
+          var u = {};
+          try { u = JSON.parse(localStorage.getItem("op_user") || "null") || {}; } catch(e){ u = {}; }
+
+          var wd = window.Wallet.createWithdraw(v, "Havale / EFT", {
+            sender: u.name || ""
+          });
+
+          if (!wd.ok) {
+            btn.disabled = false; btn.textContent = "ÇEKİM TALEBİ GÖNDER";
+            err.textContent = wd.error || "Talep oluşturulamadı";
+            return;
+          }
+
+          btn.disabled = false; btn.textContent = "ÇEKİM TALEBİ GÖNDER";
+
           box.innerHTML = '<div class="dep-sent"><div class="dep-sent-ico">⏳</div><h3>Çekim talebin alındı</h3>' +
-            '<p>Tutar bakiyenden düşüldü, onaydan sonra ödenecek.</p></div>' +
+            '<p>Tutar bakiyenden düşüldü. Yönetim onayladığında ödemen yapılır; reddedilirse tutar bakiyene geri eklenir.</p>' +
+            '<div class="dep-code"><span>TALEP KODU</span><b>' + wd.req.code + '</b></div>' +
+            '<div class="dep-sent-row"><span>Tutar</span><b>' + window.Wallet.money(v) + '</b></div>' +
+            '</div>' +
             '<button class="btn" id="wdDone" style="width:100%;height:42px;margin-top:12px">KAPAT</button>';
           box.querySelector("#wdDone").addEventListener("click", function(){
             document.getElementById("modal").classList.remove("open");
