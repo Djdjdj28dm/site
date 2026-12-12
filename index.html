@@ -4,556 +4,72 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#0b0c0f">
-<meta name="description" content="Oyun Portalı — yerel arayüz taslağı. Gerçek hesap, ödeme veya bahis işlemi içermez.">
-<title>Oyun Portalı — Yerel Arayüz Taslağı</title>
+<meta name="description" content="Oyun Portal — yerel arayüz taslağı. Gerçek hesap, ödeme veya bahis işlemi içermez.">
+<title>Oyun Portal — Spor Bahisleri ve Casino</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
-<style>
-:root{
-  --bg:#0b0c0f;--panel:#16171c;--panel-2:#1e2026;--panel-3:#262830;
-  --line:#2c2e36;--line-2:#3a3d46;
-  --muted:#9a9ca6;--muted-2:#71747e;
-  --text:#f2f3f5;--accent:#e63a43;--accent-2:#b9222b;--accent-soft:#3a1a1e;
-  --green:#1fbf74;--radius:12px;--radius-sm:8px;
-  --shadow:0 18px 50px rgba(0,0,0,.45);
-  --max:1560px;
-}
-*{box-sizing:border-box}
-html{scroll-behavior:smooth}
-body{
-  margin:0;background:var(--bg);color:var(--text);
-  font:15px/1.5 Inter,system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;
-  -webkit-font-smoothing:antialiased;
-}
-button,input,select{font:inherit}
-button{color:inherit;cursor:pointer;border:0;background:none}
-a{color:inherit;text-decoration:none}
-img{max-width:100%;display:block}
-:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
-::selection{background:var(--accent);color:#fff}
-
-/* ---------- demo strip ---------- */
-.demo-strip{
-  position:sticky;top:0;z-index:60;
-  display:flex;align-items:center;justify-content:center;gap:10px;
-  background:linear-gradient(90deg,#7d1c22,#9a242c 50%,#7d1c22);
-  color:#fff;padding:7px 14px;font-size:11.5px;font-weight:600;
-  letter-spacing:.04em;text-align:center;
-}
-.demo-strip .dot{width:6px;height:6px;border-radius:50%;background:#ffd7d9;flex:0 0 auto;box-shadow:0 0 0 3px rgba(255,255,255,.14)}
-
-/* ---------- layout ---------- */
-.layout{display:grid;grid-template-columns:280px minmax(0,1fr);min-height:calc(100vh - 32px);max-width:var(--max);margin:0 auto}
-.sidebar{
-  background:#111216;border-right:1px solid var(--line);
-  padding:16px 14px 28px;position:sticky;top:32px;height:calc(100vh - 32px);overflow:auto;
-  scrollbar-width:thin;scrollbar-color:var(--line-2) transparent;
-}
-.main{min-width:0}
-
-/* ---------- search ---------- */
-.search{
-  display:flex;align-items:center;gap:10px;
-  padding:0 13px;height:44px;color:var(--muted-2);
-  border:1px solid var(--line);background:#17181d;
-  border-radius:var(--radius-sm);margin-bottom:18px;
-  transition:border-color .15s,background .15s;
-}
-.search:focus-within{border-color:var(--accent);background:#1b1c22;color:var(--muted)}
-.search svg{flex:0 0 auto}
-.search input{background:none;border:0;outline:0;color:var(--text);width:100%;min-width:0;font-size:13.5px}
-.search input::placeholder{color:var(--muted-2)}
-
-/* ---------- sidebar blocks ---------- */
-.side-title{
-  display:flex;justify-content:space-between;align-items:center;gap:8px;
-  padding:11px 12px;background:var(--panel);border:1px solid var(--line);
-  border-bottom:0;border-radius:var(--radius-sm) var(--radius-sm) 0 0;
-  font-weight:700;font-size:13px;letter-spacing:.01em;
-}
-.side-title button{font-size:11px;color:var(--accent);font-weight:700}
-.sports-icons{
-  display:grid;grid-template-columns:repeat(3,1fr);gap:8px;
-  padding:10px;background:#141519;border:1px solid var(--line);
-  border-radius:0 0 var(--radius-sm) var(--radius-sm);margin-bottom:18px;
-}
-.sport-mini{
-  height:56px;border-radius:var(--radius-sm);background:var(--panel-2);
-  border:1px solid transparent;display:grid;place-items:center;position:relative;
-  font-size:19px;transition:.15s;
-}
-.sport-mini:hover{background:var(--panel-3);border-color:var(--line-2);transform:translateY(-1px)}
-.sport-mini b{position:absolute;top:4px;right:6px;font-size:10px;font-weight:700;color:var(--muted-2)}
-.sport-mini small{position:absolute;bottom:3px;font-size:9px;color:var(--muted-2);font-weight:600;letter-spacing:.03em}
-
-.side-links{display:grid;gap:6px}
-.side-link{
-  display:flex;align-items:center;gap:12px;
-  padding:11px 12px;border:1px solid transparent;background:#16171c;
-  border-radius:var(--radius-sm);text-align:left;font-weight:600;font-size:13.5px;
-  transition:.15s;
-}
-.side-link:hover{background:var(--panel-2);border-color:var(--line-2)}
-.side-link .ico{width:20px;text-align:center;font-size:16px;color:var(--muted);flex:0 0 auto}
-.side-link .badge{
-  margin-left:auto;font-size:9.5px;font-weight:700;letter-spacing:.05em;
-  color:var(--muted-2);background:#23252c;border-radius:4px;padding:2px 6px;
-}
-.side-foot{margin-top:22px;padding:12px;border:1px dashed var(--line-2);border-radius:var(--radius-sm);font-size:11.5px;color:var(--muted-2);line-height:1.5}
-
-/* ---------- topbar ---------- */
-.topbar{
-  height:76px;background:rgba(20,21,26,.92);backdrop-filter:blur(12px);
-  border-bottom:1px solid var(--line);display:flex;align-items:center;gap:18px;
-  padding:0 24px;position:sticky;top:32px;z-index:50;
-}
-.menu-btn,.icon-btn{
-  width:38px;height:38px;display:grid;place-items:center;border-radius:var(--radius-sm);
-  color:#cfd1d8;font-size:19px;transition:.15s;flex:0 0 auto;
-}
-.menu-btn{display:none}
-.menu-btn:hover,.icon-btn:hover{background:var(--panel-2);color:#fff}
-.brand{
-  font-size:25px;font-weight:900;letter-spacing:-1px;white-space:nowrap;
-  display:flex;align-items:baseline;gap:1px;
-}
-.brand em{font-style:normal;color:var(--accent)}
-.brand .brand-dot{color:var(--accent);font-size:25px;line-height:1}
-.top-actions{display:flex;align-items:center;gap:4px;margin-left:8px}
-.top-actions a{
-  font-size:12.5px;font-weight:600;color:var(--muted);
-  padding:8px 11px;border-radius:var(--radius-sm);transition:.15s;
-}
-.top-actions a:hover{background:var(--panel-2);color:#fff}
-.top-actions .live-pill{color:#fff;display:flex;align-items:center;gap:7px}
-.top-actions .live-dot{width:7px;height:7px;border-radius:50%;background:var(--accent);animation:pulse 2s infinite}
-@keyframes pulse{0%,100%{opacity:1;box-shadow:0 0 0 0 rgba(230,58,67,.5)}50%{opacity:.65;box-shadow:0 0 0 5px rgba(230,58,67,0)}}
-.top-right{margin-left:auto;display:flex;align-items:center;gap:10px}
-.socials{display:flex;gap:6px;margin-right:4px}
-.socials a{width:32px;height:32px;display:grid;place-items:center;border-radius:var(--radius-sm);color:var(--muted);font-size:14px;transition:.15s}
-.socials a:hover{background:var(--panel-2);color:#fff}
-.action-btn{
-  border:1px solid var(--line-2);background:transparent;border-radius:var(--radius-sm);
-  padding:0 18px;height:40px;font-weight:700;font-size:13px;transition:.15s;white-space:nowrap;
-}
-.action-btn:hover{background:var(--panel-2);border-color:var(--muted-2)}
-.action-btn.primary{background:var(--accent);border-color:var(--accent);color:#fff}
-.action-btn.primary:hover{background:#f04a52;border-color:#f04a52}
-
-/* ---------- category bar ---------- */
-.category-bar{
-  display:flex;align-items:center;gap:6px;overflow:auto;white-space:nowrap;
-  background:#14151a;padding:10px 24px;border-bottom:1px solid var(--line);
-  scrollbar-width:none;
-}
-.category-bar::-webkit-scrollbar{display:none}
-.category-bar button{
-  padding:8px 14px;border-radius:100px;font-weight:700;font-size:13px;color:var(--muted);
-  border:1px solid transparent;transition:.15s;
-}
-.category-bar button:hover{color:#fff;background:var(--panel-2)}
-.category-bar button.is-active{color:#fff;background:var(--accent-soft);border-color:#6b2a30}
-
-/* ---------- content ---------- */
-.content{padding:20px 24px 56px;display:grid;gap:34px}
-
-/* ---------- hero ---------- */
-.hero{
-  position:relative;border-radius:16px;overflow:hidden;min-height:340px;
-  display:grid;grid-template-columns:1.05fr .95fr;align-items:center;gap:20px;
-  padding:44px clamp(24px,5vw,72px);
-  background:
-    radial-gradient(900px 420px at 78% 45%,rgba(230,58,67,.28),transparent 62%),
-    radial-gradient(600px 300px at 8% 0%,rgba(56,98,237,.16),transparent 60%),
-    linear-gradient(150deg,#191a20,#101115 70%);
-  border:1px solid var(--line);
-}
-.hero:before{
-  content:"";position:absolute;inset:0;pointer-events:none;
-  background:repeating-linear-gradient(125deg,transparent 0 70px,rgba(255,255,255,.022) 70px 71px);
-}
-.hero-copy{position:relative;z-index:2;max-width:520px}
-.pill{
-  display:inline-flex;align-items:center;gap:7px;
-  background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.1);
-  border-radius:100px;padding:6px 12px;font-size:11px;font-weight:700;
-  letter-spacing:.05em;color:#d6d7dc;
-}
-.pill.warn{background:var(--accent-soft);border-color:#6b2a30;color:#ffb8bc}
-.hero h1{
-  font-size:clamp(32px,3.4vw,50px);line-height:1.04;margin:18px 0 14px;
-  font-weight:900;letter-spacing:-1.6px;
-}
-.hero h1 em{font-style:normal;color:#ff4d56}
-.hero p{color:var(--muted);margin:0 0 26px;font-size:14.5px;max-width:430px}
-.hero-cta{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
-.btn{
-  display:inline-flex;align-items:center;justify-content:center;gap:8px;
-  height:46px;padding:0 24px;border-radius:var(--radius-sm);font-weight:800;font-size:14px;
-  border:1px solid transparent;transition:.15s;
-}
-.btn-primary{background:var(--accent);color:#fff;box-shadow:0 10px 26px rgba(230,58,67,.28)}
-.btn-primary:hover{background:#f04a52;transform:translateY(-1px)}
-.btn-ghost{border-color:var(--line-2);color:#e8e9ec}
-.btn-ghost:hover{background:rgba(255,255,255,.06);border-color:var(--muted-2)}
-.hero-art{position:relative;display:grid;place-items:center;min-height:250px}
-.disc{
-  width:196px;height:196px;border-radius:50%;
-  background:radial-gradient(circle at 34% 28%,#ff858b,#ec3c46 36%,#8b2028 68%,#3c171c 80%);
-  border:8px solid #ff6b72;
-  box-shadow:0 22px 60px rgba(232,54,69,.34),inset -16px -20px 30px rgba(76,16,21,.7),inset 8px 10px 18px rgba(255,155,159,.6);
-  display:grid;place-items:center;transform:rotate(-12deg);
-}
-.disc span{font-size:82px;transform:rotate(12deg);filter:drop-shadow(0 8px 6px rgba(60,10,14,.7))}
-.hero-chip{
-  position:absolute;right:6%;bottom:14%;
-  background:#92232d;color:#fff;padding:10px 16px;border-radius:var(--radius-sm);
-  font-weight:900;font-size:14px;transform:rotate(6deg);box-shadow:0 14px 30px rgba(0,0,0,.45);
-  border:1px solid #c8444e;
-}
-.hero-orb{
-  position:absolute;width:340px;height:340px;right:4%;top:-90px;border-radius:50%;
-  border:1px solid rgba(255,255,255,.07);
-  box-shadow:0 0 0 26px rgba(255,255,255,.03),0 0 0 56px rgba(255,255,255,.018);
-  pointer-events:none;
-}
-
-/* ---------- section head ---------- */
-.section-head{display:flex;align-items:center;gap:10px;margin:0 0 14px;flex-wrap:wrap}
-.section-head h2{font-size:18px;margin:0;letter-spacing:-.4px;font-weight:800}
-.section-head .section-icon{font-size:17px;opacity:.9}
-.section-head .arrows{margin-left:auto;display:flex;gap:6px}
-.arrow{
-  width:34px;height:34px;background:var(--panel);border:1px solid var(--line);
-  border-radius:var(--radius-sm);font-size:17px;color:#cfd1d8;display:grid;place-items:center;transition:.15s;
-}
-.arrow:hover{background:var(--panel-3);border-color:var(--line-2);color:#fff}
-.section-link{margin-left:auto;font-size:12.5px;font-weight:700;color:var(--accent)}
-.section-link:hover{text-decoration:underline}
-
-/* ---------- horizontal rows ---------- */
-.row-scroll{
-  display:grid;grid-auto-flow:column;grid-auto-columns:150px;gap:12px;
-  overflow-x:auto;padding-bottom:6px;scroll-snap-type:x proximity;
-  scrollbar-width:thin;scrollbar-color:var(--line-2) transparent;
-}
-.row-scroll::-webkit-scrollbar{height:6px}
-.row-scroll::-webkit-scrollbar-thumb{background:var(--line-2);border-radius:3px}
-.row-scroll>*{scroll-snap-align:start}
-
-/* game card */
-.game-card{
-  border:1px solid var(--line);border-radius:14px;overflow:hidden;
-  background:var(--panel);text-align:center;transition:.18s;position:relative;
-}
-.game-card:hover{border-color:var(--line-2);transform:translateY(-3px);box-shadow:var(--shadow)}
-.game-art{
-  height:132px;display:grid;place-items:center;position:relative;overflow:hidden;
-  background:radial-gradient(circle at 50% 42%,var(--tone,#a22e43),#23222a 68%,#191a1e);
-}
-.game-art:before{
-  content:"";position:absolute;width:78px;height:78px;border:1px solid rgba(255,255,255,.22);
-  border-radius:18px;transform:rotate(45deg);
-}
-.game-art span{position:relative;font-size:44px;filter:drop-shadow(0 7px 6px rgba(0,0,0,.5))}
-.game-card h3{
-  font-size:12px;line-height:1.2;margin:9px 6px 10px;font-weight:700;
-  text-transform:uppercase;letter-spacing:.02em;color:#e6e7ea;
-}
-.provider-tag{
-  position:absolute;top:0;left:50%;transform:translateX(-50%);
-  background:rgba(0,0,0,.55);padding:3px 8px;border-radius:0 0 6px 6px;
-  color:#c9cad0;font-size:8.5px;font-weight:800;letter-spacing:.04em;white-space:nowrap;
-}
-/* live card */
-.live-card{
-  height:196px;border:1px solid var(--line);border-radius:14px;overflow:hidden;
-  position:relative;background:radial-gradient(circle at 50% 28%,var(--tone,#84303b),#23222a 64%,#15161a);
-  display:flex;flex-direction:column;justify-content:flex-end;align-items:center;
-  padding:12px;text-align:center;transition:.18s;
-}
-.live-card:hover{border-color:var(--line-2);transform:translateY(-3px);box-shadow:var(--shadow)}
-.live-card:before{content:"";position:absolute;inset:8px;border:1px solid rgba(255,255,255,.1);border-radius:10px;pointer-events:none}
-.live-card .live-badge{
-  position:absolute;top:10px;left:10px;display:flex;align-items:center;gap:5px;
-  background:rgba(0,0,0,.55);border-radius:4px;padding:3px 7px;font-size:9px;font-weight:800;color:#ffb8bc;
-}
-.live-card .live-badge i{width:5px;height:5px;border-radius:50%;background:var(--accent)}
-.live-card span{font-size:44px;margin-bottom:8px;filter:drop-shadow(0 8px 8px rgba(0,0,0,.55))}
-.live-card strong{font-size:12.5px;line-height:1.2;position:relative;font-weight:700}
-.live-card small{color:var(--muted);margin-top:3px;font-size:10.5px;position:relative}
-
-/* ---------- matches ---------- */
-.matches{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px}
-.match{
-  background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);
-  padding:14px;transition:.18s;
-}
-.match:hover{border-color:var(--line-2);background:#191a20}
-.match-top{display:flex;justify-content:space-between;align-items:center;color:var(--muted);font-size:11px;gap:8px}
-.match-top .league{display:flex;align-items:center;gap:6px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.match-top b{color:var(--green);font-size:10.5px;font-weight:800;letter-spacing:.04em;flex:0 0 auto}
-.match-top b.live{color:var(--accent)}
-.teams{display:flex;justify-content:space-between;align-items:center;gap:10px;margin:14px 0;font-weight:700;font-size:13.5px}
-.teams .team{display:flex;align-items:center;gap:8px;min-width:0}
-.teams .crest{
-  width:24px;height:24px;border-radius:50%;background:var(--panel-3);flex:0 0 auto;
-  display:grid;place-items:center;font-size:11px;color:var(--muted);
-}
-.teams .name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.vs{color:var(--muted-2);font-size:10px;font-weight:700;flex:0 0 auto}
-.odds{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
-.odds button{
-  background:var(--panel-2);border:1px solid transparent;border-radius:7px;
-  padding:8px 4px;text-align:center;font-size:13px;font-weight:800;transition:.15s;
-  display:flex;flex-direction:column;gap:2px;align-items:center;
-}
-.odds button:hover{background:var(--accent-soft);border-color:#7a2f36;color:#fff}
-.odds button small{color:var(--muted-2);font-size:9px;font-weight:600;letter-spacing:.03em}
-
-/* ---------- tournaments ---------- */
-.tournaments{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(180px,1fr);gap:12px;overflow-x:auto;padding-bottom:6px}
-.tourney{
-  height:220px;border-radius:14px;padding:14px;position:relative;overflow:hidden;
-  background:linear-gradient(155deg,var(--tone,#173d94),#14151a 78%);
-  border:1px solid var(--line);display:flex;flex-direction:column;justify-content:space-between;
-  transition:.18s;
-}
-.tourney:hover{transform:translateY(-3px);box-shadow:var(--shadow)}
-.tourney:after{
-  content:"";position:absolute;width:180px;height:180px;border-radius:50%;
-  background:rgba(255,255,255,.07);right:-62px;top:24px;pointer-events:none;
-}
-.tourney .tag{
-  font-size:9.5px;background:rgba(90,94,241,.9);border-radius:100px;padding:5px 10px;
-  width:max-content;font-weight:800;letter-spacing:.04em;position:relative;
-}
-.tourney strong{font-size:19px;line-height:1.1;position:relative;font-weight:800;text-shadow:0 2px 6px rgba(0,0,0,.5)}
-.tourney span{font-size:42px;align-self:center;position:relative;filter:drop-shadow(0 8px 5px rgba(0,0,0,.5))}
-
-/* ---------- providers ---------- */
-.providers{
-  display:flex;align-items:center;justify-content:space-between;gap:26px;overflow-x:auto;
-  padding:20px 8px;border-top:1px solid var(--line);border-bottom:1px solid var(--line);
-  color:var(--muted-2);font-weight:800;font-size:15px;white-space:nowrap;letter-spacing:-.2px;
-  scrollbar-width:none;
-}
-.providers::-webkit-scrollbar{display:none}
-.providers span{opacity:.75;transition:.15s}
-.providers span:hover{opacity:1;color:#cfd1d8}
-
-/* ---------- footer ---------- */
-.footer{
-  display:grid;grid-template-columns:1.4fr 1fr 1fr 1fr;gap:32px;
-  padding:34px 0 10px;color:var(--muted);border-top:1px solid var(--line);margin-top:6px;
-}
-.footer h3{color:#e8e9ec;font-size:13px;margin:0 0 14px;letter-spacing:.04em;text-transform:uppercase;font-weight:800}
-.footer a{display:block;color:var(--muted);margin:10px 0;font-size:12.5px;transition:.15s}
-.footer a:hover{color:#fff}
-.footer-brand{font-size:23px;color:#fff;font-weight:900;letter-spacing:-1px;margin-bottom:12px}
-.footer-brand em{font-style:normal;color:var(--accent)}
-.footer p{font-size:12.5px;line-height:1.6;margin:0;max-width:320px}
-.footer-note{
-  grid-column:1/-1;border-top:1px solid var(--line);padding-top:18px;
-  font-size:11.5px;color:var(--muted-2);display:flex;gap:14px;flex-wrap:wrap;align-items:center;
-}
-.footer-note .age{
-  border:1px solid var(--line-2);border-radius:50%;width:34px;height:34px;
-  display:grid;place-items:center;font-weight:900;font-size:11px;color:#fff;flex:0 0 auto;
-}
-
-/* ---------- slip ---------- */
-.slip{
-  position:fixed;right:18px;bottom:18px;width:320px;background:#15161b;
-  border:1px solid var(--line-2);border-radius:14px;z-index:55;
-  box-shadow:var(--shadow);overflow:hidden;
-}
-.slip-head{
-  display:flex;justify-content:space-between;align-items:center;
-  padding:12px 14px;background:var(--panel-2);font-weight:800;font-size:13px;
-}
-.slip-head small{color:var(--muted-2);font-weight:600}
-.slip-body{padding:14px}
-.slip-match{font-size:12.5px;color:#e2e3e7;font-weight:600}
-.slip-pick{
-  margin-top:10px;padding:10px 11px;background:var(--panel-2);border-radius:7px;
-  display:flex;justify-content:space-between;gap:10px;font-size:12px;color:var(--muted);
-}
-.slip-pick strong{color:#fff}
-.slip-empty{font-size:12px;color:var(--muted-2);line-height:1.55}
-.disabled-action{
-  width:100%;padding:12px;background:#4d2027;border-radius:7px;color:#b7a4a5;
-  font-weight:800;font-size:12.5px;margin-top:12px;cursor:not-allowed;letter-spacing:.03em;
-}
-.modal-note{font-size:11.5px;color:var(--muted-2);line-height:1.55;margin:12px 0 0}
-.close{font-size:22px;color:var(--muted);line-height:1;padding:2px 6px;border-radius:6px}
-.close:hover{background:var(--panel-3);color:#fff}
-
-/* ---------- chat float ---------- */
-.chat-float{
-  position:fixed;right:18px;bottom:20px;background:var(--accent);color:#fff;
-  border-radius:100px;padding:13px 18px;font-weight:800;font-size:12.5px;
-  box-shadow:0 12px 30px rgba(230,58,67,.35);z-index:54;display:flex;align-items:center;gap:8px;
-  transition:.15s;
-}
-.chat-float:hover{background:#f04a52;transform:translateY(-1px)}
-
-/* ---------- modal ---------- */
-.modal{
-  position:fixed;inset:0;background:rgba(4,5,7,.78);backdrop-filter:blur(4px);
-  z-index:70;display:none;place-items:center;padding:20px;
-}
-.modal.open{display:grid;animation:fade .15s ease}
-@keyframes fade{from{opacity:0}to{opacity:1}}
-.modal-box{
-  width:min(460px,100%);background:#191a20;border:1px solid var(--line-2);
-  border-radius:14px;padding:22px;box-shadow:0 30px 90px rgba(0,0,0,.6);
-}
-.modal-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px}
-.modal-head h2{margin:0;font-size:18px;font-weight:800;letter-spacing:-.3px}
-.modal-label{color:var(--muted);font-size:12px;font-weight:600;margin:14px 0 6px}
-.demo-field{
-  width:100%;padding:11px 12px;border:1px solid var(--line-2);background:#111216;
-  color:var(--muted-2);border-radius:7px;font-size:13px;
-}
-.demo-field:disabled{cursor:not-allowed}
-.demo-options{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin-top:6px}
-.demo-option{
-  padding:14px 10px;background:var(--panel-2);border:1px solid var(--line);
-  border-radius:8px;color:#c4c5ca;text-align:center;font-size:12px;font-weight:600;line-height:1.5;
-}
-.demo-option i{display:block;font-style:normal;font-size:18px;margin-bottom:5px;color:var(--muted)}
-.hidden{display:none!important}
-.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
-
-/* ---------- responsive ---------- */
-@media(max-width:1240px){
-  .top-actions a:nth-child(2){display:none}
-  .socials{display:none}
-}
-@media(max-width:1100px){
-  .layout{grid-template-columns:240px minmax(0,1fr)}
-  .hero{grid-template-columns:1fr;min-height:0}
-  .hero-art{display:none}
-  .hero-copy{max-width:100%}
-  .footer{grid-template-columns:1fr 1fr;gap:22px}
-  .top-actions{display:none}
-}
-@media(max-width:860px){
-  .layout{display:block}
-  .sidebar{
-    position:fixed;z-index:58;left:0;top:32px;bottom:0;width:280px;height:auto;
-    transform:translateX(-105%);transition:transform .22s ease;box-shadow:20px 0 50px rgba(0,0,0,.5);
-  }
-  .sidebar.open{transform:translateX(0)}
-  .menu-btn{display:grid}
-  .topbar{height:64px;padding:0 14px;gap:12px}
-  .brand{font-size:21px}
-  .action-btn{height:36px;padding:0 13px;font-size:12px}
-  .category-bar{padding:10px 14px}
-  .content{padding:14px 14px 110px;gap:28px}
-  .hero{padding:28px 22px}
-  .hero h1{font-size:31px;letter-spacing:-1px}
-  .hero p{font-size:13.5px}
-  .row-scroll{grid-auto-columns:132px}
-  .matches{grid-template-columns:1fr}
-  .tournaments{grid-auto-columns:170px}
-  .footer{grid-template-columns:1fr 1fr;gap:18px}
-  .slip{right:10px;bottom:74px;width:min(320px,calc(100vw - 20px))}
-  .chat-float{right:10px;bottom:12px;padding:11px 15px}
-}
-@media(max-width:480px){
-  .top-right .icon-btn{display:none}
-  .footer{grid-template-columns:1fr}
-  .demo-strip{font-size:10px;padding:6px 10px}
-}
-@media(prefers-reduced-motion:reduce){
-  *{animation:none!important;transition:none!important;scroll-behavior:auto!important}
-}
-</style>
+<link rel="stylesheet" href="assets/style.css">
 </head>
 <body>
 
-<div class="demo-strip">
-  <span class="dot"></span>
-  YEREL TASLAK · GERÇEK HESAP, PARA YATIRMA VE BAHİS İŞLEMİ YOKTUR
-</div>
+<div class="demo-strip"><span class="dot"></span>YEREL TASLAK · GERÇEK HESAP, PARA YATIRMA VE BAHİS İŞLEMİ YOKTUR</div>
 
 <div class="layout">
 
-  <!-- ============ SIDEBAR ============ -->
+  <!-- ================= SIDEBAR ================= -->
   <aside class="sidebar" id="sidebar" aria-label="Yan menü">
-    <label class="search">
-      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
-      <input type="search" id="siteSearch" placeholder="Takım, lig veya etkinlik ara" aria-label="Sitede ara">
-    </label>
+    <div class="side-section">
+      <label class="search" style="display:flex;align-items:center;gap:10px;padding:0 13px;height:42px;color:var(--muted-2);border:1px solid var(--line);background:#17181d;border-radius:var(--r-sm);margin-bottom:16px">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+        <input type="search" id="siteSearch" placeholder="Takım, lig veya oyun ara" aria-label="Sitede ara" style="background:none;border:0;outline:0;color:var(--text);width:100%;min-width:0;font-size:13px">
+      </label>
 
-    <div class="side-title"><span>Bugünün Maçları</span><button type="button">Hepsini gör</button></div>
-    <div class="sports-icons">
-      <div class="sport-mini" title="Futbol"><b>60</b>⚽<small>FUTBOL</small></div>
-      <div class="sport-mini" title="Basketbol"><b>53</b>🏀<small>BASKET</small></div>
-      <div class="sport-mini" title="Tenis"><b>67</b>🎾<small>TENİS</small></div>
-      <div class="sport-mini" title="Voleybol"><b>12</b>🏐<small>VOLEYBOL</small></div>
-      <div class="sport-mini" title="Buz hokeyi"><b>18</b>🏒<small>HOKEY</small></div>
-      <div class="sport-mini" title="Masa tenisi"><b>105</b>🏓<small>M.TENİSİ</small></div>
+      <div class="side-title"><span>Bugünün Maçları</span><a href="spor.html" style="font-size:11px;color:var(--brand);font-weight:700">Hepsini gör</a></div>
+      <div class="sports-grid" id="sportsGrid"></div>
     </div>
 
-    <nav class="side-links" aria-label="Bölümler">
-      <button class="side-link" data-modal="bonuses"><span class="ico">🎁</span>Bonuslar<span class="badge">DEMO</span></button>
-      <button class="side-link" data-scroll="tournaments"><span class="ico">🏆</span>Turnuvalar</button>
-      <button class="side-link" data-modal="deposit"><span class="ico">＋</span>Para Yatırma<span class="badge">DEMO</span></button>
-      <button class="side-link" data-modal="deposit"><span class="ico">－</span>Para Çekme<span class="badge">DEMO</span></button>
-      <button class="side-link" data-scroll="slots"><span class="ico">🎰</span>Slot Oyunları</button>
-      <button class="side-link" data-scroll="live"><span class="ico">◎</span>Canlı Casino</button>
-      <button class="side-link" data-scroll="matches"><span class="ico">⚡</span>Canlı Bahis</button>
-      <button class="side-link" data-scroll="slots"><span class="ico">✦</span>Popüler Oyunlar</button>
-    </nav>
+    <div class="side-section">
+      <div class="side-title" style="border-radius:var(--r-sm);border-bottom:1px solid var(--line);margin-bottom:8px"><span>Bölümler</span></div>
+      <nav class="side-nav" id="sideNav" aria-label="Bölümler"></nav>
+    </div>
 
     <div class="side-foot">
       Bu arayüz bir taslaktır. Gerçek para, hesap veya bahis işlemi yapılmaz. 18 yaş altı kullanıcılar içindir değildir.
     </div>
   </aside>
 
-  <!-- ============ MAIN ============ -->
+  <!-- ================= MAIN ================= -->
   <main class="main">
 
     <header class="topbar">
       <button class="menu-btn" id="menuBtn" aria-label="Menüyü aç" aria-expanded="false" aria-controls="sidebar">☰</button>
 
-      <a href="#" class="brand" aria-label="Oyun Portal ana sayfa"><em>OYUN</em>PORTAL<span class="brand-dot">.</span></a>
+      <a href="index.html" class="brand" aria-label="Oyun Portal ana sayfa"><em>OYUN</em>PORTAL<span class="dot">.</span></a>
 
-      <nav class="top-actions" aria-label="Kısayollar">
-        <a href="#matches" class="live-pill"><span class="live-dot"></span>CANLI MAÇLAR</a>
-        <a href="#responsible">SORUMLU OYUN</a>
-        <a href="#responsible">YARDIM</a>
+      <nav class="top-nav" aria-label="Kısayollar">
+        <a href="canli.html" class="live-pill"><span class="live-dot"></span>CANLI</a>
+        <a href="spor.html">SPOR</a>
+        <a href="casino.html">CASINO</a>
+        <a href="slot.html">SLOT</a>
+        <a href="promosyonlar.html">PROMOSYON</a>
       </nav>
 
       <div class="top-right">
-        <div class="socials" aria-label="Sosyal medya">
-          <a href="#responsible" aria-label="X">𝕏</a>
-          <a href="#responsible" aria-label="Instagram">◎</a>
-          <a href="#responsible" aria-label="Telegram">✈</a>
+        <div class="balance" aria-label="Demo bakiye">
+          <span class="bal-label">BAKİYE</span>
+          <span class="bal-value" id="balanceValue">₺1.250,00</span>
+          <button class="bal-add" data-modal="deposit" aria-label="Para yatır (demo)">＋</button>
         </div>
         <button class="action-btn" data-modal="login">GİRİŞ</button>
         <button class="action-btn primary" data-modal="login">ÜYE OL</button>
         <button class="icon-btn" data-modal="settings" aria-label="Ayarlar">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.9.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.9 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.9l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.9.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.9-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.9V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.9.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.9 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.9l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.9.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.9-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.9V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>
         </button>
       </div>
     </header>
 
-    <div class="category-bar" aria-label="Spor kategorileri">
-      <button class="is-active">Futbol</button>
-      <button>Basketbol</button>
-      <button>Tenis</button>
-      <button>Voleybol</button>
-      <button>Buz Hokeyi</button>
-      <button>Masa Tenisi</button>
-      <button>eSpor</button>
-      <button>Boks</button>
-      <button>Motor Sporları</button>
-    </div>
+    <div class="category-bar" id="categoryBar" aria-label="Spor kategorileri"></div>
 
     <div class="content">
 
@@ -565,8 +81,13 @@ img{max-width:100%;display:block}
           <h1>Maç öncesi ve <em>canlı</em> oranlar, tek ekranda.</h1>
           <p>Bu sayfa yalnızca tasarım ve akış denemesi için hazırlanmıştır. Oranlar, kuponlar ve ödeme adımları temsilîdir; gerçek bir işlem yapılmaz.</p>
           <div class="hero-cta">
-            <button class="btn btn-primary" data-scroll="matches">Maçlara göz at</button>
-            <button class="btn btn-ghost" data-modal="bonuses">Tasarım notları</button>
+            <a class="btn btn-primary" href="spor.html">Maçlara göz at</a>
+            <button class="btn btn-ghost" data-modal="support">Nasıl çalışır?</button>
+          </div>
+          <div class="hero-stats">
+            <div class="hero-stat"><b>1.240+</b><span>ETKİNLİK</span></div>
+            <div class="hero-stat"><b>38</b><span>SPOR DALI</span></div>
+            <div class="hero-stat"><b>7/24</b><span>DESTEK</span></div>
           </div>
         </div>
         <div class="hero-art" aria-hidden="true">
@@ -575,7 +96,37 @@ img{max-width:100%;display:block}
         </div>
       </section>
 
-      <!-- SLOTS -->
+      <!-- CANLI MAÇLAR -->
+      <section id="liveSection" aria-labelledby="liveTitle">
+        <div class="section-head">
+          <span class="section-icon" aria-hidden="true">⚡</span>
+          <h2 id="liveTitle">Canlı Maçlar</h2>
+          <span class="pill warn">CANLI SKOR</span>
+          <a href="canli.html" class="section-link">Tümü →</a>
+        </div>
+        <div class="live-bar" id="liveBar" style="margin-bottom:12px">
+          <span class="lb-dot"></span>
+          <span id="liveStatusText">Canlı skorlar yükleniyor…</span>
+          <button class="lb-refresh" id="liveRefresh">
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M21 12a9 9 0 1 1-3-6.7"/><path d="M21 3v6h-6"/></svg>
+            Yenile
+          </button>
+        </div>
+        <div class="live-score-grid" id="liveScoreGrid"></div>
+      </section>
+
+      <!-- MAÇ LİSTESİ -->
+      <section id="matches" aria-labelledby="matchesTitle">
+        <div class="section-head">
+          <span class="section-icon" aria-hidden="true">⚽</span>
+          <h2 id="matchesTitle">Öne Çıkan Maçlar</h2>
+          <span class="pill">ÖRNEK VERİ</span>
+          <a href="spor.html" class="section-link">Tüm maçlar →</a>
+        </div>
+        <div style="display:grid;gap:12px" id="matchBlocks"></div>
+      </section>
+
+      <!-- SLOTLAR -->
       <section id="slots" aria-labelledby="slotsTitle">
         <div class="section-head">
           <span class="section-icon" aria-hidden="true">🎰</span>
@@ -586,88 +137,24 @@ img{max-width:100%;display:block}
             <button class="arrow" data-nudge="slotsRow" data-dir="1" aria-label="Sağa kaydır">›</button>
           </div>
         </div>
-        <div class="row-scroll" id="slotsRow">
-          <article class="game-card"><div class="game-art" style="--tone:#b0343f"><div class="provider-tag">SAĞLAYICI A</div><span>🍒</span></div><h3>Meyve Fırtınası</h3></article>
-          <article class="game-card"><div class="game-art" style="--tone:#2f5fbd"><div class="provider-tag">SAĞLAYICI B</div><span>💎</span></div><h3>Elmas Avı</h3></article>
-          <article class="game-card"><div class="game-art" style="--tone:#8a5a1e"><div class="provider-tag">SAĞLAYICI C</div><span>🏺</span></div><h3>Altın Vadi</h3></article>
-          <article class="game-card"><div class="game-art" style="--tone:#5c3aa8"><div class="provider-tag">SAĞLAYICI A</div><span>🔮</span></div><h3>Gizemli Kule</h3></article>
-          <article class="game-card"><div class="game-art" style="--tone:#1e7a5f"><div class="provider-tag">SAĞLAYICI D</div><span>🐉</span></div><h3>Ejder Kapısı</h3></article>
-          <article class="game-card"><div class="game-art" style="--tone:#a33b2a"><div class="provider-tag">SAĞLAYICI B</div><span>🔥</span></div><h3>Ateş Hattı</h3></article>
-          <article class="game-card"><div class="game-art" style="--tone:#2b6a9c"><div class="provider-tag">SAĞLAYICI C</div><span>⚓</span></div><h3>Derin Sular</h3></article>
-          <article class="game-card"><div class="game-art" style="--tone:#7a2e8f"><div class="provider-tag">SAĞLAYICI D</div><span>👑</span></div><h3>Kraliyet</h3></article>
-        </div>
+        <div class="row-scroll" id="slotsRow"></div>
       </section>
 
-      <!-- LIVE CASINO -->
-      <section id="live" aria-labelledby="liveTitle">
+      <!-- CANLI CASINO -->
+      <section id="live" aria-labelledby="liveCasinoTitle">
         <div class="section-head">
           <span class="section-icon" aria-hidden="true">◎</span>
-          <h2 id="liveTitle">Canlı Casino</h2>
+          <h2 id="liveCasinoTitle">Canlı Casino</h2>
           <span class="pill">ÖRNEK İÇERİK</span>
           <div class="arrows">
             <button class="arrow" data-nudge="liveRow" data-dir="-1" aria-label="Sola kaydır">‹</button>
             <button class="arrow" data-nudge="liveRow" data-dir="1" aria-label="Sağa kaydır">›</button>
           </div>
         </div>
-        <div class="row-scroll" id="liveRow" style="grid-auto-columns:150px">
-          <article class="live-card" style="--tone:#8a2f3a"><div class="live-badge"><i></i>CANLI</div><span>🃏</span><strong>Blackjack</strong><small>Masa 1</small></article>
-          <article class="live-card" style="--tone:#2f5f8a"><div class="live-badge"><i></i>CANLI</div><span>🎡</span><strong>Rulet</strong><small>Masa 2</small></article>
-          <article class="live-card" style="--tone:#7a4a1e"><div class="live-badge"><i></i>CANLI</div><span>🎴</span><strong>Baccarat</strong><small>Masa 3</small></article>
-          <article class="live-card" style="--tone:#3a7a4f"><div class="live-badge"><i></i>CANLI</div><span>♠</span><strong>Poker</strong><small>Masa 4</small></article>
-          <article class="live-card" style="--tone:#6a2f8a"><div class="live-badge"><i></i>CANLI</div><span>🎲</span><strong>Craps</strong><small>Masa 5</small></article>
-          <article class="live-card" style="--tone:#8a2f5f"><div class="live-badge"><i></i>CANLI</div><span>💺</span><strong>Sic Bo</strong><small>Masa 6</small></article>
-        </div>
+        <div class="row-scroll wide" id="liveRow"></div>
       </section>
 
-      <!-- MATCHES -->
-      <section id="matches" aria-labelledby="matchesTitle">
-        <div class="section-head">
-          <span class="section-icon" aria-hidden="true">⚽</span>
-          <h2 id="matchesTitle">Örnek Maç Kartları</h2>
-          <span class="pill">ÖRNEK VERİ</span>
-          <a href="#matches" class="section-link">Tümünü gör →</a>
-        </div>
-        <div class="matches">
-          <article class="match">
-            <div class="match-top"><span class="league">◉ Örnek Lig · Futbol</span><b>DEMO</b></div>
-            <div class="teams">
-              <span class="team"><span class="crest">A</span><span class="name">Takım A</span></span>
-              <span class="vs">VS</span>
-              <span class="team"><span class="name">Takım B</span><span class="crest">B</span></span>
-            </div>
-            <div class="odds"><button type="button">1<small>2.10</small></button><button type="button">X<small>3.40</small></button><button type="button">2<small>3.05</small></button></div>
-          </article>
-          <article class="match">
-            <div class="match-top"><span class="league">◉ Örnek Lig · Futbol</span><b class="live">● CANLI</b></div>
-            <div class="teams">
-              <span class="team"><span class="crest">C</span><span class="name">Takım C</span></span>
-              <span class="vs">VS</span>
-              <span class="team"><span class="name">Takım D</span><span class="crest">D</span></span>
-            </div>
-            <div class="odds"><button type="button">1<small>1.75</small></button><button type="button">X<small>3.60</small></button><button type="button">2<small>4.20</small></button></div>
-          </article>
-          <article class="match">
-            <div class="match-top"><span class="league">◉ Örnek Lig · Basketbol</span><b>DEMO</b></div>
-            <div class="teams">
-              <span class="team"><span class="crest">E</span><span class="name">Takım E</span></span>
-              <span class="vs">VS</span>
-              <span class="team"><span class="name">Takım F</span><span class="crest">F</span></span>
-            </div>
-            <div class="odds"><button type="button">1<small>1.90</small></button><button type="button">X<small>—</small></button><button type="button">2<small>1.95</small></button></div>
-          </article>
-          <article class="match">
-            <div class="match-top"><span class="league">◉ Örnek Lig · Tenis</span><b>DEMO</b></div>
-            <div class="teams">
-              <span class="team"><span class="crest">G</span><span class="name">Takım G</span></span>
-              <span class="vs">VS</span>
-              <span class="team"><span class="name">Takım H</span><span class="crest">H</span></span>
-            </div>
-            <div class="odds"><button type="button">1<small>1.55</small></button><button type="button">X<small>—</small></button><button type="button">2<small>2.45</small></button></div>
-          </article>
-        </div>
-      </section>
-
-      <!-- TOURNAMENTS -->
+      <!-- TURNUVALAR -->
       <section id="tournaments" aria-labelledby="tourTitle">
         <div class="section-head">
           <span class="section-icon" aria-hidden="true">🏆</span>
@@ -678,47 +165,38 @@ img{max-width:100%;display:block}
             <button class="arrow" data-nudge="tourRow" data-dir="1" aria-label="Sağa kaydır">›</button>
           </div>
         </div>
-        <div class="tournaments" id="tourRow">
-          <article class="tourney" style="--tone:#173d94"><span class="tag">HAFTALIK</span><span>🏆</span><strong>Haftalık<br>Ödül Havuzu</strong></article>
-          <article class="tourney" style="--tone:#8a1f5c"><span class="tag">SLOT</span><span>🎰</span><strong>Slot<br>Yarışı</strong></article>
-          <article class="tourney" style="--tone:#1e6b4f"><span class="tag">CANLI</span><span>🃏</span><strong>Canlı Casino<br>Ligi</strong></article>
-          <article class="tourney" style="--tone:#7a4a12"><span class="tag">YENİ</span><span>⚡</span><strong>Hızlı<br>Oyun Serisi</strong></article>
-          <article class="tourney" style="--tone:#3a2a8a"><span class="tag">VIP</span><span>👑</span><strong>VIP<br>Turnuvası</strong></article>
-        </div>
+        <div class="tournaments" id="tourRow"></div>
       </section>
 
-      <!-- PROVIDERS -->
-      <div class="providers" aria-label="Sağlayıcılar">
-        <span>SAĞLAYICI A</span><span>SAĞLAYICI B</span><span>SAĞLAYICI C</span>
-        <span>SAĞLAYICI D</span><span>SAĞLAYICI E</span><span>SAĞLAYICI F</span>
-      </div>
+      <!-- SAĞLAYICILAR -->
+      <div class="providers" id="providersRow" aria-label="Sağlayıcılar"></div>
 
       <!-- FOOTER -->
       <footer class="footer" id="responsible">
         <div>
-          <div class="footer-brand"><em>OYUN</em>PORTAL<span style="color:var(--accent)">.</span></div>
+          <div class="footer-brand"><em>OYUN</em>PORTAL<span style="color:var(--brand)">.</span></div>
           <p>Bu çalışma yerel bir arayüz taslağıdır. Gerçek hizmet, hesap, ödeme veya bahis sunmaz. Tasarım denemesi amaçlıdır.</p>
         </div>
         <div>
           <h3>Bölümler</h3>
-          <a href="#matches">Spor bölümü</a>
-          <a href="#live">Canlı casino</a>
-          <a href="#slots">Oyun kartları</a>
-          <a href="#tournaments">Turnuvalar</a>
+          <a href="spor.html">Spor bahisleri</a>
+          <a href="casino.html">Canlı casino</a>
+          <a href="slot.html">Slot oyunları</a>
+          <a href="promosyonlar.html">Promosyonlar</a>
         </div>
         <div>
           <h3>Bilgilendirme</h3>
-          <a href="#responsible">Sorumlu oyun</a>
-          <a href="#responsible">Gizlilik taslağı</a>
-          <a href="#responsible">Kullanım koşulları</a>
-          <a href="#responsible">Çerez politikası</a>
+          <a href="sorumlu-oyun.html">Sorumlu oyun</a>
+          <a href="sorumlu-oyun.html">Gizlilik taslağı</a>
+          <a href="sorumlu-oyun.html">Kullanım koşulları</a>
+          <a href="sorumlu-oyun.html">Çerez politikası</a>
         </div>
         <div>
           <h3>Destek</h3>
-          <a href="#responsible">Yardım merkezi</a>
-          <a href="#responsible">İletişim</a>
-          <a href="#responsible">Şikâyet ve itiraz</a>
-          <span class="pill" style="margin-top:14px">18+ · DEMO</span>
+          <a href="sorumlu-oyun.html">Yardım merkezi</a>
+          <a href="sorumlu-oyun.html">İletişim</a>
+          <a href="hesap.html">Hesabım</a>
+          <span class="pill" style="margin-top:12px">18+ · DEMO</span>
         </div>
         <div class="footer-note">
           <span class="age">18+</span>
@@ -730,27 +208,19 @@ img{max-width:100%;display:block}
   </main>
 </div>
 
-<!-- ============ SLIP ============ -->
-<aside class="slip" id="slip" aria-label="Kupon taslağı">
+<!-- ================= KUPON ================= -->
+<aside class="slip" id="slip" aria-label="Kupon">
   <div class="slip-head">
-    <span>Kupon Taslağı <small>· demo</small></span>
+    <span>Kupon <span class="slip-count" id="slipCount">0</span></span>
     <button class="close" id="slipClose" aria-label="Kuponu kapat">×</button>
   </div>
-  <div class="slip-body">
-    <div class="slip-empty" id="slipEmpty">Henüz seçim yok. Maç kartlarındaki oranlara tıklayarak kupon taslağına örnek seçim ekleyebilirsiniz.</div>
-    <div id="slipItems"></div>
-    <div class="slip-pick hidden" id="slipTotal"><span>Toplam oran</span><strong>—</strong></div>
-    <input class="demo-field" style="margin-top:12px" disabled placeholder="Tutar alanı kapalı · demo">
-    <button class="disabled-action" disabled>BAHİS ONAYI KAPALI</button>
-    <p class="modal-note">Bu kupon yalnızca ekran taslağıdır; seçim veya para işlemi yapılmaz.</p>
-  </div>
+  <div class="slip-body" id="slipBody"></div>
 </aside>
-
-<button class="chat-float" id="chatFloat" data-modal="support">
-  <span aria-hidden="true">💬</span> CANLI DESTEK
+<button class="slip-mini" id="slipMini" aria-label="Kuponu aç">
+  <span>🧾 Kupon</span><span class="cnt">0</span>
 </button>
 
-<!-- ============ MODAL ============ -->
+<!-- ================= MODAL ================= -->
 <div class="modal" id="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
   <div class="modal-box">
     <div class="modal-head">
@@ -761,195 +231,90 @@ img{max-width:100%;display:block}
   </div>
 </div>
 
+<script src="assets/app.js"></script>
+<script src="assets/live-scores.js"></script>
 <script>
 (function(){
   "use strict";
+  var D = OP.data, U = OP.ui;
 
-  /* ---------- modal ---------- */
-  var modal = document.getElementById('modal');
-  var modalTitle = document.getElementById('modalTitle');
-  var modalContent = document.getElementById('modalContent');
-  var lastFocused = null;
+  /* --- canlı skorlar (gerçek veri) --- */
+  var scoreGrid = document.getElementById("liveScoreGrid");
+  var statusTxt = document.getElementById("liveStatusText");
+  var statusBar = document.getElementById("liveBar");
 
-  var modalData = {
-    login: {
-      title: 'Giriş / Üyelik Taslağı',
-      body: '<p class="modal-note">Görsel demo alanı. Gerçek hesap oluşturma veya giriş yapılmaz.</p>' +
-            '<div class="modal-label">Kullanıcı adı</div><input class="demo-field" disabled placeholder="Demo alanı kapalı">' +
-            '<div class="modal-label">Şifre</div><input class="demo-field" disabled placeholder="Demo alanı kapalı">' +
-            '<button class="disabled-action" disabled>GİRİŞ İŞLEMİ KAPALI</button>'
-    },
-    deposit: {
-      title: 'Yatırım / Ödeme Taslağı',
-      body: '<p class="modal-note">Bu yerel prototip ödeme bilgisi, banka hesabı veya kripto adresi içermez.</p>' +
-            '<div class="demo-options">' +
-            '<div class="demo-option"><i>▣</i>Kart · demo</div>' +
-            '<div class="demo-option"><i>↔</i>Transfer · demo</div>' +
-            '<div class="demo-option"><i>◉</i>Dijital varlık · demo</div>' +
-            '<div class="demo-option"><i>＋</i>Yöntem ekle</div>' +
-            '</div><button class="disabled-action" disabled>ÖDEME İŞLEMİ KAPALI</button>'
-    },
-    bonuses: {
-      title: 'Tasarım Notları',
-      body: '<p class="modal-note">Bu bölüm ileride kendi kampanya metinleriniz ve görsellerinizle doldurulabilir. Şu anda gerçek kampanya veya bonus vaadi yoktur.</p>' +
-            '<div class="demo-option" style="text-align:left;padding:16px">Bu alanı kendi içeriğinizle değiştirmek için HTML dosyasındaki <code style="color:#ffb8bc">bonuses</code> bloğunu düzenleyin.</div>'
-    },
-    settings: {
-      title: 'Arayüz Ayarları',
-      body: '<p class="modal-note">Yerel demo arayüz ayarları taslak aşamasındadır.</p>' +
-            '<div class="demo-options">' +
-            '<div class="demo-option"><i>◐</i>Koyu tema</div>' +
-            '<div class="demo-option"><i>🌐</i>Türkçe</div>' +
-            '</div>'
-    },
-    support: {
-      title: 'Destek Alanı · Demo',
-      body: '<p class="modal-note">Bu demo arayüzünde sohbet veya veri gönderimi etkin değildir.</p>' +
-            '<div class="demo-option" style="text-align:left;padding:16px">Gerçek destek için buraya canlı sohbet veya iletişim formu entegre edilir.</div>'
+  function renderScores(st){
+    if(statusBar) statusBar.classList.toggle("is-fallback", st.status === "fallback");
+
+    if(statusTxt){
+      if(st.status === "loading"){
+        statusTxt.innerHTML = "Canlı skorlar yükleniyor…";
+      } else if(st.status === "fallback"){
+        statusTxt.innerHTML = "<b>Canlı kaynağa ulaşılamadı</b> · örnek veri gösteriliyor";
+      } else {
+        var liveN = (st.matches || []).filter(function(m){
+          return m.statusText !== "Bitti" && m.statusText !== "Başlamadı";
+        }).length;
+        var t = st.updatedAt ? st.updatedAt.toLocaleTimeString("tr-TR", {hour:"2-digit", minute:"2-digit", second:"2-digit"}) : "—";
+        statusTxt.innerHTML = "<b>" + liveN + "</b> canlı maç · güncellendi <b>" + t + "</b>";
+      }
     }
-  };
 
-  function openModal(key){
-    var d = modalData[key] || modalData.settings;
-    lastFocused = document.activeElement;
-    modalTitle.textContent = d.title;
-    modalContent.innerHTML = d.body;
-    modal.classList.add('open');
-    document.body.style.overflow = 'hidden';
-    document.getElementById('modalClose').focus();
-  }
-
-  function closeModal(){
-    modal.classList.remove('open');
-    document.body.style.overflow = '';
-    if(lastFocused && lastFocused.focus) lastFocused.focus();
-  }
-
-  document.querySelectorAll('[data-modal]').forEach(function(btn){
-    btn.addEventListener('click', function(){
-      // destek butonu kuponu kapatmasın, diğerleri açarken kupon görünür kalsın
-      openModal(btn.dataset.modal);
-    });
-  });
-  document.getElementById('modalClose').addEventListener('click', closeModal);
-  modal.addEventListener('click', function(e){ if(e.target === modal) closeModal(); });
-  document.addEventListener('keydown', function(e){
-    if(e.key === 'Escape' && modal.classList.contains('open')) closeModal();
-  });
-
-  /* ---------- sidebar ---------- */
-  var sidebar = document.getElementById('sidebar');
-  var menuBtn = document.getElementById('menuBtn');
-
-  menuBtn.addEventListener('click', function(){
-    var open = sidebar.classList.toggle('open');
-    menuBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
-  });
-
-  document.querySelectorAll('[data-scroll]').forEach(function(btn){
-    btn.addEventListener('click', function(){
-      var target = document.getElementById(btn.dataset.scroll);
-      if(target) target.scrollIntoView({behavior:'smooth', block:'start'});
-      sidebar.classList.remove('open');
-      menuBtn.setAttribute('aria-expanded','false');
-    });
-  });
-
-  /* ---------- rows nudge ---------- */
-  document.querySelectorAll('[data-nudge]').forEach(function(btn){
-    btn.addEventListener('click', function(){
-      var row = document.getElementById(btn.dataset.nudge);
-      if(!row) return;
-      var dir = parseInt(btn.dataset.dir, 10) || 1;
-      row.scrollBy({left: dir * Math.max(220, row.clientWidth * 0.7), behavior:'smooth'});
-    });
-  });
-
-  /* ---------- category bar ---------- */
-  document.querySelectorAll('.category-bar button').forEach(function(btn){
-    btn.addEventListener('click', function(){
-      document.querySelectorAll('.category-bar button').forEach(function(b){ b.classList.remove('is-active'); });
-      btn.classList.add('is-active');
-    });
-  });
-
-  /* ---------- slip ---------- */
-  var slip = document.getElementById('slip');
-  var slipClose = document.getElementById('slipClose');
-  var slipEmpty = document.getElementById('slipEmpty');
-  var slipItems = document.getElementById('slipItems');
-  var slipTotal = document.getElementById('slipTotal');
-  var chatFloat = document.getElementById('chatFloat');
-  var picks = [];
-
-  function renderSlip(){
-    if(!picks.length){
-      slipEmpty.classList.remove('hidden');
-      slipItems.innerHTML = '';
-      slipTotal.classList.add('hidden');
-    } else {
-      slipEmpty.classList.add('hidden');
-      slipItems.innerHTML = picks.map(function(p, i){
-        return '<div class="slip-pick"><span>' + p.match + '<br><span style="font-size:10.5px;color:var(--muted-2)">' + p.label + '</span></span>' +
-               '<strong style="display:flex;align-items:center;gap:8px">' + p.odds +
-               '<button class="close" data-remove="' + i + '" aria-label="Seçimi kaldır" style="font-size:15px">×</button></strong></div>';
-      }).join('');
-      var total = picks.reduce(function(a, p){ return a * parseFloat(p.odds); }, 1);
-      slipTotal.classList.remove('hidden');
-      slipTotal.querySelector('strong').textContent = total.toFixed(2);
+    if(!scoreGrid) return;
+    var list = (st.matches || []).slice(0, 12);
+    if(!list.length){
+      scoreGrid.innerHTML = '<div class="live-empty" style="grid-column:1/-1">Şu anda canlı maç yok. Maç saatlerinde burası otomatik dolar.</div>';
+      return;
     }
-    slip.classList.remove('hidden');
-    chatFloat.classList.add('hidden');
+    scoreGrid.innerHTML = list.map(LiveScores.card).join("");
   }
 
-  slipItems.addEventListener('click', function(e){
-    var btn = e.target.closest('[data-remove]');
-    if(!btn) return;
-    picks.splice(parseInt(btn.dataset.remove, 10), 1);
-    renderSlip();
-  });
+  if(window.LiveScores){
+    LiveScores.onChange(renderScores);
+    LiveScores.start();
+    var rbtn = document.getElementById("liveRefresh");
+    if(rbtn){
+      rbtn.addEventListener("click", function(){
+        rbtn.classList.add("spin");
+        LiveScores.refresh().then(function(){ setTimeout(function(){ rbtn.classList.remove("spin"); }, 500); });
+      });
+    }
+  }
 
-  // match odds -> slip
-  document.querySelectorAll('.match').forEach(function(card){
-    var teams = card.querySelectorAll('.teams .name');
-    var matchName = (teams[0] ? teams[0].textContent : 'Maç') + ' — ' + (teams[1] ? teams[1].textContent : '');
-    card.querySelectorAll('.odds button').forEach(function(btn){
-      btn.addEventListener('click', function(){
-        var label = btn.childNodes[0].textContent.trim();
-        var odds = btn.querySelector('small').textContent.trim();
-        if(odds === '—') return;
-        picks.push({match: matchName, label: label + ' seçimi', odds: odds});
-        if(picks.length > 8) picks.shift();
-        renderSlip();
+  /* --- maç blokları --- */
+  var blocks = document.getElementById("matchBlocks");
+  if(blocks){
+    blocks.innerHTML = D.LEAGUES.map(function(l){ return U.leagueBlock(l); }).join("");
+  }
+
+  /* --- slotlar --- */
+  var slotsRow = document.getElementById("slotsRow");
+  if(slotsRow) slotsRow.innerHTML = D.SLOTS.map(U.gameCard).join("");
+
+  /* --- canlı casino --- */
+  var liveRow = document.getElementById("liveRow");
+  if(liveRow) liveRow.innerHTML = D.LIVE_GAMES.map(U.liveCard).join("");
+
+  /* --- turnuvalar --- */
+  var tourRow = document.getElementById("tourRow");
+  if(tourRow) tourRow.innerHTML = D.TOURNAMENTS.map(U.tourneyCard).join("");
+
+  /* --- sağlayıcılar --- */
+  var provRow = document.getElementById("providersRow");
+  if(provRow) provRow.innerHTML = D.PROVIDERS.map(function(p){ return "<span>"+U.esc(p)+"</span>"; }).join("");
+
+  /* --- arama: slot kartlarını filtrele --- */
+  var search = document.getElementById("siteSearch");
+  if(search){
+    search.addEventListener("input", function(){
+      var q = search.value.trim().toLowerCase();
+      Array.prototype.forEach.call(document.querySelectorAll("#slotsRow .game-card"), function(c){
+        c.style.display = (!q || c.textContent.toLowerCase().indexOf(q) !== -1) ? "" : "none";
       });
     });
-  });
+  }
 
-  slipClose.addEventListener('click', function(){
-    slip.classList.add('hidden');
-    if(!picks.length) chatFloat.classList.remove('hidden');
-  });
-  // kupon kapatılsa da destek butonu geri gelsin
-  slipClose.addEventListener('click', function(){
-    chatFloat.classList.remove('hidden');
-  });
-
-  chatFloat.addEventListener('click', function(){
-    slip.classList.add('hidden');
-  });
-
-  /* ---------- search (örnek filtre) ---------- */
-  var search = document.getElementById('siteSearch');
-  search.addEventListener('input', function(){
-    var q = search.value.trim().toLowerCase();
-    document.querySelectorAll('#slotsRow .game-card').forEach(function(c){
-      var t = c.textContent.toLowerCase();
-      c.style.display = (!q || t.indexOf(q) !== -1) ? '' : 'none';
-    });
-  });
-
-  renderSlip();
-  chatFloat.classList.remove('hidden');
+  U.renderSlip();
 })();
 </script>
 </body>
