@@ -1,0 +1,264 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#0b0c0f">
+<meta name="description" content="Oyun Portal — spor bahisleri arayüz taslağı.">
+<title>Spor Bahisleri — Oyun Portal</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/style.css">
+<style>
+  .sport-tabs{display:flex;gap:7px;overflow-x:auto;padding-bottom:4px;scrollbar-width:none}
+  .sport-tabs::-webkit-scrollbar{display:none}
+  .sport-tab{
+    flex:0 0 auto;display:flex;align-items:center;gap:7px;padding:9px 15px;
+    background:var(--panel);border:1px solid var(--line);border-radius:100px;
+    font-weight:700;font-size:12.5px;color:var(--muted);transition:.15s;
+  }
+  .sport-tab:hover{background:var(--panel-2);color:#fff}
+  .sport-tab.is-active{background:var(--brand-soft);border-color:var(--brand-line);color:#fff}
+  .sport-tab b{font-size:10px;color:var(--muted-2);font-weight:800}
+  .filter-bar{
+    display:flex;align-items:center;gap:8px;flex-wrap:wrap;
+    padding:12px 14px;background:var(--panel);border:1px solid var(--line);border-radius:var(--r);
+  }
+  .filter-bar .f-label{font-size:11px;font-weight:800;color:var(--muted-2);letter-spacing:.05em}
+  .chip{
+    padding:6px 12px;border-radius:100px;background:var(--panel-2);border:1px solid transparent;
+    font-size:11.5px;font-weight:700;color:var(--muted);transition:.15s;
+  }
+  .chip:hover{background:var(--panel-3);color:#fff}
+  .chip.is-on{background:var(--brand);border-color:var(--brand);color:#fff}
+  .page-head{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+  .page-head h1{font-size:24px}
+  .page-head p{color:var(--muted);font-size:13px;margin-top:3px}
+  .empty-state{
+    padding:40px 20px;text-align:center;background:var(--panel);
+    border:1px dashed var(--line-2);border-radius:var(--r);color:var(--muted);
+  }
+  .empty-state b{display:block;color:#fff;font-size:15px;margin-bottom:6px}
+</style>
+</head>
+<body>
+
+<div class="demo-strip"><span class="dot"></span>YEREL TASLAK · GERÇEK HESAP, PARA YATIRMA VE BAHİS İŞLEMİ YOKTUR</div>
+
+<div class="layout">
+  <aside class="sidebar" id="sidebar" aria-label="Yan menü">
+    <div class="side-section">
+      <label class="search" style="display:flex;align-items:center;gap:10px;padding:0 13px;height:42px;color:var(--muted-2);border:1px solid var(--line);background:#17181d;border-radius:var(--r-sm);margin-bottom:16px">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+        <input type="search" id="siteSearch" placeholder="Takım veya lig ara" aria-label="Sitede ara" style="background:none;border:0;outline:0;color:var(--text);width:100%;min-width:0;font-size:13px">
+      </label>
+      <div class="side-title"><span>Spor Dalları</span><a href="spor.html" style="font-size:11px;color:var(--brand);font-weight:700">Tümü</a></div>
+      <div class="sports-grid" id="sportsGrid"></div>
+    </div>
+    <div class="side-section">
+      <div class="side-title" style="border-radius:var(--r-sm);border-bottom:1px solid var(--line);margin-bottom:8px"><span>Bölümler</span></div>
+      <nav class="side-nav" id="sideNav" aria-label="Bölümler"></nav>
+    </div>
+    <div class="side-foot">Bu arayüz bir taslaktır. Gerçek para, hesap veya bahis işlemi yapılmaz. 18+</div>
+  </aside>
+
+  <main class="main">
+    <header class="topbar">
+      <button class="menu-btn" id="menuBtn" aria-label="Menüyü aç" aria-expanded="false" aria-controls="sidebar">☰</button>
+      <a href="index.html" class="brand" aria-label="Oyun Portal ana sayfa"><em>OYUN</em>PORTAL<span class="dot">.</span></a>
+      <nav class="top-nav" aria-label="Kısayollar">
+        <a href="spor.html?live=1" class="live-pill"><span class="live-dot"></span>CANLI</a>
+        <a href="spor.html" class="is-active">SPOR</a>
+        <a href="casino.html">CASINO</a>
+        <a href="slot.html">SLOT</a>
+        <a href="promosyonlar.html">PROMOSYON</a>
+      </nav>
+      <div class="top-right">
+        <div class="balance" aria-label="Demo bakiye">
+          <span class="bal-label">BAKİYE</span>
+          <span class="bal-value" id="balanceValue">₺1.250,00</span>
+          <button class="bal-add" data-modal="deposit" aria-label="Para yatır (demo)">＋</button>
+        </div>
+        <button class="action-btn" data-modal="login">GİRİŞ</button>
+        <button class="action-btn primary" data-modal="login">ÜYE OL</button>
+        <button class="icon-btn" data-modal="settings" aria-label="Ayarlar">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.9.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.9 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.9l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.9.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.9-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.9V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>
+        </button>
+      </div>
+    </header>
+
+    <div class="category-bar" id="categoryBar" aria-label="Spor kategorileri"></div>
+
+    <div class="content">
+      <div class="page-head">
+        <div>
+          <h1 id="pageTitle">Spor Bahisleri</h1>
+          <p id="pageSub">Tüm ligler, maç öncesi ve canlı oranlar · örnek veri</p>
+        </div>
+        <span class="pill warn" style="margin-left:auto">ÖRNEK VERİ</span>
+      </div>
+
+      <div class="sport-tabs" id="sportTabs"></div>
+
+      <div class="filter-bar">
+        <span class="f-label">FİLTRE</span>
+        <button class="chip is-on" data-filter="all">Tümü</button>
+        <button class="chip" data-filter="live">Canlı</button>
+        <button class="chip" data-filter="today">Bugün</button>
+        <button class="chip" data-filter="football">Futbol</button>
+        <button class="chip" data-filter="other">Diğer</button>
+      </div>
+
+      <div style="display:grid;gap:12px" id="allMatches"></div>
+      <div class="empty-state hidden" id="emptyState">
+        <b>Sonuç bulunamadı</b>
+        Arama veya filtreyi değiştirmeyi dene.
+      </div>
+
+      <footer class="footer">
+        <div>
+          <div class="footer-brand"><em>OYUN</em>PORTAL<span style="color:var(--brand)">.</span></div>
+          <p>Bu çalışma yerel bir arayüz taslağıdır. Gerçek hizmet, hesap, ödeme veya bahis sunmaz.</p>
+        </div>
+        <div>
+          <h3>Bölümler</h3>
+          <a href="spor.html">Spor bahisleri</a>
+          <a href="casino.html">Canlı casino</a>
+          <a href="slot.html">Slot oyunları</a>
+          <a href="promosyonlar.html">Promosyonlar</a>
+        </div>
+        <div>
+          <h3>Bilgilendirme</h3>
+          <a href="sorumlu-oyun.html">Sorumlu oyun</a>
+          <a href="sorumlu-oyun.html">Gizlilik taslağı</a>
+          <a href="sorumlu-oyun.html">Kullanım koşulları</a>
+        </div>
+        <div>
+          <h3>Destek</h3>
+          <a href="sorumlu-oyun.html">Yardım merkezi</a>
+          <a href="hesap.html">Hesabım</a>
+          <span class="pill" style="margin-top:12px">18+ · DEMO</span>
+        </div>
+        <div class="footer-note">
+          <span class="age">18+</span>
+          <span>© 2026 Oyun Portalı Taslağı · Yerel demo arayüzü</span>
+        </div>
+      </footer>
+    </div>
+  </main>
+</div>
+
+<aside class="slip" id="slip" aria-label="Kupon">
+  <div class="slip-head">
+    <span>Kupon <span class="slip-count" id="slipCount">0</span></span>
+    <button class="close" id="slipClose" aria-label="Kuponu kapat">×</button>
+  </div>
+  <div class="slip-body" id="slipBody"></div>
+</aside>
+<button class="slip-mini" id="slipMini" aria-label="Kuponu aç"><span>🧾 Kupon</span><span class="cnt">0</span></button>
+
+<div class="modal" id="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+  <div class="modal-box">
+    <div class="modal-head">
+      <h2 id="modalTitle">Demo</h2>
+      <button class="close" id="modalClose" aria-label="Kapat">×</button>
+    </div>
+    <div id="modalContent"></div>
+  </div>
+</div>
+
+<script src="assets/app.js"></script>
+<script>
+(function(){
+  "use strict";
+  var D = OP.data, U = OP.ui;
+  var params = new URLSearchParams(location.search);
+  var activeSport = params.get("s") || "futbol";
+  var onlyLive = params.get("live") === "1";
+  var activeFilter = onlyLive ? "live" : "all";
+  var query = "";
+
+  /* --- spor sekmeleri --- */
+  var tabs = document.getElementById("sportTabs");
+  if(tabs){
+    tabs.innerHTML =
+      '<button class="sport-tab' + (!activeSport ? " is-active" : "") + '" data-sport="all">🏁 Tümü</button>' +
+      D.SPORTS.map(function(s){
+        return '<button class="sport-tab' + (s.key === activeSport ? " is-active" : "") + '" data-sport="' + s.key + '">' +
+               s.icon + " " + U.esc(s.name) + " <b>" + s.count + "</b></button>";
+      }).join("");
+  }
+
+  function footballKeys(){ return ["superlig","premier","laliga","seriea"]; }
+
+  function render(){
+    var box = document.getElementById("allMatches");
+    var empty = document.getElementById("emptyState");
+    if(!box) return;
+
+    var html = "";
+    var shown = 0;
+
+    D.LEAGUES.forEach(function(l){
+      var matches = l.matches.filter(function(m){
+        // canlı filtresi
+        if(activeFilter === "live" && !m.live) return false;
+        // futbol / diğer
+        if(activeFilter === "football" && footballKeys().indexOf(l.id) === -1) return false;
+        if(activeFilter === "other" && footballKeys().indexOf(l.id) !== -1) return false;
+        // arama
+        if(query){
+          var hay = (l.name + " " + m.home + " " + m.away).toLowerCase();
+          if(hay.indexOf(query) === -1) return false;
+        }
+        return true;
+      });
+      if(!matches.length) return;
+      shown += matches.length;
+      html +=
+        '<section class="match-list">' +
+          '<div class="league-head"><span class="flag">' + l.icon + '</span><span>' + U.esc(l.name) + '</span>' +
+          '<span class="count">' + matches.length + ' maç</span><span class="chev">⌄</span></div>' +
+          matches.map(function(m){ return U.matchRow(m, l.name); }).join("") +
+        "</section>";
+    });
+
+    box.innerHTML = html;
+    if(empty) empty.classList.toggle("hidden", shown > 0);
+    U.renderSlip();
+  }
+
+  /* --- sekmeler --- */
+  document.addEventListener("click", function(e){
+    var t = e.target.closest("[data-sport]");
+    if(t){
+      activeSport = t.dataset.sport;
+      document.querySelectorAll("[data-sport]").forEach(function(b){ b.classList.remove("is-active"); });
+      t.classList.add("is-active");
+      render();
+      return;
+    }
+    var f = e.target.closest("[data-filter]");
+    if(f){
+      activeFilter = f.dataset.filter;
+      document.querySelectorAll("[data-filter]").forEach(function(b){ b.classList.remove("is-on"); });
+      f.classList.add("is-on");
+      render();
+    }
+  });
+
+  /* --- arama --- */
+  var search = document.getElementById("siteSearch");
+  if(search){
+    search.addEventListener("input", function(){
+      query = search.value.trim().toLowerCase();
+      render();
+    });
+  }
+
+  render();
+})();
+</script>
+</body>
+</html>
