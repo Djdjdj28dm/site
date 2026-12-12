@@ -99,6 +99,7 @@
     font-size:19px;font-weight:900;font-variant-numeric:tabular-nums;color:var(--green);
     white-space:nowrap;
   }
+  .req-amt.cek{color:var(--brand)}
   .req-amt small{display:block;font-size:9px;font-weight:700;color:var(--muted-2);letter-spacing:.05em;text-align:right}
 
   .req-info{
@@ -194,7 +195,8 @@
   @media(max-width:430px){
     .req-info{grid-template-columns:1fr}
     .req-amt{width:100%;text-align:left}
-    .req-amt small{text-align:left}
+    .req-amt.cek{color:var(--brand)}
+  .req-amt small{text-align:left}
   }
 </style>
 </head>
@@ -248,6 +250,7 @@
       <div class="stat pending"><div class="s-label">BEKLEYEN</div><div class="s-value" id="stPending">0</div></div>
       <div class="stat ok"><div class="s-label">ONAYLANAN</div><div class="s-value" id="stApproved">0</div></div>
       <div class="stat bad"><div class="s-label">REDDEDİLEN</div><div class="s-value" id="stRejected">0</div></div>
+      <div class="stat"><div class="s-label">ÇEKİM (BEKLEYEN)</div><div class="s-value" id="stCek">0</div></div>
       <div class="stat"><div class="s-label">TOPLAM TUTAR</div><div class="s-value" id="stTotal">₺0</div></div>
     </div>
 
@@ -257,6 +260,7 @@
       <button class="is-active" data-f="pending">Bekleyen <span class="cnt" id="cPending">0</span></button>
       <button data-f="approved">Onaylanan <span class="cnt" id="cApproved">0</span></button>
       <button data-f="rejected">Reddedilen <span class="cnt" id="cRejected">0</span></button>
+      <button data-f="cek">Çekimler <span class="cnt" id="cCek">0</span></button>
       <button data-f="all">Tümü <span class="cnt" id="cAll">0</span></button>
     </div>
 
@@ -444,6 +448,7 @@
       pending: r.filter(function(x){return x.status==="pending";}).length,
       approved: r.filter(function(x){return x.status==="approved";}).length,
       rejected: r.filter(function(x){return x.status==="rejected";}).length,
+      cek: r.filter(function(x){return x.tur==="cek" && x.status==="pending";}).length,
       all: r.length,
       total: r.filter(function(x){return x.status==="approved";})
               .reduce(function(a,x){return a + (Number(x.amount)||0);},0)
@@ -480,10 +485,15 @@
     document.getElementById("cPending").textContent = c.pending;
     document.getElementById("cApproved").textContent = c.approved;
     document.getElementById("cRejected").textContent = c.rejected;
+    document.getElementById("cCek").textContent = c.cek;
     document.getElementById("cAll").textContent = c.all;
+    var stCek = document.getElementById("stCek");
+    if (stCek) stCek.textContent = c.cek;
 
     var rows = state.requests.filter(function(r){
-      return state.filter === "all" || r.status === state.filter;
+      if (state.filter === "all") return true;
+      if (state.filter === "cek") return r.tur === "cek";
+      return r.status === state.filter;
     });
 
     var list = document.getElementById("reqList");
@@ -527,10 +537,12 @@
               (u.phone ? (u.email ? " · " : "") + "+90 " + esc(u.phone) : "") +
             '</div>' +
           '</div>' +
-          '<div class="req-amt">' + money(r.amount) + '<small>TUTAR</small></div>' +
+          '<div class="req-amt' + (r.tur === "cek" ? ' cek' : '') + '">' + money(r.amount) +
+            '<small>' + (r.tur === "cek" ? 'ÇEKİM' : 'TUTAR') + '</small></div>' +
         '</div>' +
 
         '<div class="req-info">' +
+          '<div class="ri"><b>TÜR</b><span>' + (r.tur === "cek" ? "⇪ Çekim" : "▣ Yatırım") + '</span></div>' +
           '<div class="ri"><b>YÖNTEM</b><span>' + esc(r.method || "—") + '</span></div>' +
           '<div class="ri"><b>REFERANS</b><span>' + esc(r.ref || "—") + '</span></div>' +
           '<div class="ri"><b>TALEP KODU</b><span>' + esc(r.code) + '</span></div>' +
@@ -560,9 +572,16 @@
     var code = card.dataset.code;
     var approve = btn.dataset.act === "approve";
 
-    if (!confirm(approve
-      ? "Bu yatırımı onaylıyorsun. Tutar müşterinin bakiyesine eklenecek. Emin misin?"
-      : "Bu talebi reddediyorsun. Bakiye değişmeyecek. Emin misin?")) return;
+    var kart = state.requests.filter(function(x){ return x.code === code; })[0] || {};
+    var cekim = kart.tur === "cek";
+    var soru = approve
+      ? (cekim
+          ? "Bu çekimi onaylıyorsun. Tutar müşteriye ödenecek (bakiyeden zaten düşüldü). Emin misin?"
+          : "Bu yatırımı onaylıyorsun. Tutar müşterinin bakiyesine eklenecek. Emin misin?")
+      : (cekim
+          ? "Bu çekimi reddediyorsun. Tutar müşterinin bakiyesine geri eklenecek. Emin misin?"
+          : "Bu talebi reddediyorsun. Bakiye değişmeyecek. Emin misin?");
+    if (!confirm(soru)) return;
 
     var all = readJSON(K_REQ, []);
     var local = all.find(function(x){ return x.code === code; });
