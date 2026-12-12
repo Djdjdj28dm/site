@@ -53,6 +53,18 @@ function json(data, status, headers) {
   });
 }
 
+/** KV indeksi güvenli oku — bozuk/eksik olsa da çökmesin */
+async function readIndex(env) {
+  try {
+    const raw = await env.TALEPLER.get("index");
+    if (!raw) return [];
+    const arr = JSON.parse(raw);
+    return Array.isArray(arr) ? arr : [];
+  } catch (e) {
+    return [];   // bozuk indeks → boş kabul et, 500 verme
+  }
+}
+
 function isAdmin(request, env) {
   const key = request.headers.get("X-Admin-Key") || "";
   return !!env.ADMIN_KEY && key === env.ADMIN_KEY;
@@ -82,6 +94,18 @@ function clean(body) {
 
 export default {
   async fetch(request, env) {
+    try {
+      return await handle(request, env);
+    } catch (e) {
+      return json({ ok: false, error: "Sunucu hatası: " + (e && e.message || e) }, 500, {
+        "Access-Control-Allow-Origin": env.ALLOWED_ORIGIN || "*",
+        "Access-Control-Allow-Headers": "Content-Type, X-Admin-Key",
+      });
+    }
+  },
+};
+
+async function handle(request, env) {
     const url = new URL(request.url);
     const origin = request.headers.get("Origin") || "";
     const headers = cors(env, origin);
@@ -102,8 +126,15 @@ export default {
     if (!env.TALEPLER) {
       return json({
         ok: false,
-        error: "Sunucu ayarı eksik: TALEPLER (KV) bağlı değil. Worker → Settings → Bindings → KV namespace ekle.",
+        error: "TALEPLER (KV) bağlı değil. Worker → Settings → Bindings → Add → KV namespace.",
         code: "KV_MISSING"
+      }, 500, headers);
+    }
+    if (typeof env.TALEPLER.get !== "function") {
+      return json({
+        ok: false,
+        error: "TALEPLER bir metin (Text) olarak tanımlanmış. Settings → Bindings'te sil, yerine KV namespace ekle.",
+        code: "KV_WRONG_TYPE"
       }, 500, headers);
     }
 
@@ -126,8 +157,7 @@ export default {
       await env.TALEPLER.put(key, JSON.stringify(record), { expirationTtl: TTL });
 
       // indeks listesi (panel hızlı okusun)
-      const idxRaw = await env.TALEPLER.get("index");
-      const idx = idxRaw ? JSON.parse(idxRaw) : [];
+      const idx = await readIndex(env);
       idx.unshift(t.code);
       await env.TALEPLER.put("index", JSON.stringify(idx.slice(0, 1000)), { expirationTtl: TTL });
 
@@ -148,12 +178,13 @@ export default {
     if (url.pathname === "/talepler" && request.method === "GET") {
       if (!isAdmin(request, env)) return json({ ok: false, error: "Yetkisiz" }, 401, headers);
 
-      const idxRaw = await env.TALEPLER.get("index");
-      const idx = idxRaw ? JSON.parse(idxRaw) : [];
+      const idx = await readIndex(env);
       const rows = [];
       for (const code of idx) {
-        const raw = await env.TALEPLER.get("talep:" + code);
-        if (raw) rows.push(JSON.parse(raw));
+        try {
+          const raw = await env.TALEPLER.get("talep:" + code);
+          if (raw) rows.push(JSON.parse(raw));
+        } catch (e) { /* bozuk kayıt → atla */ }
       }
       rows.sort((a, b) => b.createdAt - a.createdAt);
       return json({ ok: true, talepler: rows }, 200, headers);
@@ -187,5 +218,4 @@ export default {
     }
 
     return json({ ok: false, error: "Bilinmeyen uç nokta" }, 404, headers);
-  },
-};
+}
