@@ -106,6 +106,8 @@
     <div class="srow"><span class="ico">⚙️</span><span class="lbl">Kod yüklü</span><span class="val y" id="sKod">kontrol ediliyor…</span></div>
     <div class="srow"><span class="ico">💾</span><span class="lbl">KV (veri deposu)</span><span class="val" id="sKv">—</span></div>
     <div class="srow"><span class="ico">🔑</span><span class="lbl">ADMIN_KEY</span><span class="val" id="sKey">—</span></div>
+    <div class="srow"><span class="ico">📦</span><span class="lbl">Kod sürümü</span><span class="val" id="sVer">—</span></div>
+    <div class="srow" style="display:none" id="diagRow"><span class="ico">🔍</span><span class="lbl">Bulunan binding'ler</span><span class="val" id="sDiag" style="font-size:10px"></span></div>
     <button class="test-btn" id="refreshBtn" style="margin-top:13px;font-size:11.5px;padding:11px">DURUMU YENİDEN KONTROL ET</button>
   </div>
 
@@ -187,7 +189,8 @@
         <li>Sağ üst <b>Deploy</b> ⚠️</li>
       </ol>
       <div class="big-code" data-copy="https://djdjdj28dm.github.io/site/api-worker.js">https://djdjdj28dm.github.io/site/api-worker.js<button>KOPYALA</button></div>
-      <div class="warn">⚠️ <b>Deploy</b>'a basmadan çalışmıyor. Yapıştırmak yetmez.</div>
+      <div class="warn">⚠️ <b>Deploy</b>'a basmadan çalışmıyor. Yapıştırmak yetmez.<br>
+      Yükledikten sonra yukarıdaki <b>Kod sürümü</b> satırında <b>v4-esnek</b> yazmalı. Yazmıyorsa kod gitmemiş demektir.</div>
       <label class="chk"><input type="checkbox" data-done="5"> Bu adımı bitirdim</label>
     </div>
   </div>
@@ -282,6 +285,18 @@
         setVal("sKod", true, "çalışıyor ✓");
         setVal("sKv", !!k.kv, k.kv ? "bağlı ✓" : "YOK — adım 1-2");
         setVal("sKey", !!k.adminKey, k.adminKey ? "var ✓" : "YOK — adım 3");
+
+        // kod surumu: yeni kod yuklendi mi?
+        var ver = k.kodSurumu || "eski (v1-v3)";
+        setVal("sVer", ver === "v4-esnek", ver);
+
+        // teshis: env'de hangi isimler var
+        var b = k.tumBindingler || [];
+        var dr = document.getElementById("diagRow");
+        if (dr) {
+          dr.style.display = b.length ? "flex" : "none";
+          document.getElementById("sDiag").textContent = b.join(", ") || "—";
+        }
       })
       .catch(function(){
         setVal("sKod", false, "ulaşılamadı");
