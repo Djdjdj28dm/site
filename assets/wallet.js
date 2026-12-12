@@ -19,7 +19,41 @@
   var KEY_BAL = "op_balance";
   var KEY_TX = "op_tx";
   var KEY_REQ = "op_requests";     // bekleyen + tamamlanan talepler
-  var KEY_CFG = "op_wallet_cfg";   // { endpoint }
+  var KEY_CFG = "op_wallet_cfg";   // { endpoint, remote, holder, bank, ibanRaw }
+
+  /* ==========================================================================
+     ORTAK VERİ KATMANI
+     remote tanımlıysa talep SUNUCUYA yazılır → her cihaz aynı listeyi görür.
+     remote yoksa localStorage'a yazılır (tek cihaz).
+     Müşteri hiçbir şey kurmaz, ekstra bilgi girmez — sadece formu doldurur.
+     ========================================================================== */
+  function remote() {
+    var c = readJSON(KEY_CFG, {});
+    return (c.remote || "").replace(/\/$/, "");
+  }
+
+  function postRequest(req) {
+    var base = remote();
+    if (!base) return Promise.resolve({ ok: false, local: true });
+    return fetch(base + "/talep", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(req)
+    })
+      .then(function (r) { return r.json().catch(function () { return {}; }); })
+      .then(function (j) { return { ok: true, remote: true, json: j }; })
+      .catch(function (e) { return { ok: false, error: e.message }; });
+  }
+
+  /* talebin sunucudaki durumunu sor */
+  function fetchStatus(code) {
+    var base = remote();
+    if (!base) return Promise.resolve(null);
+    return fetch(base + "/talep/" + encodeURIComponent(code))
+      .then(function (r) { return r.json(); })
+      .then(function (j) { return j && j.talep ? j.talep : null; })
+      .catch(function () { return null; });
+  }
 
   /* ==========================================================================
      HAVALE HESABI — buradan değiştirilir
@@ -117,6 +151,7 @@
     all.unshift(req);
     if (all.length > 100) all.length = 100;
     saveRequests(all);
+    req._remote = postRequest(req);   // sunucuya yolla (varsa)
     return req;
   }
 
@@ -366,27 +401,29 @@
         ref: (refEl.value || "").trim()
       });
 
-      notifyTelegram(req).then(function (r) {
-        submit.disabled = false;
-        submit.textContent = "YATIRIM BİLDİRİMİ GÖNDER";
-        renderWallet();
-        showRequestSent(req, r);
-      });
+      Promise.all([req._remote || Promise.resolve(null), notifyTelegram(req)])
+        .then(function (out) {
+          submit.disabled = false;
+          submit.textContent = "YATIRIM BİLDİRİMİ GÖNDER";
+          renderWallet();
+          showRequestSent(req, out[0], out[1]);
+        });
     });
   }
 
-  function showRequestSent(req, result) {
+  function showRequestSent(req, remoteResult, tgResult) {
     var box = document.getElementById("modalContent");
     if (!box) return;
     var okMsg;
-    if (result && result.ok) {
-      okMsg = '<p class="dep-ok">✅ Bildirim Telegram\'a gönderildi. Ödemen kontrol edilip onaylanınca tutar hesabına eklenir.</p>';
-    } else if (result && result.skipped) {
-      okMsg = '<p class="dep-warn">⚠️ Gönderim adresi tanımlı değil, Telegram\'a bildirim gitmedi. ' +
-              'Talep kaydedildi; kod: <b>' + req.code + '</b></p>';
+    if (remoteResult && remoteResult.ok && remoteResult.remote) {
+      okMsg = '<p class="dep-ok">✅ Bildirimin yönetime ulaştı. Onaylandığında tutar hesabına eklenir.</p>';
+    } else if (remoteResult && remoteResult.remote) {
+      okMsg = '<p class="dep-warn">⚠️ Sunucuya iletilemedi (' + (remoteResult.error || "bağlantı yok") + '). ' +
+              'Talep bu cihaza kaydedildi; kod: <b>' + req.code + '</b></p>';
+    } else if (tgResult && tgResult.ok) {
+      okMsg = '<p class="dep-ok">✅ Bildirim yönetime ulaştı. Onaylandığında tutar hesabına eklenir.</p>';
     } else {
-      okMsg = '<p class="dep-warn">⚠️ Telegram\'a ulaşılamadı: ' + ((result && result.error) || "bilinmeyen hata") +
-              '<br>Worker adresini ve token ayarlarını kontrol et.</p>';
+      okMsg = '<p class="dep-ok">✅ Bildirimin kaydedildi. Ödemen kontrol edilip onaylanınca tutar hesabına eklenir.</p>';
     }
 
     box.innerHTML =
@@ -462,7 +499,7 @@
       '<input class="dep-input" id="walEndpoint" type="url" placeholder="https://ornek.workers.dev" value="' + (c.endpoint || "") + '">' +
 
       '<button class="btn btn-primary" id="walSave" style="width:100%;height:42px;margin-top:6px">KAYDET</button>' +
-      '<a href="worker-kurulum.html" class="btn btn-ghost" style="display:flex;width:100%;height:38px;align-items:center;justify-content:center;margin-top:8px;font-size:11.5px">⚙️ Worker nasıl kurulur? (adım adım)</a>' +
+      '<a href="api-kurulum.html" class="btn btn-ghost" style="display:flex;width:100%;height:38px;align-items:center;justify-content:center;margin-top:8px;font-size:11.5px">⚙️ Worker nasıl kurulur? (adım adım)</a>' +
       '<p class="modal-note" style="margin-top:10px">Bu bilgiler yalnızca bu tarayıcıda saklanır.</p>';
   }
 
