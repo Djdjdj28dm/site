@@ -124,6 +124,8 @@ async function handle(request, env) {
         adminKey: !!env.ADMIN_KEY,
         origin: env.ALLOWED_ORIGIN || "(ayarlanmamış)",
         kvIsimleri: Object.keys(env).filter(k => env[k] && typeof env[k].get === "function"),
+        tumBindingler: Object.keys(env),
+        kodSurumu: "v4-esnek",
       };
       const ready = checks.kv && checks.adminKey;
       return json({ ok: ready, hazir: ready, kontroller: checks }, ready ? 200 : 503, headers);
