@@ -265,7 +265,7 @@
     <div style="padding:0 2px">
       <div class="set-field">
         <label>API adresi (Cloudflare Worker)</label>
-        <input id="setApi" type="url" placeholder="https://oyunportal-api.ornek.workers.dev">
+        <input id="setApi" type="url" placeholder="https://melos-telegram.ut380806.workers.dev">
         <small>Boş bırakırsan sadece bu tarayıcıdaki talepler görünür.</small>
       </div>
       <div class="set-field">
@@ -275,6 +275,7 @@
       </div>
       <div id="setStatus" style="margin-bottom:12px"></div>
       <button class="final-btn" id="setSave">KAYDET VE BAĞLAN</button>
+      <button class="final-btn ghost" id="setQuick" style="border-color:#1d7a48;color:#8fe3ae">⚡ HAZIR AYARLARI DOLDUR</button>
       <button class="final-btn ghost" id="setTest">BAĞLANTIYI TEST ET</button>
       <a href="api-kurulum.html" class="final-btn ghost" style="display:flex;align-items:center;justify-content:center;text-decoration:none">📖 API nasıl kurulur? (5 dk)</a>
     </div>
@@ -675,6 +676,12 @@
     }
     return { api: api, key: key };
   }
+
+  document.getElementById("setQuick").addEventListener("click", function(){
+    setApiEl.value = "https://melos-telegram.ut380806.workers.dev";
+    setKeyEl.value = "melos-2026-gizli";
+    setMsg("ok", "Adres ve anahtar dolduruldu. <b>BAĞLANTIYI TEST ET</b>'e bas.");
+  });
 
   document.getElementById("setTest").addEventListener("click", function(){
     var f = readForm();
