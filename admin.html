@@ -267,6 +267,7 @@
       <button data-f="approved">Onaylanan <span class="cnt" id="cApproved">0</span></button>
       <button data-f="rejected">Reddedilen <span class="cnt" id="cRejected">0</span></button>
       <button data-f="cek">Çekimler <span class="cnt" id="cCek">0</span></button>
+      <button data-f="kullanicilar">👤 Kullanıcılar <span class="cnt" id="cUser">0</span></button>
       <button data-f="all">Tümü <span class="cnt" id="cAll">0</span></button>
     </div>
 
@@ -315,7 +316,7 @@
   var K_TX   = "op_tx";
 
   var K_API = "op_admin_api";
-  var state = { filter: "pending", requests: [], api: "", key: "", online: false };
+  var state = { filter: "pending", requests: [], kullanicilar: [], api: "", key: "", online: false };
 
   /* ---------- yardımcılar ---------- */
   function money(n){
@@ -430,7 +431,8 @@
       state.online = false;
       return Promise.resolve();
     }
-    return fetch(state.api + "/talepler", { headers: { "X-Admin-Key": state.key } })
+    var hdr = { headers: { "X-Admin-Key": state.key } };
+    var talepler = fetch(state.api + "/talepler", hdr)
       .then(function(r){ return r.json(); })
       .then(function(j){
         if (j && j.ok && j.talepler) {
@@ -441,7 +443,17 @@
           state.online = false;
           if (j && j.error === "Yetkisiz") toast("Admin anahtarı yanlış", "bad");
         }
+      });
+
+    var kullar = fetch(state.api + "/kullanicilar", hdr)
+      .then(function(r){ return r.json(); })
+      .then(function(j){
+        state.kullanicilar = (j && j.ok && j.kullanicilar) ? j.kullanicilar : [];
       })
+      .catch(function(){ state.kullanicilar = []; });
+
+    return Promise.all([talepler, kullar])
+      .then(function(){})
       .catch(function(){
         state.requests = readJSON(K_REQ, []);
         state.online = false;
@@ -495,6 +507,40 @@
     document.getElementById("cAll").textContent = c.all;
     var stCek = document.getElementById("stCek");
     if (stCek) stCek.textContent = c.cek;
+
+    var cUser = document.getElementById("cUser");
+    if (cUser) cUser.textContent = state.kullanicilar.length;
+
+    /* ---- KULLANICILAR sekmesi ---- */
+    if (state.filter === "kullanicilar") {
+      var ul = document.getElementById("reqList");
+      var ks = state.kullanicilar;
+      if (!ks.length) {
+        ul.innerHTML = '<div class="empty">' +
+          (state.api ? "Henüz kayıtlı kullanıcı yok." : "Kullanıcı listesi için sunucuya bağlan.") +
+          '</div>';
+        return;
+      }
+      ul.innerHTML = ks.map(function(k){
+        var harf = (k.name || k.email || "?").trim().charAt(0).toUpperCase();
+        return '<div class="req">' +
+          '<div class="req-top">' +
+            '<div class="req-avatar">' + esc(harf) + '</div>' +
+            '<div class="req-who">' +
+              '<div class="req-name">' + esc(k.name || "—") + '</div>' +
+              '<div class="req-meta">' + esc(k.email || "—") + '</div>' +
+            '</div>' +
+            '<div class="req-amt">' + money(k.bakiye || 0) + '<small>BAKİYE</small></div>' +
+          '</div>' +
+          '<div class="req-info">' +
+            '<div class="ri"><b>TELEFON</b><span>' + esc(k.phone || "—") + '</span></div>' +
+            '<div class="ri"><b>KAYIT</b><span>' + timeAgo(k.createdAt || Date.now()) + '</span></div>' +
+            '<div class="ri" style="grid-column:1/-1"><b>HESAP NO</b><span style="font-family:monospace;font-size:11px">' + esc(k.uid || "—") + '</span></div>' +
+          '</div>' +
+        '</div>';
+      }).join("");
+      return;
+    }
 
     var rows = state.requests.filter(function(r){
       if (state.filter === "all") return true;
