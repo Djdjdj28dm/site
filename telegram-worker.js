@@ -79,8 +79,92 @@ function buildMessage(body) {
   return L.join("\n");
 }
 
+/* ==========================================================================
+   TELEGRAM WEBHOOK — /onayla KOD  ·  /reddet KOD
+   Sadece env.CHAT_ID'den gelen komutlar kabul edilir (başkası kullanamaz).
+   Onay sonucu siteye yazılmaz; site durumu kendi sorgular (poll).
+   Worker, onaylanan talepleri KV'de tutar; site /durum?kod=XXX ile okur.
+   ========================================================================== */
+async function handleWebhook(request, env) {
+  const update = await request.json().catch(() => null);
+  if (!update || !update.message) return new Response("ok");
+
+  const msg = update.message;
+  const fromId = String((msg.from && msg.from.id) || "");
+  const chatId = String((msg.chat && msg.chat.id) || "");
+  const text = String(msg.text || "").trim();
+
+  // YETKİ: sadece tanımlı chat id
+  if (env.CHAT_ID && chatId !== String(env.CHAT_ID) && fromId !== String(env.CHAT_ID)) {
+    await tgSend(env, chatId, "⛔ Bu komutu kullanma yetkin yok.");
+    return new Response("ok");
+  }
+
+  const m = text.match(/^\/(onayla|reddet)\s+([0-9]{3}-?[0-9]{3})$/i);
+  if (!m) {
+    if (text.startsWith("/")) {
+      await tgSend(env, chatId,
+        "Kullanılabilir komutlar:\n" +
+        "`/onayla 123-456` — yatırım talebini onayla\n" +
+        "`/reddet 123-456` — yatırım talebini reddet");
+    }
+    return new Response("ok");
+  }
+
+  const action = m[1].toLowerCase();
+  const code = m[2].includes("-") ? m[2] : m[2].slice(0, 3) + "-" + m[2].slice(3);
+  const approved = action === "onayla";
+
+  // KV'de işaretle (tek kullanımlık)
+  if (env.DECISIONS) {
+    const key = "req:" + code;
+    const prev = await env.DECISIONS.get(key);
+    if (prev) {
+      await tgSend(env, chatId, "⚠️ `" + code + "` kodu zaten kullanılmış.");
+      return new Response("ok");
+    }
+    await env.DECISIONS.put(key, JSON.stringify({
+      approved: approved, at: Date.now(), by: fromId
+    }), { expirationTtl: 86400 });
+  }
+
+  await tgSend(env, chatId, approved
+    ? "✅ `" + code + "` onaylandı. Tutar siteye işlenecek."
+    : "❌ `" + code + "` reddedildi.");
+
+  return new Response("ok");
+}
+
+async function tgSend(env, chatId, text) {
+  return fetch(`https://api.telegram.org/bot${env.TELEGRAM_TOKEN}/sendMessage`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ chat_id: chatId, text: text, parse_mode: "Markdown" }),
+  });
+}
+
 export default {
   async fetch(request, env) {
+    const url = new URL(request.url);
+
+    /* --- webhook yolu --- */
+    if (url.pathname === "/webhook") {
+      return handleWebhook(request, env);
+    }
+
+    /* --- site onay durumunu sorar --- */
+    if (url.pathname === "/durum" && request.method === "GET") {
+      const code = url.searchParams.get("kod") || "";
+      const cors = corsHeaders(request.headers.get("Origin") || "", env.ALLOWED_ORIGIN);
+      if (!env.DECISIONS) {
+        return new Response(JSON.stringify({ ok: false, error: "KV tanımlı değil" }),
+          { status: 500, headers: { ...cors, "Content-Type": "application/json" } });
+      }
+      const raw = await env.DECISIONS.get("req:" + code);
+      return new Response(JSON.stringify({ ok: true, decided: !!raw, decision: raw ? JSON.parse(raw) : null }),
+        { headers: { ...cors, "Content-Type": "application/json" } });
+    }
+
     const origin = request.headers.get("Origin") || "";
     const cors = corsHeaders(origin, env.ALLOWED_ORIGIN);
 
