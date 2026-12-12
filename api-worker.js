@@ -56,9 +56,10 @@ function json(data, status, headers) {
 }
 
 /** KV indeksi güvenli oku — bozuk/eksik olsa da çökmesin */
-async function readIndex(env) {
+async function readIndex(env, anahtar) {
+  const k = anahtar || "index";
   try {
-    const raw = await env.TALEPLER.get("index");
+    const raw = await env.TALEPLER.get(k);
     if (!raw) return [];
     const arr = JSON.parse(raw);
     return Array.isArray(arr) ? arr : [];
@@ -67,14 +68,26 @@ async function readIndex(env) {
   }
 }
 
+async function sha256(txt) {
+  const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(txt));
+  return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, "0")).join("");
+}
+
+function publicUser(k) {
+  return { uid: k.uid, name: k.name, email: k.email, phone: k.phone,
+           createdAt: k.createdAt, bakiye: k.bakiye || 0 };
+}
+
 function isAdmin(request, env) {
   const key = request.headers.get("X-Admin-Key") || "";
   return !!env.ADMIN_KEY && key === env.ADMIN_KEY;
 }
 
+/** Metni kırp (modül seviyesinde — her yerde kullanılabilir) */
+const s = (v, n) => String(v == null ? "" : v).slice(0, n || 200);
+
 /** Yalnızca beklenen alanları al, boyutları sınırla */
 function clean(body) {
-  const s = (v, n) => String(v == null ? "" : v).slice(0, n);
   const num = (v) => {
     const n = Number(v);
     return isFinite(n) && n > 0 ? Math.round(n * 100) / 100 : 0;
@@ -232,6 +245,91 @@ async function handle(request, env) {
       }
       rows.sort((a, b) => b.createdAt - a.createdAt);
       return json({ ok: true, talepler: rows }, 200, headers);
+    }
+
+
+    /* ================= KULLANICI HESAPLARI ================= */
+
+    /* ---------- POST /kayit — yeni hesap ---------- */
+    if (url.pathname === "/kayit" && request.method === "POST") {
+      try {
+        const b = await request.json();
+        const email = s(b.email, 120).toLowerCase().trim();
+        const phone = s(b.phone, 20).replace(/[^0-9]/g, "");
+        const pass = s(b.pass, 100);
+        const name = s(b.name, 60).trim();
+
+        if (!email || email.indexOf("@") < 1) return json({ ok:false, error:"E-posta geçersiz" }, 400, headers);
+        if (phone.length < 10) return json({ ok:false, error:"Telefon geçersiz" }, 400, headers);
+        if (pass.length < 6) return json({ ok:false, error:"Şifre en az 6 karakter olmalı" }, 400, headers);
+
+        // aynı e-posta veya telefon var mı?
+        const mevcutE = await env.TALEPLER.get("eposta:" + email);
+        if (mevcutE) return json({ ok:false, error:"Bu e-posta ile zaten hesap var. Giriş yap." }, 409, headers);
+        const mevcutT = await env.TALEPLER.get("telefon:" + phone);
+        if (mevcutT) return json({ ok:false, error:"Bu telefon numarası ile zaten hesap var. Giriş yap." }, 409, headers);
+
+        const uid = "u" + Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+        const hash = await sha256(pass + "|" + email);
+
+        const kullanici = { uid, name, email, phone, hash, createdAt: Date.now(), bakiye: 0 };
+        await env.TALEPLER.put("kullanici:" + uid, JSON.stringify(kullanici));
+        await env.TALEPLER.put("eposta:" + email, uid);
+        await env.TALEPLER.put("telefon:" + phone, uid);
+
+        // dizine ekle
+        const uidx = await readIndex(env, "kullanicilar");
+        uidx.push(uid);
+        await env.TALEPLER.put("kullanicilar", JSON.stringify(uidx));
+
+        return json({ ok:true, kullanici: publicUser(kullanici) }, 200, headers);
+      } catch (e) {
+        return json({ ok:false, error:"Kayıt yapılamadı: " + e.message }, 500, headers);
+      }
+    }
+
+    /* ---------- POST /giris — e-posta/telefon + şifre ---------- */
+    if (url.pathname === "/giris" && request.method === "POST") {
+      try {
+        const b = await request.json();
+        const kimlik = s(b.kimlik, 120).toLowerCase().trim();
+        const pass = s(b.pass, 100);
+        if (!kimlik || !pass) return json({ ok:false, error:"E-posta/telefon ve şifre gerekli" }, 400, headers);
+
+        let uid = null;
+        if (kimlik.indexOf("@") > -1) {
+          uid = await env.TALEPLER.get("eposta:" + kimlik);
+        } else {
+          uid = await env.TALEPLER.get("telefon:" + kimlik.replace(/[^0-9]/g, ""));
+        }
+        if (!uid) return json({ ok:false, error:"Bu bilgilerle hesap bulunamadı" }, 404, headers);
+
+        const raw = await env.TALEPLER.get("kullanici:" + uid);
+        if (!raw) return json({ ok:false, error:"Hesap bulunamadı" }, 404, headers);
+        const k = JSON.parse(raw);
+
+        const hash = await sha256(pass + "|" + k.email);
+        if (hash !== k.hash) return json({ ok:false, error:"Şifre hatalı" }, 401, headers);
+
+        return json({ ok:true, kullanici: publicUser(k) }, 200, headers);
+      } catch (e) {
+        return json({ ok:false, error:"Giriş yapılamadı: " + e.message }, 500, headers);
+      }
+    }
+
+    /* ---------- GET /kullanicilar — panel (admin) ---------- */
+    if (url.pathname === "/kullanicilar" && request.method === "GET") {
+      if (!isAdmin(request, env)) return json({ ok:false, error:"Yetkisiz" }, 401, headers);
+      const uidx = await readIndex(env, "kullanicilar");
+      const rows = [];
+      for (const uid of uidx) {
+        try {
+          const raw = await env.TALEPLER.get("kullanici:" + uid);
+          if (raw) rows.push(publicUser(JSON.parse(raw)));
+        } catch (e) { /* bozuk → atla */ }
+      }
+      rows.sort((a, b) => b.createdAt - a.createdAt);
+      return json({ ok:true, kullanicilar: rows }, 200, headers);
     }
 
     /* ---------- POST /sil — talebi sil (admin) ---------- */
