@@ -141,6 +141,7 @@
       amount: Math.round(amount * 100) / 100,
       method: method,
       sender: extra.sender || "",
+      iban: extra.iban || "",
       ref: extra.ref || "",
       status: "pending",       // pending | approved | rejected
       createdAt: Date.now(),
