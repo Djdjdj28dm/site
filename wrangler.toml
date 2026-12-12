@@ -29,7 +29,7 @@ compatibility_date = "2026-12-01"
 # ---------------------------------------------------------------
 [[kv_namespaces]]
 binding = "TALEPLER"
-id = "BURAYA_NAMESPACE_ID_YAZ"
+id = "f7e346f8427b4766b047eba7e7bce401"
 # preview_id = "BURAYA_PREVIEW_ID_YAZ"   # opsiyonel
 
 # ---------------------------------------------------------------
@@ -53,7 +53,7 @@ name = "melos-telegram"
 
 [[env.production.kv_namespaces]]
 binding = "TALEPLER"
-id = "BURAYA_NAMESPACE_ID_YAZ"
+id = "f7e346f8427b4766b047eba7e7bce401"
 
 [env.production.vars]
 ALLOWED_ORIGIN = "https://djdjdj28dm.github.io"
