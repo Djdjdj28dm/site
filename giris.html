@@ -1,0 +1,284 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#0b0c0f">
+<meta name="description" content="Oyun Portal — giriş ve kayıt arayüz taslağı.">
+<title>Giriş / Kayıt — Oyun Portal</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/style.css">
+<link rel="stylesheet" href="assets/mobile.css">
+<style>
+  /* ---------- auth düzeni ---------- */
+  .auth-wrap{
+    display:grid;grid-template-columns:minmax(0,1fr) minmax(0,460px) minmax(0,1fr);
+    gap:0;padding:26px 22px 60px;align-items:start;min-height:calc(100vh - var(--strip) - var(--top) - 60px);
+  }
+  .auth-side{
+    padding:24px 8px;display:flex;flex-direction:column;gap:16px;max-width:320px;
+  }
+  .auth-side.right{margin-left:auto}
+  .auth-side .as-card{
+    background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:16px;
+  }
+  .auth-side .as-card h3{font-size:13.5px;margin-bottom:7px;display:flex;align-items:center;gap:7px}
+  .auth-side .as-card p{font-size:12px;color:var(--muted);line-height:1.6}
+  .auth-side .as-list{display:grid;gap:10px;margin-top:4px}
+  .auth-side .as-item{display:flex;gap:9px;font-size:12px;color:var(--muted);line-height:1.5}
+  .auth-side .as-item i{color:var(--green);font-style:normal;flex:0 0 auto}
+  .auth-side .as-trust{
+    font-size:11px;color:var(--muted-2);line-height:1.6;
+    border-top:1px solid var(--line);padding-top:12px;margin-top:4px;
+  }
+
+  /* ---------- kart ---------- */
+  .auth-card{
+    background:var(--panel);border:1px solid var(--line);border-radius:var(--r-lg);
+    padding:26px;box-shadow:var(--shadow);width:100%;
+  }
+  .auth-head{margin-bottom:18px}
+  .auth-head.center{text-align:center}
+  .auth-brand{font-size:19px;font-weight:900;letter-spacing:-.7px;margin-bottom:14px;color:#fff}
+  .auth-brand em{font-style:normal;color:var(--brand)}
+  .auth-brand span{color:var(--brand)}
+  .auth-head h1{font-size:23px;letter-spacing:-.03em;margin-bottom:6px}
+  .auth-head p{font-size:12.5px;color:var(--muted);line-height:1.55}
+
+  /* ---------- sekmeler ---------- */
+  .auth-tabs{
+    display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:4px;
+    background:#121319;border:1px solid var(--line);border-radius:10px;margin-bottom:18px;
+  }
+  .auth-tabs button{
+    padding:9px;border-radius:7px;font-weight:800;font-size:12.5px;color:var(--muted);transition:.15s;
+  }
+  .auth-tabs button:hover{color:#fff}
+  .auth-tabs button.is-active{background:var(--brand);color:#fff;box-shadow:0 4px 14px rgba(230,58,67,.3)}
+
+  /* ---------- alanlar ---------- */
+  .field{margin-bottom:13px}
+  .field label{display:block;font-size:11.5px;font-weight:700;color:var(--muted);margin-bottom:6px}
+  .field input{
+    width:100%;padding:12px 13px;border:1px solid var(--line-2);background:#111216;
+    color:var(--text);border-radius:8px;font-size:13px;transition:.15s;
+  }
+  .field input::placeholder{color:var(--muted-2)}
+  .field input:focus{outline:0;border-color:var(--brand);background:#15161c;box-shadow:0 0 0 3px rgba(230,58,67,.12)}
+  .field input.is-bad{border-color:#c0392b;box-shadow:0 0 0 3px rgba(192,57,43,.12)}
+  .field-err{display:block;font-size:10.5px;color:#ff8b91;margin-top:5px;min-height:0;font-weight:600}
+  .field-err:empty{display:none}
+
+  .pass-wrap{position:relative}
+  .pass-wrap input{padding-right:42px}
+  .pass-toggle{
+    position:absolute;right:6px;top:50%;transform:translateY(-50%);
+    width:32px;height:32px;border-radius:6px;font-size:13px;color:var(--muted);
+    display:grid;place-items:center;
+  }
+  .pass-toggle:hover{background:var(--panel-3);color:#fff}
+
+  .phone-wrap{display:flex;align-items:center;gap:0}
+  .phone-wrap .cc{
+    padding:12px 11px;background:var(--panel-2);border:1px solid var(--line-2);border-right:0;
+    border-radius:8px 0 0 8px;font-size:12.5px;color:var(--muted);font-weight:700;flex:0 0 auto;
+  }
+  .phone-wrap input{border-radius:0 8px 8px 0}
+
+  .strength{display:flex;gap:4px;margin-top:7px}
+  .strength span{flex:1;height:3px;border-radius:2px;background:var(--panel-3);transition:.2s}
+  .strength.s1 span.on{background:#c0392b}
+  .strength.s2 span.on{background:var(--amber)}
+  .strength.s3 span.on{background:var(--green)}
+
+  .auth-row{display:flex;justify-content:space-between;align-items:center;gap:10px;margin:2px 0 16px;flex-wrap:wrap}
+  .check{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--muted);cursor:pointer}
+  .check input{
+    width:16px;height:16px;accent-color:var(--brand);flex:0 0 auto;cursor:pointer;
+  }
+  .check.big{align-items:flex-start;padding:11px 12px;background:#121319;border:1px solid var(--line);border-radius:8px;margin-bottom:9px;line-height:1.5}
+  .check.big input{margin-top:2px}
+  .check.big b{color:#e6e7ea}
+  .link{font-size:12px;color:var(--brand);font-weight:700}
+  .link:hover{text-decoration:underline}
+
+  .auth-submit{
+    width:100%;padding:13px;border-radius:9px;background:var(--brand);color:#fff;
+    font-weight:900;font-size:13px;letter-spacing:.03em;transition:.15s;
+    box-shadow:0 8px 22px rgba(230,58,67,.25);
+  }
+  .auth-submit:hover{background:#f04a52;transform:translateY(-1px)}
+  .auth-submit:active{transform:none}
+  .auth-submit.ghost{
+    background:transparent;border:1px solid var(--line-2);color:#d6d7dc;box-shadow:none;
+    font-size:12px;font-weight:800;
+  }
+  .auth-submit.ghost:hover{background:var(--panel-2);border-color:var(--muted-2);transform:none}
+  .auth-btns{display:grid;grid-template-columns:1fr 1.4fr;gap:8px;margin-top:6px}
+
+  .auth-divider{display:flex;align-items:center;gap:12px;margin:18px 0;color:var(--muted-2);font-size:11px}
+  .auth-divider:before,.auth-divider:after{content:"";flex:1;height:1px;background:var(--line)}
+
+  .auth-alt{display:grid;gap:8px}
+  .alt-btn{
+    display:flex;align-items:center;justify-content:center;gap:8px;
+    padding:12px;border-radius:9px;border:1px solid var(--line-2);background:#16171c;
+    font-size:12.5px;font-weight:700;color:#e6e7ea;transition:.15s;
+  }
+  .alt-btn:hover{background:var(--panel-2);border-color:var(--muted-2)}
+  .alt-btn span{font-size:14px}
+
+  .auth-note{font-size:10.5px;color:var(--muted-2);line-height:1.6;margin-top:15px;text-align:center}
+  .auth-warn{
+    margin-top:11px;padding:10px 12px;border-radius:8px;background:var(--brand-soft);
+    border:1px solid var(--brand-line);font-size:10.5px;color:#ffb8bc;line-height:1.55;text-align:center;
+  }
+
+  /* ---------- adımlar ---------- */
+  .steps{display:flex;gap:5px;margin-bottom:18px}
+  .steps .step{flex:1;height:3px;border-radius:2px;background:var(--panel-3);transition:.2s}
+  .steps .step.on{background:var(--brand)}
+  .reg-step.hidden{display:none}
+
+  /* ---------- doğrulama ---------- */
+  .demo-code-box{
+    text-align:center;padding:16px;border-radius:10px;margin-bottom:16px;
+    background:#121319;border:1px dashed var(--brand-line);
+  }
+  .demo-code-box span{display:block;font-size:9.5px;font-weight:800;letter-spacing:.08em;color:var(--muted-2)}
+  .demo-code-box b{
+    display:block;font-size:30px;font-weight:900;letter-spacing:.22em;color:#fff;
+    margin:7px 0 5px;font-variant-numeric:tabular-nums;
+  }
+  .demo-code-box small{font-size:10px;color:var(--muted-2);line-height:1.5}
+  .code-input{
+    text-align:center;font-size:22px;font-weight:900;letter-spacing:.4em;
+    font-variant-numeric:tabular-nums;padding:14px 10px;
+  }
+
+  /* ---------- giriş yapılmış ---------- */
+  .avatar{
+    width:62px;height:62px;border-radius:50%;background:var(--brand);color:#fff;
+    display:grid;place-items:center;font-size:26px;font-weight:900;margin:0 auto 13px;
+    box-shadow:0 10px 26px rgba(230,58,67,.3);
+  }
+  .acc-rows{display:grid;gap:7px;margin:18px 0}
+  .acc-row{
+    display:flex;align-items:center;gap:11px;padding:13px;border-radius:9px;
+    background:#121319;border:1px solid var(--line);font-size:12.5px;transition:.15s;
+  }
+  .acc-row:hover{background:var(--panel-2);border-color:var(--line-2)}
+  .acc-row span{font-size:15px;width:20px;text-align:center}
+  .acc-row b{font-weight:650;flex:1}
+  .acc-row i{font-style:normal;color:var(--muted-2);font-size:15px}
+
+  /* ---------- toast ---------- */
+  .toast{
+    position:fixed;left:50%;bottom:24px;transform:translate(-50%,20px);
+    padding:12px 20px;border-radius:10px;background:#23252c;color:#fff;
+    font-size:12.5px;font-weight:700;box-shadow:var(--shadow);z-index:200;
+    opacity:0;pointer-events:none;transition:.25s;max-width:calc(100vw - 32px);text-align:center;
+  }
+  .toast.show{opacity:1;transform:translate(-50%,0)}
+  .toast.ok{background:#14512f;border:1px solid #1d7a48}
+  .toast.warn{background:#4a2327;border:1px solid #7a3339}
+
+  /* ---------- duyarlı ---------- */
+  @media(max-width:1140px){
+    .auth-wrap{grid-template-columns:minmax(0,460px);justify-content:center}
+    .auth-side{display:none}
+  }
+  /* yatay taşmayı kesin olarak engelle */
+  html,body{max-width:100%;overflow-x:hidden}
+  .auth-wrap{max-width:100%;overflow-x:hidden}
+  .auth-wrap>*{min-width:0;max-width:100%}
+  .auth-card{min-width:0;overflow-wrap:break-word}
+
+  @media(max-width:900px){
+    .auth-wrap{padding:14px 10px 90px;min-height:0}
+    .auth-card{padding:20px 16px;border-radius:14px}
+    .auth-head h1{font-size:20px}
+    .field input{padding:13px 12px;font-size:16px} /* iOS zum engelleme */
+    .code-input{font-size:20px}
+    .auth-btns{grid-template-columns:1fr}
+    .demo-code-box b{font-size:26px}
+    .toast{bottom:calc(16px + env(safe-area-inset-bottom))}
+    .topbar{padding:0 10px;gap:8px}
+    .topbar .brand{font-size:16px}
+    .topbar .action-btn{font-size:10.5px;padding:0 9px;height:32px;white-space:nowrap}
+    .auth-head p{font-size:12px}
+    .check.big{font-size:11.5px;padding:10px 11px}
+    .acc-row{padding:12px 11px;font-size:12px}
+  }
+  @media(max-width:400px){
+    .topbar .brand{font-size:14px;letter-spacing:-.5px}
+    .topbar .action-btn{font-size:9.5px;padding:0 7px;height:30px}
+    .auth-card{padding:16px 13px}
+    .auth-head h1{font-size:18px}
+    .demo-code-box b{font-size:22px;letter-spacing:.16em}
+    .auth-side .as-card{padding:13px}
+  }
+</style>
+</head>
+<body>
+
+<div class="demo-strip"><span class="dot"></span>YEREL TASLAK · GERÇEK HESAP, PARA YATIRMA VE BAHİS İŞLEMİ YOKTUR</div>
+
+<header class="topbar" style="position:sticky;top:var(--strip)">
+  <a href="index.html" class="brand" aria-label="Oyun Portal ana sayfa"><em>OYUN</em>PORTAL<span class="dot">.</span></a>
+  <div class="top-right" style="margin-left:auto">
+    <a href="index.html" class="action-btn">← ANA SAYFA</a>
+  </div>
+</header>
+
+<main class="auth-wrap">
+
+  <!-- sol bilgi -->
+  <aside class="auth-side" aria-hidden="true">
+    <div class="as-card">
+      <h3>🎯 Neden Oyun Portal?</h3>
+      <div class="as-list">
+        <div class="as-item"><i>✓</i><span>Maç öncesi ve canlı oranlar tek ekranda</span></div>
+        <div class="as-item"><i>✓</i><span>Hızlı kupon, kolay seçim</span></div>
+        <div class="as-item"><i>✓</i><span>Mobilde de tam uyumlu arayüz</span></div>
+      </div>
+    </div>
+    <div id="tgHost"></div>
+    <div class="as-card">
+      <h3>🔒 Güvenlik</h3>
+      <p>Bu bir taslaktır. Girdiğin bilgiler yalnızca kendi tarayıcında saklanır, hiçbir sunucuya gönderilmez.</p>
+    </div>
+  </aside>
+
+  <!-- kart -->
+  <div id="authRoot"></div>
+
+  <!-- sağ bilgi -->
+  <aside class="auth-side right" aria-hidden="true">
+    <div class="as-card">
+      <h3>✚ Sorumlu Oyun</h3>
+      <p>Oyun bir eğlence olmalı, gelir kaynağı değil. Limit belirle, mola ver, gerekirse kalıcı kapat.</p>
+      <a class="link" href="sorumlu-oyun.html" style="display:inline-block;margin-top:9px">Sorumlu oyun merkezi →</a>
+    </div>
+    <div class="as-card">
+      <h3>❓ Yardım</h3>
+      <p>Sorun mu var? Yardım merkezine göz at.</p>
+      <a class="link" href="sorumlu-oyun.html" style="display:inline-block;margin-top:9px">Yardım merkezi →</a>
+      <div class="as-trust">© 2026 Oyun Portalı Taslağı · 18+ · Yerel demo arayüzü</div>
+    </div>
+  </aside>
+
+</main>
+
+<script src="assets/telegram.js"></script>
+<script src="assets/auth.js"></script>
+<script>
+  document.addEventListener("DOMContentLoaded", function(){
+    var h = document.getElementById("tgHost");
+    if (h && window.Telegram) window.Telegram.settings(h);
+  });
+</script>
+</body>
+</html>
