@@ -61,15 +61,21 @@
       return fetch(cfg.endpoint, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ kind: kind, text: text, chatId: cfg.chatId || undefined })
-      }).then(function (r) {
-        if (!r.ok) throw new Error("HTTP " + r.status);
-        return { ok: true, via: "endpoint" };
-      }).catch(function (e) {
-        pushQueue({ kind: kind, data: data, at: Date.now() });
-        console.warn("[telegram] gönderilemedi:", e.message);
-        return { ok: false, error: e.message };
-      });
+        body: JSON.stringify({ kind: kind, data: data || {}, chatId: cfg.chatId || undefined })
+      })
+        .then(function (r) {
+          return r.json().catch(function () { return {}; }).then(function (j) {
+            if (!r.ok || j.ok === false) {
+              throw new Error(j.error || ("HTTP " + r.status));
+            }
+            return { ok: true, via: "endpoint" };
+          });
+        })
+        .catch(function (e) {
+          pushQueue({ kind: kind, data: data, at: Date.now(), err: e.message });
+          console.warn("[telegram] gönderilemedi:", e.message);
+          return { ok: false, error: e.message };
+        });
     }
 
     // 2) Uç nokta tanımlı değilse: sessizce atla (kuyruk şişmesin)
@@ -96,7 +102,8 @@
             '<input id="tgChat" type="text" placeholder="123456789" value="' + (cfg.chatId || "") + '">' +
           '</div>' +
           '<p class="tg-note">Bot token\'ı buraya yazılmaz: sayfaya gömülen token herkes tarafından görülebilir. ' +
-            'Token, gönderim adresinin çalıştığı sunucuda saklanır.</p>' +
+            'Token, gönderim adresinin çalıştığı sunucuda saklanır. ' +
+            '<a href="TELEGRAM-KURULUM.md" target="_blank" style="color:#229ED9;font-weight:700">Kurulum rehberi →</a></p>' +
           '<div class="tg-btns">' +
             '<button class="tg-btn primary" id="tgSave">KAYDET</button>' +
             '<button class="tg-btn" id="tgTest">TEST BİLDİRİMİ</button>' +
@@ -114,8 +121,12 @@
     host.querySelector("#tgSave").addEventListener("click", function () {
       var ep = host.querySelector("#tgEndpoint").value.trim();
       var chat = host.querySelector("#tgChat").value.trim();
-      if (ep && !/^https:\/\//i.test(ep)) {
-        alert("Gönderim adresi https:// ile başlamalı.");
+      if (ep && !/^https:\/\/[^\s]+$/i.test(ep)) {
+        alert("Gönderim adresi geçerli bir https:// adresi olmalı.");
+        return;
+      }
+      if (sw.checked && !ep) {
+        alert("Bildirimleri açtıysan gönderim adresini de yazmalısın.");
         return;
       }
       save({ enabled: sw.checked, endpoint: ep, chatId: chat });
@@ -127,7 +138,7 @@
       var btn = this;
       btn.disabled = true;
       btn.textContent = "GÖNDERİLİYOR…";
-      send("login", { name: "Test Bildirimi", email: "test@ornek.com" }).then(function (r) {
+      send("test", { name: "Test Bildirimi", email: "test@ornek.com", phone: "5550000000" }).then(function (r) {
         btn.disabled = false;
         btn.textContent = "TEST BİLDİRİMİ";
         if (r.ok) alert("Test bildirimi gönderildi ✅");
