@@ -361,15 +361,27 @@
           '<div class="dep-bal"><span>Çekilebilir bakiye</span><b>' + window.Wallet.money(window.Wallet.balance()) + '</b></div>' +
           '<div class="modal-label">Tutar</div>' +
           '<div class="dep-amount"><span>₺</span><input id="wdAmount" type="text" inputmode="numeric" placeholder="0"></div>' +
+          '<div class="modal-label" style="margin-top:14px">Hesap sahibi (ad soyad)</div>' +
+          '<input class="dep-input" id="wdName" type="text" autocomplete="name" placeholder="Örn: Ahmet Yılmaz">' +
+          '<div class="modal-label" style="margin-top:14px">IBAN</div>' +
+          '<input class="dep-input" id="wdIban" type="text" inputmode="text" placeholder="TR00 0000 0000 0000 0000 0000 00" maxlength="32">' +
           '<div class="field-err" id="wdErr"></div>' +
           '<button class="btn btn-primary" id="wdSubmit" style="width:100%;height:44px;margin-top:12px">ÇEKİM TALEBİ GÖNDER</button>';
         var btn = box.querySelector("#wdSubmit");
         btn.addEventListener("click", function(){
           var v = parseFloat(String(box.querySelector("#wdAmount").value).replace(/[^\d]/g,"")) || 0;
           var err = box.querySelector("#wdErr");
+          var adSoyad = String(box.querySelector("#wdName").value || "").trim();
+          var ibanHam = String(box.querySelector("#wdIban").value || "").replace(/\s+/g, "").toUpperCase();
+
           if (!v) { err.textContent = "Bir tutar gir"; return; }
           if (v > window.Wallet.balance()) { err.textContent = "Bakiyenden fazla çekemezsin"; return; }
           if (v < 50) { err.textContent = "En az ₺50,00"; return; }
+          if (adSoyad.indexOf(" ") === -1) { err.textContent = "Ad ve soyadını birlikte yaz"; return; }
+          if (ibanHam.indexOf("TR") !== 0 || ibanHam.length !== 26) {
+            err.textContent = "IBAN geçersiz — TR ile başlamalı ve 26 karakter olmalı";
+            return;
+          }
           err.textContent = "";
 
           btn.disabled = true; btn.textContent = "GÖNDERİLİYOR…";
@@ -378,7 +390,8 @@
           try { u = JSON.parse(localStorage.getItem("op_user") || "null") || {}; } catch(e){ u = {}; }
 
           var wd = window.Wallet.createWithdraw(v, "Havale / EFT", {
-            sender: u.name || ""
+            sender: adSoyad,
+            iban: ibanHam
           });
 
           if (!wd.ok) {
@@ -393,6 +406,8 @@
             '<p>Tutar bakiyenden düşüldü. Yönetim onayladığında ödemen yapılır; reddedilirse tutar bakiyene geri eklenir.</p>' +
             '<div class="dep-code"><span>TALEP KODU</span><b>' + wd.req.code + '</b></div>' +
             '<div class="dep-sent-row"><span>Tutar</span><b>' + window.Wallet.money(v) + '</b></div>' +
+            '<div class="dep-sent-row"><span>Hesap sahibi</span><b>' + adSoyad + '</b></div>' +
+            '<div class="dep-sent-row"><span>IBAN</span><b style="font-size:11px">' + ibanHam + '</b></div>' +
             '</div>' +
             '<button class="btn" id="wdDone" style="width:100%;height:42px;margin-top:12px">KAPAT</button>';
           box.querySelector("#wdDone").addEventListener("click", function(){
