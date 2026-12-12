@@ -133,9 +133,10 @@
   }
 
   /* ---------- yatırım talebi ---------- */
-  function createRequest(amount, method, extra) {
+  function createRequest(amount, method, extra, tur) {
     extra = extra || {};
     var req = {
+      tur: tur === "cek" ? "cek" : "yatirim",
       code: requestCode(),
       amount: Math.round(amount * 100) / 100,
       method: method,
@@ -215,15 +216,40 @@
     all[i].decidedAt = Date.now();
     saveRequests(all);
 
+    var cekimMi = all[i].tur === "cek";
+
     if (approved) {
+      if (cekimMi) {
+        // çekim onaylandı: bakiye zaten düşülmüştü, sadece geçmişi işaretle
+        addTx({
+          type: "withdraw",
+          ico: "⇪",
+          name: "Çekim · " + (all[i].method || "Havale"),
+          date: new Date().toLocaleString("tr-TR"),
+          amount: "−" + money(all[i].amount),
+          status: "TAMAMLANDI"
+        });
+      } else {
+        setBalance(balance() + all[i].amount);
+        addTx({
+          type: "deposit",
+          ico: "▣",
+          name: "Yatırım · " + all[i].method,
+          date: new Date().toLocaleString("tr-TR"),
+          amount: "+" + money(all[i].amount),
+          status: "TAMAMLANDI"
+        });
+      }
+    } else if (cekimMi) {
+      // çekim reddedildi: tutarı bakiyeye geri ver
       setBalance(balance() + all[i].amount);
       addTx({
         type: "deposit",
-        ico: "▣",
-        name: "Yatırım · " + all[i].method,
+        ico: "↩",
+        name: "Çekim reddi · iade",
         date: new Date().toLocaleString("tr-TR"),
         amount: "+" + money(all[i].amount),
-        status: "TAMAMLANDI"
+        status: "İADE"
       });
     }
     renderWallet();
@@ -241,6 +267,26 @@
     saveRequests(all);
     renderWallet();
     return { ok: true };
+  }
+
+  /* ---------- çekim talebi (bakiyeden düşer, sunucuya gider) ---------- */
+  function createWithdraw(amount, method, extra) {
+    amount = Math.round(Number(amount) * 100) / 100;
+    if (!amount || amount < 1) return { ok: false, error: "Geçersiz tutar" };
+    if (amount > balance()) return { ok: false, error: "Bakiyenden fazla çekemezsin" };
+
+    var req = createRequest(amount, method || "Havale / EFT", extra || {}, "cek");
+    setBalance(balance() - amount);          // önce düş
+    addTx({
+      type: "withdraw",
+      ico: "⇪",
+      name: "Çekim talebi · onay bekliyor",
+      date: new Date().toLocaleString("tr-TR"),
+      amount: "−" + money(amount),
+      status: "BEKLİYOR"
+    });
+    renderWallet();
+    return { ok: true, req: req };
   }
 
   /* ---------- süresi dolan talepleri temizle ---------- */
@@ -549,6 +595,7 @@
     txList: function () { return readJSON(KEY_TX, []); },
     requests: requests,
     createRequest: createRequest,
+    createWithdraw: createWithdraw,
     applyDecision: applyDecision,
     cancelRequest: cancelRequest,
     pollDecisions: pollDecisions,
