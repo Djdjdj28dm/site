@@ -556,6 +556,17 @@
     state.pending = readPending();
     if (state.pending) state.mode = "verify";
 
+    // giriş yapılmışsa ana sayfadaki GİRİŞ butonu isim göstersin
+    if (state.user) {
+      var nm = (state.user.name || state.user.email || "").split(" ")[0].split("@")[0];
+      document.querySelectorAll('a.action-btn[href="giris.html"]').forEach(function (b) {
+        if (b.textContent.trim() === "GİRİŞ" || b.textContent.trim() === "HESABIM") {
+          b.textContent = nm ? nm.toUpperCase() : "HESABIM";
+          b.setAttribute("href", "hesap.html");
+        }
+      });
+    }
+
     // URL'de ?kayit=1 varsa doğrudan kayıt sekmesi
     var q = new URLSearchParams(location.search);
     if (q.get("kayit") === "1" && !state.user) state.mode = "register";
