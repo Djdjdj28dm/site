@@ -234,6 +234,27 @@ async function handle(request, env) {
       return json({ ok: true, talepler: rows }, 200, headers);
     }
 
+    /* ---------- POST /sil — talebi sil (admin) ---------- */
+    if (url.pathname === "/sil" && request.method === "POST") {
+      if (!isAdmin(request, env)) return json({ ok: false, error: "Yetkisiz" }, 401, headers);
+      try {
+        const body = await request.json();
+        const kod = String(body.code || "").trim();
+        if (!kod) return json({ ok: false, error: "Kod gerekli" }, 400, headers);
+
+        await env.TALEPLER.delete("talep:" + kod);
+
+        const idx = await readIndex(env);
+        const yeni = idx.filter(function (k) { return k !== kod; });
+        if (yeni.length !== idx.length) {
+          await env.TALEPLER.put("dizin", JSON.stringify(yeni));
+        }
+        return json({ ok: true, silindi: kod, kalan: yeni.length }, 200, headers);
+      } catch (e) {
+        return json({ ok: false, error: "Silinemedi: " + e.message }, 500, headers);
+      }
+    }
+
     /* ---------- POST /karar — panel onay/red ---------- */
     if (url.pathname === "/karar" && request.method === "POST") {
       if (!isAdmin(request, env)) return json({ ok: false, error: "Yetkisiz" }, 401, headers);
