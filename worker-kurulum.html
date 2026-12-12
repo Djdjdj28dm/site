@@ -1,0 +1,371 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#0b0c0f">
+<title>Worker Kurulumu — Oyun Portal</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/style.css">
+<link rel="stylesheet" href="assets/mobile.css">
+<style>
+  .setup-wrap{max-width:860px;margin:0 auto;padding:26px 22px 80px}
+  .setup-head{margin-bottom:26px}
+  .setup-head h1{font-size:29px;letter-spacing:-.03em;margin-bottom:8px}
+  .setup-head p{font-size:13.5px;color:var(--muted);line-height:1.6;max-width:640px}
+  .setup-head .time{display:inline-flex;align-items:center;gap:7px;margin-top:12px;padding:7px 13px;
+    border-radius:99px;background:var(--panel);border:1px solid var(--line);font-size:11.5px;color:var(--muted)}
+  .setup-head .time b{color:var(--green)}
+
+  .step-card{
+    display:grid;grid-template-columns:44px minmax(0,1fr);gap:15px;
+    background:var(--panel);border:1px solid var(--line);border-radius:var(--r);
+    padding:18px;margin-bottom:12px;position:relative;
+  }
+  .step-card.done{border-color:#1d7a48;background:linear-gradient(180deg,rgba(29,122,72,.08),transparent 60%),var(--panel)}
+  .step-num{
+    width:36px;height:36px;border-radius:10px;background:var(--brand);color:#fff;
+    display:grid;place-items:center;font-weight:900;font-size:15px;flex:0 0 auto;
+  }
+  .step-card.done .step-num{background:#1d7a48}
+  .step-body h2{font-size:15.5px;margin-bottom:7px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+  .step-body p{font-size:12.5px;color:var(--muted);line-height:1.65;margin-bottom:9px}
+  .step-body ol,.step-body ul{margin:0 0 10px 0;padding-left:19px;display:grid;gap:6px}
+  .step-body li{font-size:12.5px;color:var(--muted);line-height:1.6}
+  .step-body li b{color:#e6e7ea}
+  .step-body code{
+    background:#111216;border:1px solid var(--line-2);border-radius:5px;padding:2px 6px;
+    font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:11.5px;color:#8fe3ae;
+    overflow-wrap:anywhere;
+  }
+  .code-block{
+    position:relative;background:#0d0e12;border:1px solid var(--line-2);border-radius:9px;
+    padding:13px 13px;margin:9px 0;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;
+    font-size:11.5px;color:#c9d1d9;line-height:1.7;overflow-x:auto;white-space:pre;
+  }
+  .code-block .copy-mini{
+    position:absolute;top:7px;right:7px;padding:5px 9px;border-radius:5px;
+    border:1px solid var(--line-2);background:#1a1b21;font-size:9.5px;font-weight:800;
+    letter-spacing:.04em;color:#d6d7dc;font-family:inherit;
+  }
+  .code-block .copy-mini:hover{background:var(--panel-2);border-color:var(--green);color:var(--green)}
+  .tip{
+    padding:11px 13px;border-radius:8px;background:#121319;border-left:3px solid var(--brand);
+    font-size:11.5px;color:var(--muted);line-height:1.6;margin:9px 0;
+  }
+  .tip b{color:#e6e7ea}
+  .warn{
+    padding:11px 13px;border-radius:8px;background:#2b2412;border:1px solid #6b5518;
+    font-size:11.5px;color:#f0d489;line-height:1.6;margin:9px 0;
+  }
+  .ok-line{
+    padding:11px 13px;border-radius:8px;background:#12351f;border:1px solid #1d7a48;
+    font-size:11.5px;color:#8fe3ae;line-height:1.6;margin:9px 0;
+  }
+  .step-check{
+    display:inline-flex;align-items:center;gap:7px;margin-top:6px;padding:8px 13px;
+    border-radius:7px;border:1px solid var(--line-2);background:#16171c;
+    font-size:11.5px;font-weight:800;color:#d6d7dc;cursor:pointer;transition:.15s;
+  }
+  .step-check:hover{background:var(--panel-2)}
+  .step-check input{width:15px;height:15px;accent-color:var(--green);cursor:pointer}
+  .step-card.done .step-check{border-color:#1d7a48;color:#8fe3ae}
+
+  .progress-bar{
+    height:6px;border-radius:3px;background:var(--panel-3);overflow:hidden;margin:16px 0 22px;
+  }
+  .progress-bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--brand),#f04a52);transition:width .3s}
+
+  .final-box{
+    background:linear-gradient(180deg,rgba(230,58,67,.09),transparent 70%),var(--panel);
+    border:1px solid var(--brand-line);border-radius:var(--r);padding:20px;margin-top:18px;
+  }
+  .final-box h2{font-size:17px;margin-bottom:9px}
+  .final-box p{font-size:12.5px;color:var(--muted);line-height:1.65;margin-bottom:12px}
+  .final-input{
+    width:100%;padding:13px;border:1px solid var(--line-2);background:#111216;color:#fff;
+    border-radius:8px;font-size:13px;margin-bottom:10px;
+  }
+  .final-input:focus{outline:0;border-color:var(--brand)}
+  .final-btn{
+    width:100%;padding:13px;border-radius:9px;background:var(--brand);color:#fff;
+    font-weight:900;font-size:12.5px;letter-spacing:.03em;
+  }
+  .final-btn:hover{background:#f04a52}
+  .final-btn.ghost{background:transparent;border:1px solid var(--line-2);color:#d6d7dc;margin-top:8px}
+  .final-btn.ghost:hover{background:var(--panel-2)}
+
+  @media(max-width:900px){
+    .setup-wrap{padding:14px 10px 100px}
+    .setup-head h1{font-size:21px}
+    .setup-head p{font-size:12.5px}
+    .step-card{grid-template-columns:1fr;gap:11px;padding:15px}
+    .step-num{width:30px;height:30px;font-size:13px;border-radius:8px}
+    .step-body h2{font-size:14px}
+    .step-body p,.step-body li{font-size:12px}
+    .code-block{font-size:10.5px;padding:11px}
+    .final-box{padding:16px}
+  }
+</style>
+</head>
+<body>
+
+<div class="demo-strip"><span class="dot"></span>KURULUM REHBERİ · ADIM ADIM · ~10 DAKİKA</div>
+
+<header class="topbar" style="position:sticky;top:var(--strip)">
+  <a href="index.html" class="brand"><em>OYUN</em>PORTAL<span class="dot">.</span></a>
+  <div class="top-right" style="margin-left:auto">
+    <a href="hesap.html" class="action-btn">← HESABIM</a>
+  </div>
+</header>
+
+<main class="setup-wrap">
+
+  <div class="setup-head">
+    <h1>Telegram Worker kurulumu</h1>
+    <p>Siteden Telegram'a bildirim gitmesi için küçük bir aracı sunucu gerekiyor.
+       Token sunucuda durur, site sadece "şu bildirimi gönder" der. Cloudflare'in ücretsiz planı yeterli — kart bilgisi istemiyor.</p>
+    <div class="time">⏱️ Yaklaşık <b>10 dakika</b> · 6 adım</div>
+  </div>
+
+  <div class="progress-bar"><i id="progFill"></i></div>
+
+  <!-- 1 -->
+  <div class="step-card" data-step="1">
+    <div class="step-num">1</div>
+    <div class="step-body">
+      <h2>Telegram botu oluştur <span class="pill" style="font-size:9px">2 dk</span></h2>
+      <ol>
+        <li>Telegram'da <b>@BotFather</b>'a yaz</li>
+        <li><code>/newbot</code> gönder</li>
+        <li>Bot için bir isim yaz: <b>OyunPortal Bildirim</b></li>
+        <li>Kullanıcı adı yaz — sonu <code>bot</code> ile bitmeli: <b>oyunportal_bildirim_bot</b></li>
+        <li>BotFather sana bir <b>token</b> verir: <code>123456789:AAH...</code></li>
+      </ol>
+      <div class="warn">⚠️ Bu token'ı <b>kimseyle paylaşma</b> — ne buraya yaz, ne sohbete. Sadece 4. adımda Cloudflare'e gireceksin.</div>
+      <label class="step-check"><input type="checkbox" data-done="1"> Bu adımı tamamladım</label>
+    </div>
+  </div>
+
+  <!-- 2 -->
+  <div class="step-card" data-step="2">
+    <div class="step-num">2</div>
+    <div class="step-body">
+      <h2>Kendi chat id'ni öğren <span class="pill" style="font-size:9px">1 dk</span></h2>
+      <ol>
+        <li>Az önce oluşturduğun bota git</li>
+        <li><b>/start</b> yaz (botla en az bir kez konuşman gerek)</li>
+        <li>Tarayıcıda şu adresi aç — <code>&lt;TOKEN&gt;</code> yerine kendi token'ını yaz:</li>
+      </ol>
+      <div class="code-block" data-copy="https://api.telegram.org/botTOKEN/getUpdates">https://api.telegram.org/botTOKEN/getUpdates<button class="copy-mini">KOPYALA</button></div>
+      <ol start="4">
+        <li>Çıkan yazıda şunu ara: <code>"chat":{"id":123456789,</code></li>
+        <li>O <b>123456789</b> senin chat id'n — bir yere not et</li>
+      </ol>
+      <div class="tip">💡 <b>Hiçbir şey görünmüyorsa:</b> botla konuşmayı unutmuşsundur. Bota <code>/start</code> yazıp sayfayı yenile.</div>
+      <label class="step-check"><input type="checkbox" data-done="2"> Bu adımı tamamladım</label>
+    </div>
+  </div>
+
+  <!-- 3 -->
+  <div class="step-card" data-step="3">
+    <div class="step-num">3</div>
+    <div class="step-body">
+      <h2>Cloudflare hesabı aç <span class="pill" style="font-size:9px">2 dk</span></h2>
+      <ol>
+        <li><b>dash.cloudflare.com/sign-up</b> adresine git</li>
+        <li>E-posta + şifre ile kayıt ol (kart bilgisi istemez)</li>
+        <li>E-postana gelen doğrulama linkine tıkla</li>
+      </ol>
+      <div class="tip">💡 Ücretsiz plan: günde <b>100.000 istek</b>. Bir bildirim sitesi için fazlasıyla yeter.</div>
+      <label class="step-check"><input type="checkbox" data-done="3"> Bu adımı tamamladım</label>
+    </div>
+  </div>
+
+  <!-- 4 -->
+  <div class="step-card" data-step="4">
+    <div class="step-num">4</div>
+    <div class="step-body">
+      <h2>Worker'ı oluştur ve kodu yapıştır <span class="pill" style="font-size:9px">3 dk</span></h2>
+      <ol>
+        <li>Sol menüden <b>Workers &amp; Pages</b> → <b>Create</b></li>
+        <li><b>Worker</b> seç → <b>Deploy</b> (şablon seçme, boş başla)</li>
+        <li>Bir isim ver: <b>oyunportal-tg</b></li>
+        <li><b>Edit code</b> butonuna bas</li>
+        <li>Soldaki tüm kodu sil, <b>telegram-worker.js</b> dosyasının içeriğini yapıştır</li>
+        <li>Sağ üstten <b>Deploy</b></li>
+      </ol>
+      <div class="code-block" data-copy="https://djdjdj28dm.github.io/site/telegram-worker.js">Kod dosyası: https://djdjdj28dm.github.io/site/telegram-worker.js<button class="copy-mini">KOPYALA</button></div>
+      <div class="tip">💡 Kodu kopyalamak için yukarıdaki adresi tarayıcıda aç, tümünü seç (Ctrl+A) ve kopyala (Ctrl+C).</div>
+      <label class="step-check"><input type="checkbox" data-done="4"> Bu adımı tamamladım</label>
+    </div>
+  </div>
+
+  <!-- 5 -->
+  <div class="step-card" data-step="5">
+    <div class="step-num">5</div>
+    <div class="step-body">
+      <h2>Ayarları gir <span class="pill" style="font-size:9px">2 dk</span></h2>
+      <p>Worker sayfasında <b>Settings</b> → <b>Variables and Secrets</b> → her biri için <b>Add</b>:</p>
+      <div class="code-block">TELEGRAM_TOKEN   →  BotFather'ın verdiği token        [Secret olarak işaretle]
+CHAT_ID          →  2. adımda bulduğun sayı
+ALLOWED_ORIGIN   →  https://djdjdj28dm.github.io</div>
+      <div class="warn">⚠️ <b>TELEGRAM_TOKEN</b> için mutlaka <b>Secret</b> (şifrele) seçeneğini işaretle — düz metin olarak bırakma.</div>
+      <p style="margin-top:12px"><b>KV namespace</b> (onay komutları için):</p>
+      <ol>
+        <li>Sol menü: <b>Workers &amp; Pages</b> → <b>KV</b> → <b>Create namespace</b></li>
+        <li>İsim: <b>oyunportal-decisions</b></li>
+        <li>Worker → <b>Settings</b> → <b>Bindings</b> → <b>Add</b> → <b>KV namespace</b></li>
+        <li>Variable name: <b>DECISIONS</b> · KV namespace: <b>oyunportal-decisions</b></li>
+        <li><b>Deploy</b> ile yeniden yayınla</li>
+      </ol>
+      <label class="step-check"><input type="checkbox" data-done="5"> Bu adımı tamamladım</label>
+    </div>
+  </div>
+
+  <!-- 6 -->
+  <div class="step-card" data-step="6">
+    <div class="step-num">6</div>
+    <div class="step-body">
+      <h2>Webhook'u bağla <span class="pill" style="font-size:9px">1 dk</span></h2>
+      <p>Telegram'ın Worker'a ulaşması için bu adresi tarayıcıda bir kez aç:</p>
+      <div class="code-block" data-copy="https://api.telegram.org/botTOKEN/setWebhook?url=https://WORKER-ADRESIN/webhook">https://api.telegram.org/botTOKEN/setWebhook?url=https://WORKER-ADRESIN/webhook<button class="copy-mini">KOPYALA</button></div>
+      <div class="ok-line">✅ Başarılıysa şunu görürsün: <b>{"ok":true,"result":true,"description":"Webhook was set"}</b></div>
+      <label class="step-check"><input type="checkbox" data-done="6"> Bu adımı tamamladım</label>
+    </div>
+  </div>
+
+  <!-- FINAL -->
+  <div class="final-box">
+    <h2>🎉 Son adım: Worker adresini siteye yaz</h2>
+    <p>Worker'ın adresi şöyle görünür: <code>https://oyunportal-tg.hesap-adin.workers.dev</code><br>
+       Bu adresi aşağıya yaz ve kaydet — Para Yatır formunda da otomatik dolu gelecek.</p>
+    <input class="final-input" id="workerUrl" type="url" placeholder="https://oyunportal-tg.ornek.workers.dev">
+    <button class="final-btn" id="saveUrl">ADRESİ KAYDET</button>
+    <button class="final-btn ghost" id="testBtn">TEST BİLDİRİMİ GÖNDER</button>
+    <div id="testResult" style="margin-top:10px"></div>
+  </div>
+
+  <div class="final-box" style="border-color:var(--line);background:var(--panel);margin-top:12px">
+    <h2 style="font-size:14px">📱 Bundan sonra ne olacak</h2>
+    <p style="margin-bottom:0">Müşteri Para Yatır → formu doldur → Telegram'ına bildirim düşer →
+      <code>/onayla KOD</code> yazdığında tutar bakiyeye eklenir. <code>/reddet KOD</code> ile iptal edersin.</p>
+  </div>
+
+</main>
+
+<script>
+(function(){
+  "use strict";
+  var KEY = "op_wallet_cfg";
+  var TOTAL = 6;
+
+  function readCfg(){
+    try { return JSON.parse(localStorage.getItem(KEY) || "null") || {}; } catch(e){ return {}; }
+  }
+  function writeCfg(patch){
+    var c = readCfg();
+    Object.keys(patch).forEach(function(k){ c[k] = patch[k]; });
+    try { localStorage.setItem(KEY, JSON.stringify(c)); } catch(e){}
+  }
+
+  /* ilerleme */
+  var done = {};
+  try { done = JSON.parse(localStorage.getItem("op_setup_done") || "{}"); } catch(e){ done = {}; }
+
+  function paint(){
+    var n = 0;
+    document.querySelectorAll("[data-done]").forEach(function(cb){
+      var id = cb.dataset.done;
+      var card = cb.closest(".step-card");
+      var isDone = !!done[id];
+      cb.checked = isDone;
+      card.classList.toggle("done", isDone);
+      if (isDone) n++;
+    });
+    var pct = Math.round(n / TOTAL * 100);
+    var f = document.getElementById("progFill");
+    if (f) f.style.width = pct + "%";
+  }
+
+  document.addEventListener("change", function(e){
+    var cb = e.target.closest("[data-done]");
+    if (!cb) return;
+    done[cb.dataset.done] = cb.checked;
+    try { localStorage.setItem("op_setup_done", JSON.stringify(done)); } catch(e){}
+    paint();
+  });
+
+  /* kopyala */
+  document.addEventListener("click", function(e){
+    var b = e.target.closest(".copy-mini");
+    if (!b) return;
+    var block = b.closest(".code-block");
+    var text = block.dataset.copy || block.textContent.replace("KOPYALA","").trim();
+    var ok = function(){
+      b.textContent = "KOPYALANDI ✓";
+      setTimeout(function(){ b.textContent = "KOPYALA"; }, 1600);
+    };
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(ok).catch(ok);
+    } else {
+      var t = document.createElement("textarea");
+      t.value = text; document.body.appendChild(t); t.select();
+      try { document.execCommand("copy"); } catch(err){}
+      document.body.removeChild(t); ok();
+    }
+  });
+
+  /* adresi kaydet */
+  var urlEl = document.getElementById("workerUrl");
+  var cur = readCfg();
+  if (urlEl && cur.endpoint) urlEl.value = cur.endpoint;
+
+  document.getElementById("saveUrl").addEventListener("click", function(){
+    var ep = (urlEl.value || "").trim().replace(/\/+$/, "");
+    if (!/^https:\/\/[^\s]+$/i.test(ep)) {
+      alert("https:// ile başlayan geçerli bir adres yaz.");
+      return;
+    }
+    writeCfg({ endpoint: ep, enabled: true });
+    alert("Kaydedildi! Para Yatır formunda da bu adres kullanılacak.");
+  });
+
+  /* test bildirimi */
+  document.getElementById("testBtn").addEventListener("click", function(){
+    var btn = this;
+    var out = document.getElementById("testResult");
+    var ep = (urlEl.value || "").trim().replace(/\/+$/, "");
+    if (!/^https:\/\/[^\s]+$/i.test(ep)) {
+      out.innerHTML = '<div class="warn">⚠️ Önce Worker adresini yaz.</div>';
+      return;
+    }
+    btn.disabled = true; btn.textContent = "GÖNDERİLİYOR…";
+    fetch(ep, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ kind: "test", data: { name: "Test Bildirimi", email: "test@ornek.com", phone: "5550000000" } })
+    })
+    .then(function(r){ return r.json().catch(function(){ return {}; }).then(function(j){ return {status:r.status, json:j}; }); })
+    .then(function(res){
+      btn.disabled = false; btn.textContent = "TEST BİLDİRİMİ GÖNDER";
+      if (res.json && res.json.ok) {
+        out.innerHTML = '<div class="ok-line">✅ Gönderildi! Telegram\'ına bak — mesaj gelmiş olmalı.</div>';
+      } else {
+        out.innerHTML = '<div class="warn">⚠️ Gönderilemedi: ' + ((res.json && (res.json.error || res.json.detail)) || ("HTTP " + res.status)) + '</div>';
+      }
+    })
+    .catch(function(e){
+      btn.disabled = false; btn.textContent = "TEST BİLDİRİMİ GÖNDER";
+      out.innerHTML = '<div class="warn">⚠️ Worker\'a ulaşılamadı: ' + e.message +
+        '<br>Adres doğru mu? Worker gerçekten deploy edildi mi? ALLOWED_ORIGIN ayarı doğru mu?</div>';
+    });
+  });
+
+  paint();
+})();
+</script>
+</body>
+</html>
