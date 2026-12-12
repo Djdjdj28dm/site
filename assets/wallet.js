@@ -21,6 +21,32 @@
   var KEY_REQ = "op_requests";     // bekleyen + tamamlanan talepler
   var KEY_CFG = "op_wallet_cfg";   // { endpoint }
 
+  /* ==========================================================================
+     HAVALE HESABI — buradan değiştirilir
+     ibanRaw: TR + 24 hane (toplam 26 karakter, TR IBAN standardı)
+     ========================================================================== */
+  var DEFAULT_PAYEE = {
+    holder: "Umut Turan",
+    bank: "Yapı Kredi",
+    ibanRaw: "TR1213123131313131"
+  };
+
+  /* ibanRaw -> "TR12 1312 3131 3131 31" biçimi */
+  function fmtIban(raw) {
+    var r = String(raw || "").replace(/\s+/g, "").toUpperCase();
+    return r.replace(/(.{4})/g, "$1 ").trim();
+  }
+
+  function payee() {
+    var c = readJSON(KEY_CFG, {});
+    return {
+      holder: c.holder || DEFAULT_PAYEE.holder,
+      bank: c.bank || DEFAULT_PAYEE.bank,
+      ibanRaw: c.ibanRaw || DEFAULT_PAYEE.ibanRaw,
+      iban: fmtIban(c.ibanRaw || DEFAULT_PAYEE.ibanRaw)
+    };
+  }
+
   /* ---------- yardımcılar ---------- */
   function money(n) {
     return "₺" + Number(n || 0).toLocaleString("tr-TR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
@@ -70,11 +96,14 @@
   }
 
   /* ---------- yatırım talebi ---------- */
-  function createRequest(amount, method) {
+  function createRequest(amount, method, extra) {
+    extra = extra || {};
     var req = {
       code: requestCode(),
       amount: Math.round(amount * 100) / 100,
       method: method,
+      sender: extra.sender || "",
+      ref: extra.ref || "",
       status: "pending",       // pending | approved | rejected
       createdAt: Date.now(),
       user: (function () {
@@ -94,15 +123,26 @@
   /* Telegram'a onay bildirimi */
   function notifyTelegram(req) {
     var c = cfg();
+    var u = req.user || {};
     var text =
-      "*💰 YATIRIM ONAY TALEBİ*\n\n" +
-      "Tutar: *" + money(req.amount) + "*\n" +
-      "Yöntem: " + req.method + "\n" +
-      (req.user && req.user.name ? "Üye: " + req.user.name + "\n" : "") +
-      (req.user && req.user.email ? "E-posta: " + req.user.email + "\n" : "") +
-      "\nTalep kodu: `" + req.code + "`\n\n" +
-      "✅ Onaylamak için: `/onayla " + req.code + "`\n" +
-      "❌ Reddetmek için: `/reddet " + req.code + "`";
+      "💰 *YATIRIM BİLDİRİMİ*\n" +
+      "━━━━━━━━━━━━━━━━\n" +
+      "*Gönderen:* " + (req.sender || u.name || "—") + "\n" +
+      "*Tutar:* " + money(req.amount) + "\n" +
+      "*Yöntem:* " + req.method + "\n" +
+      (req.ref ? "*Referans:* " + req.ref + "\n" : "") +
+      "━━━━━━━━━━━━━━━━\n" +
+      "*Giden hesap:*\n" +
+      payee().holder + "\n" +
+      payee().bank + "\n" +
+      "`" + payee().ibanRaw + "`\n" +
+      "━━━━━━━━━━━━━━━━\n" +
+      (u.email ? "Üye: " + u.email + "\n" : "") +
+      (u.phone ? "Tel: +90 " + u.phone + "\n" : "") +
+      "\n*Talep kodu:* `" + req.code + "`\n\n" +
+      "Parayı kontrol ettiysen:\n" +
+      "✅ `/onayla " + req.code + "`\n" +
+      "❌ `/reddet " + req.code + "`";
 
     if (!c.endpoint) {
       console.info("[cüzdan] gönderim adresi yok, Telegram bildirimi atlandı");
@@ -217,18 +257,25 @@
       : "";
 
     return '' +
-    '<p class="modal-note" style="margin-top:0">Yatırım talebi oluştur. Tutar, Telegram\'dan onaylandıktan sonra bakiyene eklenir.</p>' +
+    '<p class="modal-note" style="margin-top:0">Aşağıdaki hesaba havale/EFT yap, sonra formu doldur. ' +
+      'Ödeme hesabımıza ulaştığında kontrol edilip bakiyene eklenir.</p>' +
     pendNote +
     '<div class="dep-bal"><span>Mevcut bakiye</span><b data-balance>' + money(balance()) + '</b></div>' +
 
-    '<div class="modal-label">Yöntem</div>' +
-    '<div class="dep-methods" id="depMethods">' +
-      METHODS.map(function (m, i) {
-        return '<button type="button" class="dep-m' + (i === 0 ? " is-active" : "") + '" data-m="' + m.id + '">' +
-                 '<i>' + m.ico + '</i><span>' + m.label + '</span>' +
-                 '<small>' + money(m.min) + ' – ' + money(m.max) + '</small></button>';
-      }).join("") +
+    /* --- havale bilgi kartı --- */
+    '<div class="pay-box">' +
+      '<div class="pay-head">💳 Havale / EFT ile yatır</div>' +
+      '<div class="pay-row"><span>Hesap sahibi</span><b>' + payee().holder + '</b></div>' +
+      '<div class="pay-row"><span>Banka</span><b>' + payee().bank + '</b></div>' +
+      '<div class="pay-row iban"><span>IBAN</span>' +
+        '<b id="payIban">' + payee().iban + '</b>' +
+        '<button type="button" class="pay-copy" id="copyIban">KOPYALA</button>' +
+      '</div>' +
+      '<p class="pay-note">⚠️ Açıklama alanına <b>kullanıcı adını / e-postanı</b> yaz, eşleştirme buna göre yapılır.</p>' +
     '</div>' +
+
+    '<div class="modal-label">Gönderen kişinin adı soyadı</div>' +
+    '<input class="dep-input" id="depSender" type="text" placeholder="Örn: Umut Turan" autocomplete="name">' +
 
     '<div class="modal-label">Tutar</div>' +
     '<div class="dep-quick" id="depQuick">' +
@@ -238,33 +285,48 @@
       '<span>₺</span>' +
       '<input id="depAmount" type="text" inputmode="numeric" placeholder="0" autocomplete="off">' +
     '</div>' +
+
+    '<div class="modal-label">Dekont / işlem referansı <small style="font-weight:600;color:var(--muted-2)">(isteğe bağlı)</small></div>' +
+    '<input class="dep-input" id="depRef" type="text" placeholder="Örn: 1234567890" autocomplete="off">' +
+
     '<div class="field-err" id="depErr"></div>' +
 
-    '<button class="btn btn-primary" id="depSubmit" style="width:100%;height:46px;margin-top:14px">YATIRIM TALEBİ GÖNDER</button>' +
-    '<p class="modal-note" style="margin-top:10px">Talep gönderildiğinde bakiyen değişmez. Onay bildirimi Telegram\'a düşer; ' +
-      'onaylanınca tutar hesabına eklenir.</p>';
+    '<button class="btn btn-primary" id="depSubmit" style="width:100%;height:46px;margin-top:14px">YATIRIM BİLDİRİMİ GÖNDER</button>' +
+    '<p class="modal-note" style="margin-top:10px">Bildirim gönderince bakiyen değişmez. Ödemeni kontrol edip onayladığımızda tutar hesabına eklenir.</p>';
   }
 
   function bindDepositModal(root) {
     if (!root) return;
-    var method = METHODS[0].id;
     var amountEl = root.querySelector("#depAmount");
+    var senderEl = root.querySelector("#depSender");
+    var refEl = root.querySelector("#depRef");
     var errEl = root.querySelector("#depErr");
     var submit = root.querySelector("#depSubmit");
+
+    /* IBAN kopyala */
+    var copyBtn = root.querySelector("#copyIban");
+    if (copyBtn) {
+      copyBtn.addEventListener("click", function () {
+        var done = function () {
+          copyBtn.textContent = "KOPYALANDI ✓";
+          setTimeout(function () { copyBtn.textContent = "KOPYALA"; }, 1800);
+        };
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(payee().ibanRaw).then(done).catch(done);
+        } else {
+          var t = document.createElement("textarea");
+          t.value = payee().ibanRaw; document.body.appendChild(t); t.select();
+          try { document.execCommand("copy"); } catch (e) {}
+          document.body.removeChild(t); done();
+        }
+      });
+    }
 
     function fmtInput() {
       var d = amountEl.value.replace(/[^\d]/g, "").slice(0, 7);
       amountEl.value = d ? Number(d).toLocaleString("tr-TR") : "";
     }
     function setErr(m) { if (errEl) errEl.textContent = m || ""; }
-
-    root.querySelector("#depMethods").addEventListener("click", function (e) {
-      var b = e.target.closest("[data-m]");
-      if (!b) return;
-      method = b.dataset.m;
-      root.querySelectorAll(".dep-m").forEach(function (x) { x.classList.toggle("is-active", x === b); });
-      setErr("");
-    });
 
     root.querySelector("#depQuick").addEventListener("click", function (e) {
       var b = e.target.closest("[data-amt]");
@@ -274,29 +336,39 @@
     });
 
     amountEl.addEventListener("input", function () { fmtInput(); setErr(""); });
+    senderEl.addEventListener("input", function () { setErr(""); });
 
     submit.addEventListener("click", function () {
       var val = parseFloat(String(amountEl.value).replace(/[^\d]/g, "")) || 0;
-      var m = METHODS.filter(function (x) { return x.id === method; })[0];
+      var sender = (senderEl.value || "").trim();
+
+      if (sender.length < 5 || sender.indexOf(" ") === -1) {
+        setErr("Gönderen kişinin adı ve soyadını yaz");
+        senderEl.focus();
+        return;
+      }
+      if (!val) { setErr("Bir tutar gir"); amountEl.focus(); return; }
+      if (val < 50) { setErr("En az " + money(50)); return; }
+      if (val > 100000) { setErr("En fazla " + money(100000)); return; }
 
       var openReq = requests().filter(function (r) { return r.status === "pending"; });
       if (openReq.length >= 3) {
-        setErr("Aynı anda en fazla 3 bekleyen talep olabilir. Öncekilerin onaylanmasını bekle.");
+        setErr("Aynı anda en fazla 3 bekleyen bildirim olabilir.");
         return;
       }
-      if (!val) { setErr("Bir tutar gir"); return; }
-      if (val < m.min) { setErr("Bu yöntem için en az " + money(m.min)); return; }
-      if (val > m.max) { setErr("Bu yöntem için en fazla " + money(m.max)); return; }
 
       submit.disabled = true;
       submit.textContent = "GÖNDERİLİYOR…";
 
-      var req = createRequest(val, m.label);
+      var req = createRequest(val, "Havale / EFT", {
+        sender: sender,
+        ref: (refEl.value || "").trim()
+      });
+
       notifyTelegram(req).then(function (r) {
         submit.disabled = false;
-        submit.textContent = "YATIRIM TALEBİ GÖNDER";
+        submit.textContent = "YATIRIM BİLDİRİMİ GÖNDER";
         renderWallet();
-        renderRequests();
         showRequestSent(req, r);
       });
     });
@@ -364,14 +436,25 @@
      ====================================================================== */
   function settingsHTML() {
     var c = cfg();
+    var p = payee();
     return '' +
-      '<p class="modal-note" style="margin-top:0">Telegram onay bildirimlerinin gönderileceği adres. ' +
-        'Aynı adres giriş/kayıt bildirimleri için de kullanılır.</p>' +
-      '<div class="modal-label">Gönderim adresi (HTTPS)</div>' +
-      '<input class="demo-field" id="walEndpoint" type="url" placeholder="https://ornek.workers.dev" value="' + (c.endpoint || "") + '">' +
-      '<p class="modal-note">Adres tanımlı değilse talepler yine oluşur ama Telegram bildirimi gitmez. ' +
-        'Kurulum için giris.html sayfasındaki Telegram kartına bak.</p>' +
-      '<button class="btn btn-primary" id="walSave" style="width:100%;height:42px;margin-top:10px">KAYDET</button>';
+      '<p class="modal-note" style="margin-top:0">Havale ile yatırımda paranın gönderileceği hesap ve Telegram gönderim adresi.</p>' +
+
+      '<div class="modal-label">Hesap sahibi</div>' +
+      '<input class="dep-input" id="walHolder" type="text" placeholder="Ad Soyad" value="' + (p.holder || "") + '">' +
+
+      '<div class="modal-label">Banka</div>' +
+      '<input class="dep-input" id="walBank" type="text" placeholder="Banka adı" value="' + (p.bank || "") + '">' +
+
+      '<div class="modal-label">IBAN</div>' +
+      '<input class="dep-input" id="walIban" type="text" placeholder="TR00 0000 0000 0000 0000 0000 00" value="' + (p.iban || "") + '">' +
+      '<p class="modal-note" style="margin-top:-6px">TR ile başlayan 26 haneli IBAN. Boşluklar otomatik temizlenir.</p>' +
+
+      '<div class="modal-label">Telegram gönderim adresi (HTTPS)</div>' +
+      '<input class="dep-input" id="walEndpoint" type="url" placeholder="https://ornek.workers.dev" value="' + (c.endpoint || "") + '">' +
+
+      '<button class="btn btn-primary" id="walSave" style="width:100%;height:42px;margin-top:6px">KAYDET</button>' +
+      '<p class="modal-note" style="margin-top:10px">Bu bilgiler yalnızca bu tarayıcıda saklanır.</p>';
   }
 
   function bindSettings(root) {
@@ -379,10 +462,32 @@
     var save = root.querySelector("#walSave");
     if (!save) return;
     save.addEventListener("click", function () {
+      var holder = (root.querySelector("#walHolder").value || "").trim();
+      var bank = (root.querySelector("#walBank").value || "").trim();
+      var iban = (root.querySelector("#walIban").value || "").replace(/[^A-Za-z0-9]/g, "").toUpperCase();
       var ep = (root.querySelector("#walEndpoint").value || "").trim();
-      if (ep && !/^https:\/\/[^\s]+$/i.test(ep)) { alert("https:// ile başlayan geçerli bir adres yaz."); return; }
-      saveCfg({ endpoint: ep });
-      alert("Kaydedildi.");
+
+      if (iban) {
+        if (!/^TR\d{24}$/.test(iban)) {
+          alert("IBAN geçersiz: TR ile başlamalı ve toplam 26 karakter olmalı (TR + 24 rakam).\n\n" +
+                "Şu an: " + iban + " (" + iban.length + " karakter)");
+          return;
+        }
+      }
+      if (ep && !/^https:\/\/[^\s]+$/i.test(ep)) {
+        alert("Gönderim adresi https:// ile başlamalı.");
+        return;
+      }
+
+      var old = cfg();
+      saveCfg({
+        endpoint: ep,
+        holder: holder,
+        bank: bank,
+        ibanRaw: iban,
+        enabled: old.enabled
+      });
+      alert("Kaydedildi. Havale kartında yeni bilgiler görünecek.");
     });
   }
 
