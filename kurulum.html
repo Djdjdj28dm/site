@@ -1,0 +1,299 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#0b0c0f">
+<meta name="robots" content="noindex,nofollow">
+<title>Sıfırdan Kurulum — Oyun Portal</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/style.css">
+<link rel="stylesheet" href="assets/mobile.css">
+<style>
+  .wrap{max-width:760px;margin:0 auto;padding:22px 18px 90px}
+  .hdr h1{font-size:26px;letter-spacing:-.03em;margin-bottom:6px}
+  .hdr p{font-size:13px;color:var(--muted);line-height:1.65}
+  .status-box{
+    background:var(--panel);border:1px solid var(--line);border-radius:12px;
+    padding:15px;margin:18px 0;
+  }
+  .status-box h3{font-size:12px;font-weight:800;letter-spacing:.06em;color:var(--muted-2);margin-bottom:11px}
+  .srow{display:flex;align-items:center;gap:9px;padding:7px 0;font-size:12.5px;border-bottom:1px solid var(--line)}
+  .srow:last-child{border-bottom:0}
+  .srow .ico{width:20px;text-align:center;font-size:13px}
+  .srow .lbl{color:var(--muted)}
+  .srow .val{margin-left:auto;font-weight:800;font-variant-numeric:tabular-nums}
+  .srow .val.y{color:var(--green)}
+  .srow .val.n{color:var(--brand)}
+
+  .step{
+    background:var(--panel);border:1px solid var(--line);border-radius:12px;
+    padding:16px;margin-bottom:11px;position:relative;
+  }
+  .step.todo{border-left:3px solid var(--brand)}
+  .step.ok{border-left:3px solid var(--green);opacity:.75}
+  .step-h{display:flex;align-items:center;gap:10px;margin-bottom:10px}
+  .step-n{
+    width:28px;height:28px;border-radius:8px;background:var(--brand);color:#fff;
+    display:grid;place-items:center;font-weight:900;font-size:13px;flex:0 0 auto;
+  }
+  .step.ok .step-n{background:#1d7a48}
+  .step-h h2{font-size:14.5px;flex:1}
+  .step-body ol{margin:0;padding-left:18px;display:grid;gap:7px}
+  .step-body li{font-size:12.5px;color:var(--muted);line-height:1.65}
+  .step-body li b{color:#e6e7ea}
+  .step-body code{
+    background:#111216;border:1px solid var(--line-2);border-radius:5px;padding:2px 6px;
+    font-family:ui-monospace,Menlo,monospace;font-size:11.5px;color:#8fe3ae;overflow-wrap:anywhere;
+  }
+  .big-code{
+    position:relative;background:#0d0e12;border:1px solid var(--line-2);border-radius:8px;
+    padding:12px 12px;margin:9px 0;font-family:ui-monospace,Menlo,monospace;font-size:11.5px;
+    color:#c9d1d9;line-height:1.7;overflow-x:auto;white-space:pre;
+  }
+  .big-code button{
+    position:absolute;top:6px;right:6px;padding:5px 9px;border-radius:5px;
+    border:1px solid var(--line-2);background:#1a1b21;font-size:9.5px;font-weight:800;
+    color:#d6d7dc;font-family:inherit;
+  }
+  .big-code button:hover{background:var(--panel-2);border-color:var(--green);color:var(--green)}
+  .warn{padding:10px 12px;border-radius:8px;background:#2b2412;border:1px solid #6b5518;
+    font-size:11.5px;color:#f0d489;line-height:1.6;margin:9px 0}
+  .tip{padding:10px 12px;border-radius:8px;background:#121319;border-left:3px solid var(--brand);
+    font-size:11.5px;color:var(--muted);line-height:1.6;margin:9px 0}
+  .okline{padding:10px 12px;border-radius:8px;background:#12351f;border:1px solid #1d7a48;
+    font-size:11.5px;color:#8fe3ae;line-height:1.6;margin:9px 0}
+  .chk{display:inline-flex;align-items:center;gap:7px;margin-top:10px;padding:8px 12px;
+    border-radius:7px;border:1px solid var(--line-2);background:#16171c;font-size:11.5px;
+    font-weight:800;color:#d6d7dc;cursor:pointer}
+  .chk input{width:15px;height:15px;accent-color:var(--green);cursor:pointer}
+  .bar{height:5px;border-radius:3px;background:var(--panel-3);overflow:hidden;margin:14px 0 20px}
+  .bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--brand),#f04a52);transition:width .3s}
+  .test-btn{
+    width:100%;padding:14px;border-radius:10px;background:var(--brand);color:#fff;
+    font-weight:900;font-size:13px;letter-spacing:.03em;margin-top:8px;
+  }
+  .test-out{margin-top:11px}
+  @media(max-width:640px){
+    .wrap{padding:14px 10px 100px}
+    .hdr h1{font-size:20px}
+    .step{padding:13px}
+    .big-code{font-size:10.5px}
+  }
+</style>
+</head>
+<body>
+
+<div class="demo-strip"><span class="dot"></span>KURULUM · SIFIRDAN · 7 ADIM</div>
+
+<header class="topbar" style="position:sticky;top:var(--strip)">
+  <a href="index.html" class="brand"><em>OYUN</em>PORTAL<span class="dot">.</span></a>
+  <div class="top-right" style="margin-left:auto"><a href="admin.html" class="action-btn">PANEL →</a></div>
+</header>
+
+<main class="wrap">
+
+  <div class="hdr">
+    <h1>Sıfırdan kurulum</h1>
+    <p>Hiçbir şey yapılmamış gibi başlıyoruz. 7 adım, sırayla git. Her adımın sonunda işaretle.</p>
+  </div>
+
+  <div class="status-box">
+    <h3>ŞU ANKİ DURUM</h3>
+    <div class="srow"><span class="ico">🌐</span><span class="lbl">Worker adresi</span><span class="val" style="font-size:10.5px;color:#8fe3ae">melos-telegram.ut380806.workers.dev</span></div>
+    <div class="srow"><span class="ico">⚙️</span><span class="lbl">Kod yüklü</span><span class="val y" id="sKod">kontrol ediliyor…</span></div>
+    <div class="srow"><span class="ico">💾</span><span class="lbl">KV (veri deposu)</span><span class="val" id="sKv">—</span></div>
+    <div class="srow"><span class="ico">🔑</span><span class="lbl">ADMIN_KEY</span><span class="val" id="sKey">—</span></div>
+    <button class="test-btn" id="refreshBtn" style="margin-top:13px;font-size:11.5px;padding:11px">DURUMU YENİDEN KONTROL ET</button>
+  </div>
+
+  <div class="bar"><i id="prog"></i></div>
+
+  <div class="step todo" data-s="1">
+    <div class="step-h"><span class="step-n">1</span><h2>KV namespace oluştur</h2></div>
+    <div class="step-body">
+      <ol>
+        <li>Sol menü → <b>Storage &amp; databases</b> → <b>Workers KV</b></li>
+        <li><b>Create instance</b> (veya <b>Create</b>) butonuna bas</li>
+        <li>İsim yaz: <b>oyunportal-talepler</b></li>
+        <li><b>Create</b> bas</li>
+      </ol>
+      <div class="tip">💡 Liste ekranı hata verirse panik yapma — oluşmuş olabilir. Sayfayı yenile, listede var mı bak.</div>
+      <label class="chk"><input type="checkbox" data-done="1"> Bu adımı bitirdim</label>
+    </div>
+  </div>
+
+  <div class="step todo" data-s="2">
+    <div class="step-h"><span class="step-n">2</span><h2>KV'yi Worker'a bağla</h2></div>
+    <div class="step-body">
+      <ol>
+        <li><b>Workers &amp; Pages</b> → <b>melos-telegram</b></li>
+        <li>Üstteki sekmelerden <b>Settings</b></li>
+        <li>Sayfada <b>Bindings</b> bölümü → <b>Add a binding</b></li>
+        <li><b>KV namespace</b> yazısına <b>TIKLA</b></li>
+        <li>Form açılınca:
+          <br>• <b>Variable name</b>: <code>TALEPLER</code>
+          <br>• <b>KV namespace</b>: <code>oyunportal-talepler</code></li>
+        <li><b>Add Binding</b> → sonra <b>Deploy</b></li>
+      </ol>
+      <div class="warn">⚠️ <b>Variable name</b> kutusu görünmüyorsa: <b>KV namespace</b> yazısına tıklamamışsın demektir. Tıkla, form açılacak.</div>
+      <div class="okline">✅ Doğru yaptıysan Bindings listesinde şunu görürsün:<br><b>KV namespace · TALEPLER · oyunportal-talepler</b></div>
+      <label class="chk"><input type="checkbox" data-done="2"> Bu adımı bitirdim</label>
+    </div>
+  </div>
+
+  <div class="step todo" data-s="3">
+    <div class="step-h"><span class="step-n">3</span><h2>ADMIN_KEY ekle</h2></div>
+    <div class="step-body">
+      <p style="font-size:12.5px;color:var(--muted);margin-bottom:9px">Aynı <b>Settings</b> sayfasında, en üstte <b>Variables and secrets</b>:</p>
+      <ol>
+        <li><b>Add</b> butonuna bas</li>
+        <li>Type: <b>Secret</b> seç</li>
+        <li>Variable name: <code>ADMIN_KEY</code></li>
+        <li>Value: <code>melos-2026-gizli</code></li>
+        <li><b>Save</b> / <b>Deploy</b></li>
+      </ol>
+      <div class="big-code" data-copy="melos-2026-gizli">melos-2026-gizli<button>KOPYALA</button></div>
+      <div class="warn">⚠️ Bu şifreyi not et — panele yazacaksın. Değiştirmek istersen kendin başka bir şey yazabilirsin.</div>
+      <label class="chk"><input type="checkbox" data-done="3"> Bu adımı bitirdim</label>
+    </div>
+  </div>
+
+  <div class="step todo" data-s="4">
+    <div class="step-h"><span class="step-n">4</span><h2>ALLOWED_ORIGIN ekle</h2></div>
+    <div class="step-body">
+      <ol>
+        <li>Yine <b>Add</b> → Type: <b>Text</b></li>
+        <li>Variable name: <code>ALLOWED_ORIGIN</code></li>
+        <li>Value: <code>https://djdjdj28dm.github.io</code></li>
+        <li><b>Save</b> / <b>Deploy</b></li>
+      </ol>
+      <div class="big-code" data-copy="https://djdjdj28dm.github.io">https://djdjdj28dm.github.io<button>KOPYALA</button></div>
+      <div class="tip">💡 Sonda slash <b>yok</b>. Tam böyle yaz.</div>
+      <label class="chk"><input type="checkbox" data-done="4"> Bu adımı bitirdim</label>
+    </div>
+  </div>
+
+  <div class="step todo" data-s="5">
+    <div class="step-h"><span class="step-n">5</span><h2>Kodu yükle</h2></div>
+    <div class="step-body">
+      <ol>
+        <li><b>melos-telegram</b> → sağ üst <b>Edit code</b></li>
+        <li>Kod kutusuna tıkla → <b>Ctrl+A</b> → <b>Delete</b></li>
+        <li>Aşağıdaki adresi yeni sekmede aç → <b>Ctrl+A</b> → <b>Ctrl+C</b></li>
+        <li>Cloudflare'deki kutuya <b>Ctrl+V</b></li>
+        <li>Sağ üst <b>Deploy</b> ⚠️</li>
+      </ol>
+      <div class="big-code" data-copy="https://djdjdj28dm.github.io/site/api-worker.js">https://djdjdj28dm.github.io/site/api-worker.js<button>KOPYALA</button></div>
+      <div class="warn">⚠️ <b>Deploy</b>'a basmadan çalışmıyor. Yapıştırmak yetmez.</div>
+      <label class="chk"><input type="checkbox" data-done="5"> Bu adımı bitirdim</label>
+    </div>
+  </div>
+
+  <div class="step todo" data-s="6">
+    <div class="step-h"><span class="step-n">6</span><h2>Test et</h2></div>
+    <div class="step-body">
+      <p style="font-size:12.5px;color:var(--muted);margin-bottom:9px">Yukarıdaki <b>DURUMU YENİDEN KONTROL ET</b> butonuna bas. Hepsi yeşilse tamam.</p>
+      <div class="big-code" data-copy="https://melos-telegram.ut380806.workers.dev/durum">https://melos-telegram.ut380806.workers.dev/durum<button>KOPYALA</button></div>
+      <div class="okline">✅ Görmen gereken: <b>"hazir":true</b> ve <b>"kv":true, "adminKey":true</b></div>
+      <label class="chk"><input type="checkbox" data-done="6"> Bu adımı bitirdim</label>
+    </div>
+  </div>
+
+  <div class="step todo" data-s="7">
+    <div class="step-h"><span class="step-n">7</span><h2>Panele bağla</h2></div>
+    <div class="step-body">
+      <ol>
+        <li><a href="admin.html" style="color:#8fe3ae;text-decoration:underline">Panele git</a> → şifre belirle → giriş</li>
+        <li><b>⚙ AYARLAR</b></li>
+        <li>API adresi: <code>https://melos-telegram.ut380806.workers.dev</code></li>
+        <li>Admin anahtarı: <code>melos-2026-gizli</code></li>
+        <li><b>BAĞLANTIYI TEST ET</b> → yeşil olmalı</li>
+        <li><b>KAYDET VE BAĞLAN</b></li>
+      </ol>
+      <div class="okline">✅ Panelin üstünde <b>● CANLI</b> yazıyorsa bitti. Müşteri talep gönderdiğinde burada görünecek.</div>
+      <label class="chk"><input type="checkbox" data-done="7"> Bu adımı bitirdim</label>
+    </div>
+  </div>
+
+</main>
+
+<script>
+(function(){
+  "use strict";
+  var WORKER = "https://melos-telegram.ut380806.workers.dev";
+  var TOTAL = 7;
+  var done = {};
+  try { done = JSON.parse(localStorage.getItem("op_kur_done") || "{}"); } catch(e){ done = {}; }
+
+  function paint(){
+    var n = 0;
+    document.querySelectorAll("[data-done]").forEach(function(cb){
+      var isDone = !!done[cb.dataset.done];
+      cb.checked = isDone;
+      cb.closest(".step").classList.toggle("ok", isDone);
+      cb.closest(".step").classList.toggle("todo", !isDone);
+      if (isDone) n++;
+    });
+    document.getElementById("prog").style.width = Math.round(n / TOTAL * 100) + "%";
+  }
+
+  document.addEventListener("change", function(e){
+    var cb = e.target.closest("[data-done]");
+    if (!cb) return;
+    done[cb.dataset.done] = cb.checked;
+    try { localStorage.setItem("op_kur_done", JSON.stringify(done)); } catch(err){}
+    paint();
+  });
+
+  document.addEventListener("click", function(e){
+    var b = e.target.closest(".big-code button");
+    if (!b) return;
+    var block = b.closest(".big-code");
+    var text = block.dataset.copy || block.textContent.replace("KOPYALA","").trim();
+    var ok = function(){ b.textContent = "KOPYALANDI ✓"; setTimeout(function(){ b.textContent = "KOPYALA"; }, 1600); };
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(ok).catch(ok);
+    else {
+      var t = document.createElement("textarea");
+      t.value = text; document.body.appendChild(t); t.select();
+      try { document.execCommand("copy"); } catch(err){}
+      document.body.removeChild(t); ok();
+    }
+  });
+
+  function setVal(id, ok, text){
+    var el = document.getElementById(id);
+    if (!el) return;
+    el.textContent = text;
+    el.className = "val " + (ok ? "y" : "n");
+  }
+
+  function check(){
+    setVal("sKod", true, "kontrol ediliyor…");
+    document.getElementById("sKv").textContent = "…";
+    document.getElementById("sKey").textContent = "…";
+
+    fetch(WORKER + "/durum?t=" + Date.now(), { cache: "no-store" })
+      .then(function(r){ return r.json(); })
+      .then(function(j){
+        var k = j.kontroller || {};
+        setVal("sKod", true, "çalışıyor ✓");
+        setVal("sKv", !!k.kv, k.kv ? "bağlı ✓" : "YOK — adım 1-2");
+        setVal("sKey", !!k.adminKey, k.adminKey ? "var ✓" : "YOK — adım 3");
+      })
+      .catch(function(){
+        setVal("sKod", false, "ulaşılamadı");
+        setVal("sKv", false, "bilinmiyor");
+        setVal("sKey", false, "bilinmiyor");
+      });
+  }
+
+  document.getElementById("refreshBtn").addEventListener("click", check);
+  paint();
+  check();
+})();
+</script>
+</body>
+</html>
