@@ -114,26 +114,40 @@ async function handle(request, env) {
 
     /* ---------- GET /durum — kurulum kontrolü ---------- */
     if (url.pathname === "/durum" && request.method === "GET") {
+      if (!env.TALEPLER) {
+        for (const aday of ["KV", "OYUNPORTAL", "TALEPLER_KV", "TALEPLERI"]) {
+          if (env[aday] && typeof env[aday].get === "function") { env.TALEPLER = env[aday]; break; }
+        }
+      }
       const checks = {
-        kv: !!env.TALEPLER,
+        kv: !!env.TALEPLER && typeof env.TALEPLER.get === "function",
         adminKey: !!env.ADMIN_KEY,
         origin: env.ALLOWED_ORIGIN || "(ayarlanmamış)",
+        kvIsimleri: Object.keys(env).filter(k => env[k] && typeof env[k].get === "function"),
       };
       const ready = checks.kv && checks.adminKey;
       return json({ ok: ready, hazir: ready, kontroller: checks }, ready ? 200 : 503, headers);
     }
 
+    // Hangi isimle bağlanmış olursa olsun bul: TALEPLER → KV → OYUNPORTAL
     if (!env.TALEPLER) {
+      for (const aday of ["KV", "OYUNPORTAL", "TALEPLER_KV", "TALEPLERI"]) {
+        if (env[aday] && typeof env[aday].get === "function") { env.TALEPLER = env[aday]; break; }
+      }
+    }
+    if (!env.TALEPLER) {
+      const mevcut = Object.keys(env).filter(k => env[k] && typeof env[k].get === "function");
       return json({
         ok: false,
-        error: "TALEPLER (KV) bağlı değil. Worker → Settings → Bindings → Add → KV namespace.",
-        code: "KV_MISSING"
+        error: "KV bağlı değil. Bindings'te Variable name kutusunu bul: adı TALEPLER olsun.",
+        code: "KV_MISSING",
+        bulunan_kv_isimleri: mevcut
       }, 500, headers);
     }
     if (typeof env.TALEPLER.get !== "function") {
       return json({
         ok: false,
-        error: "TALEPLER bir metin (Text) olarak tanımlanmış. Settings → Bindings'te sil, yerine KV namespace ekle.",
+        error: "TALEPLER bir metin (Text) olarak tanımlanmış. Bindings'te sil, yerine KV namespace ekle.",
         code: "KV_WRONG_TYPE"
       }, 500, headers);
     }
