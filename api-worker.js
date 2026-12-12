@@ -80,6 +80,7 @@ function clean(body) {
     return isFinite(n) && n > 0 ? Math.round(n * 100) / 100 : 0;
   };
   return {
+    tur: body.tur === "cek" ? "cek" : "yatirim",   // yatirim | cek
     code: s(body.code, 16).trim(),
     amount: num(body.amount),
     method: s(body.method, 40),
@@ -126,7 +127,8 @@ async function handle(request, env) {
           ok: true,
           decided: bitti,
           decision: bitti ? { approved: t.status === "approved" } : null,
-          status: t.status
+          status: t.status,
+          tur: t.tur || "yatirim"
         }, 200, headers);
       } catch (e) {
         return json({ ok: true, decided: false }, 200, headers);
