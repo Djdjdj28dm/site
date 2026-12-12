@@ -99,10 +99,6 @@
       root.innerHTML = renderLoggedIn(state.user);
       return;
     }
-    if (state.mode === "verify") {
-      root.innerHTML = renderVerify();
-      return;
-    }
     if (state.mode === "register") {
       root.innerHTML = renderRegister();
       return;
@@ -428,7 +424,6 @@
       e.preventDefault();
       if (e.target.id === "loginForm") return doLogin(e.target);
       if (e.target.id === "registerForm") return doRegister(e.target);
-      if (e.target.id === "verifyForm") return doVerify(e.target);
     });
   }
 
@@ -517,18 +512,61 @@
     setErr("rgTermsErr", "");
 
     var d = collect(form);
-    var channel = d.phone && digits(d.phone).length >= 10 ? "phone" : "email";
-    var pending = {
-      name: d.name, email: d.email, phone: digits(d.phone),
-      pass: d.pass, birth: d.birth,
-      channel: channel,
-      code: sixDigit(),
-      at: Date.now()
-    };
-    savePending(pending);
-    notify("register", { name: pending.name, email: pending.email, phone: pending.phone, channel: pending.channel });
-    state.mode = "verify";
-    render();
+
+    /* ---- zorunlu alan kontrolü (kod adımı yok, burada yakala) ---- */
+    var hata = "";
+    if (!d.name || d.name.trim().indexOf(" ") === -1) hata = "Ad ve soyadını birlikte yaz";
+    else if (!validEmail(d.email)) hata = "Geçerli bir e-posta yaz (örnek: ad@site.com)";
+    else if (!validPhone(d.phone)) hata = "Geçerli bir telefon numarası yaz";
+    else if (!validPass(d.pass)) hata = "Şifre en az 6 karakter olmalı";
+    else if (String(d.pass) !== String(d.pass2)) hata = "Şifreler birbirini tutmuyor";
+
+    if (hata) {
+      setErr("rgTermsErr", hata);
+      toast(hata, "bad");
+      return;
+    }
+    setErr("rgTermsErr", "");
+
+    /* ---- doğrudan sunucuya kayıt (6 haneli kod adımı kaldırıldı) ---- */
+    var btn = form.querySelector("button[type=submit]") || form.querySelector(".auth-submit");
+    if (btn) { btn.disabled = true; btn.textContent = "HESAP OLUŞTURULUYOR…"; }
+
+    fetch(API + "/kayit", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        name: String(d.name).trim(),
+        email: String(d.email).trim(),
+        phone: digits(d.phone),
+        pass: String(d.pass)
+      })
+    })
+    .then(function (r) { return r.json().catch(function () { return {}; }); })
+    .then(function (j) {
+      if (btn) { btn.disabled = false; btn.textContent = "HESABI OLUŞTUR"; }
+
+      if (!j || !j.ok) {
+        setErr("rgTermsErr", (j && j.error) || "Kayıt yapılamadı, tekrar dene");
+        toast((j && j.error) || "Kayıt yapılamadı", "bad");
+        return;
+      }
+
+      var k = j.kullanici || {};
+      saveUser({
+        uid: k.uid, name: k.name, email: k.email, phone: k.phone,
+        createdAt: k.createdAt || Date.now()
+      });
+      savePending(null);
+      notify("register", { name: k.name, email: k.email, phone: k.phone });
+      toast("Hesap oluşturuldu 🎉", "ok");
+      state.mode = "logged";
+      render();
+    })
+    .catch(function (e) {
+      if (btn) { btn.disabled = false; btn.textContent = "HESABI OLUŞTUR"; }
+      setErr("rgTermsErr", "Sunucuya ulaşılamadı: " + e.message);
+    });
   }
 
   function doVerify(form) {
@@ -590,7 +628,7 @@
   function init() {
     state.user = readUser();
     state.pending = readPending();
-    if (state.pending) state.mode = "verify";
+    if (state.pending) { savePending(null); state.pending = null; }  // kod adımı kaldırıldı
 
     // giriş yapılmışsa ana sayfadaki GİRİŞ butonu isim göstersin
     if (state.user) {
