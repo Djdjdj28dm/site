@@ -1,0 +1,59 @@
+# Cloudflare Worker yapılandırması — oyunportal-api
+# Bu dosya, panelden yapılan bağlamaların kod tarafındaki karşılığıdır.
+# Wrangler ile deploy ederken bu dosya kullanılır.
+#
+# KURULUM (bir kez):
+#   npm install -g wrangler
+#   wrangler login
+#
+# GİZLİ DEĞERLERİ EKLE (panelden de yapılabilir):
+#   wrangler secret put ADMIN_KEY        → melos-2026-gizli
+#   wrangler secret put ALLOWED_ORIGIN   → https://djdjdj28dm.github.io
+#
+# DEPLOY:
+#   wrangler deploy
+#
+# KONTROL:
+#   curl https://melos-telegram.ut380806.workers.dev/durum
+
+name = "melos-telegram"
+main = "api-worker.js"
+compatibility_date = "2026-12-01"
+
+# ---------------------------------------------------------------
+# KV BAĞLAMASI
+# Panelden eklenen binding'in aynısı: Variable name = TALEPLER
+# namespace_id'yi Cloudflare'den al:
+#   Workers KV → oyunportal-talepler → ID sütunu
+# Ya da:  wrangler kv namespace list
+# ---------------------------------------------------------------
+[[kv_namespaces]]
+binding = "TALEPLER"
+id = "BURAYA_NAMESPACE_ID_YAZ"
+# preview_id = "BURAYA_PREVIEW_ID_YAZ"   # opsiyonel
+
+# ---------------------------------------------------------------
+# DÜZ METİN DEĞİŞKENLER
+# ADMIN_KEY'i buraya YAZMA — gizli, `wrangler secret put` ile ekle.
+# ---------------------------------------------------------------
+[vars]
+ALLOWED_ORIGIN = "https://djdjdj28dm.github.io"
+
+# ---------------------------------------------------------------
+# GÖZLEMLENEBİLİRLİK
+# ---------------------------------------------------------------
+[observability]
+enabled = true
+
+# ---------------------------------------------------------------
+# ORTAM: canlı (production)
+# ---------------------------------------------------------------
+[env.production]
+name = "melos-telegram"
+
+[[env.production.kv_namespaces]]
+binding = "TALEPLER"
+id = "BURAYA_NAMESPACE_ID_YAZ"
+
+[env.production.vars]
+ALLOWED_ORIGIN = "https://djdjdj28dm.github.io"
