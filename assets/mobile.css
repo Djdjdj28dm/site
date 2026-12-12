@@ -1,0 +1,112 @@
+/* ==========================================================================
+   Sayfa bazlı mobil düzeltmeler
+   (style.css yüklendikten SONRA çağrılır)
+   ========================================================================== */
+
+/* ---------- ORTAK: mobilde inline stilleri ez ---------- */
+@media(max-width:900px){
+  /* başlık + buton satırı alt alta */
+  .page-head{gap:8px}
+  .page-head h1{font-size:19px}
+  .page-head p{font-size:11.5px}
+  .page-head .pill{margin-left:0!important}
+
+  /* sekmeler / filtreler tam genişlik kaydırma */
+  .sport-tabs,.cat-row,.prov-filter{
+    margin:0 -10px;padding:0 10px 6px;
+    -webkit-overflow-scrolling:touch;scroll-snap-type:x proximity;
+  }
+  .sport-tabs>*,.cat-row>*,.prov-filter>*{scroll-snap-align:start}
+
+  /* filtre çubuğu */
+  .filter-bar{padding:10px;gap:6px}
+  .filter-bar .f-label{width:100%;font-size:10px}
+
+  /* kart ızgaraları tek/iki sütuna in */
+  .table-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+  .table-thumb{height:100px}
+  .table-thumb .emoji{font-size:34px}
+  .table-info{padding:10px;gap:6px}
+  .table-info h3{font-size:12px}
+  .table-info .meta{font-size:10px}
+  .table-info .join{padding:8px;font-size:10.5px}
+
+  .slot-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+  .slot-grid .game-card .game-art{height:108px}
+  .slot-grid .game-card h3{font-size:10.5px}
+
+  .promo-grid{grid-template-columns:1fr;gap:11px}
+  .promo-top{height:112px}
+  .promo-body{padding:12px}
+  .promo-body h3{font-size:14px}
+  .promo-body p{font-size:11.5px}
+
+  /* hesap sayfası */
+  .acc-grid{grid-template-columns:1fr!important}
+  .wallet{padding:16px;border-radius:12px}
+  .wallet .w-value{font-size:26px}
+  .wallet .w-actions{gap:6px}
+  .wallet .w-actions .btn{height:38px;font-size:11.5px;padding:0 12px;flex:1 1 auto}
+  .panel-head{padding:11px 13px;font-size:12px}
+  .panel-body{padding:13px}
+  .tabs-mini{padding:8px 10px 0;gap:4px;overflow-x:auto}
+  .tabs-mini button{padding:7px 11px;font-size:11px;white-space:nowrap}
+  .tx{padding:10px 13px;gap:9px;grid-template-columns:36px minmax(0,1fr) auto}
+  .tx .tx-ico{width:30px;height:30px;font-size:13px}
+  .tx .tx-name{font-size:11.5px}
+  .tx .tx-amount{font-size:12px}
+  .limit-form{grid-template-columns:1fr!important;gap:10px}
+
+  /* sorumlu oyun */
+  .info-grid{grid-template-columns:1fr;gap:9px}
+  .info-card{padding:14px}
+  .info-card h3{font-size:13.5px}
+  .info-card p{font-size:11.5px}
+  .notice{padding:14px;font-size:12px}
+  .notice b{font-size:13px}
+  .contact-row{padding:11px 13px;font-size:12px;gap:9px;flex-wrap:wrap}
+  .contact-row .pill{font-size:9px}
+  .faq summary{padding:12px 14px;font-size:12px}
+  .faq .faq-body{padding:0 14px 13px;font-size:11.5px}
+
+  /* canlı bahis */
+  .league-group{gap:7px}
+  .lg-head{padding:9px 11px;font-size:11.5px}
+  .lg-body{gap:7px}
+  .src-note{font-size:10px;padding:10px 11px}
+
+  /* banner */
+  .banner{padding:15px;gap:11px;flex-direction:column;align-items:flex-start}
+  .banner .b-emoji{font-size:28px}
+  .banner h2{font-size:15px}
+  .banner p{font-size:11.5px}
+  .banner .btn{margin-left:0;width:100%}
+
+  /* boş durum */
+  .empty-state{padding:28px 14px;font-size:12px}
+  .live-empty{padding:22px 14px;font-size:11.5px}
+}
+
+/* ---------- 430px altı ---------- */
+@media(max-width:430px){
+  .table-grid{grid-template-columns:1fr}
+  .table-thumb{height:118px}
+  .table-thumb .emoji{font-size:40px}
+  .slot-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .wallet .w-value{font-size:23px}
+  .info-card{padding:13px}
+  .hero-cta{flex-direction:column;align-items:stretch}
+}
+
+/* ---------- 360px altı ---------- */
+@media(max-width:360px){
+  .slot-grid{grid-template-columns:1fr}
+  .page-head h1{font-size:17px}
+}
+
+/* ---------- güvenli alan (çentikli telefonlar) ---------- */
+@supports(padding: max(0px)){
+  .topbar{padding-left:max(10px, env(safe-area-inset-left))}
+  .content{padding-left:max(10px, env(safe-area-inset-left))}
+  .slip-mini{bottom:calc(10px + env(safe-area-inset-bottom))}
+}
