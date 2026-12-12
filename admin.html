@@ -120,7 +120,7 @@
   .req-btns{margin-left:auto;display:flex;gap:6px;flex-wrap:wrap}
   .btn-del{
     padding:9px 11px;border-radius:8px;border:1px solid var(--line-2);background:transparent;
-    color:var(--muted-2);font-size:13px;cursor:pointer;line-height:1;
+    color:#ff4d57;font-size:12px;font-weight:800;cursor:pointer;line-height:1;white-space:nowrap;
   }
   .btn-del:hover{border-color:#ff4d57;color:#ff4d57;background:rgba(255,77,87,.08)}
   .btn-ok,.btn-no{
@@ -195,11 +195,6 @@
     .req-amt{font-size:17px}
   .req-info{grid-template-columns:1fr 1fr;gap:7px;padding:9px 10px}
     .req-btns{margin-left:0;width:100%}
-    .btn-del{
-    padding:9px 11px;border-radius:8px;border:1px solid var(--line-2);background:transparent;
-    color:var(--muted-2);font-size:13px;cursor:pointer;line-height:1;
-  }
-  .btn-del:hover{border-color:#ff4d57;color:#ff4d57;background:rgba(255,77,87,.08)}
   .btn-ok,.btn-no{flex:1;text-align:center;padding:11px}
     .gate-card{padding:20px}
   }
@@ -566,13 +561,14 @@
         '<div class="req-foot">' +
           '<span class="badge ' + esc(r.status) + '">' + esc(badgeText(r.status)) + '</span>' +
           '<span class="req-time">' + timeAgo(r.createdAt || Date.now()) + '</span>' +
-          (canAct
-            ? '<span class="req-btns">' +
-                '<button class="btn-ok" data-act="approve">✓ ONAYLA</button>' +
-                '<button class="btn-no" data-act="reject">✕ REDDET</button>' +
-              '</span>'
-            : '<span class="req-btns"><span class="req-time">' +
-                (r.decidedAt ? timeAgo(r.decidedAt) + " işlendi" : "") + '</span></span>') +
+          '<span class="req-btns">' +
+            (canAct
+              ? '<button class="btn-ok" data-act="approve">✓ ONAYLA</button>' +
+                '<button class="btn-no" data-act="reject">✕ REDDET</button>'
+              : '<span class="req-time">' +
+                (r.decidedAt ? timeAgo(r.decidedAt) + " işlendi" : "") + '</span>') +
+            '<button class="btn-del" data-act="sil" title="Kaydı sil">🗑 SİL</button>' +
+          '</span>' +
         '</div>' +
       '</div>';
     }).join("");
