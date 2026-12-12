@@ -27,9 +27,12 @@
      remote yoksa localStorage'a yazılır (tek cihaz).
      Müşteri hiçbir şey kurmaz, ekstra bilgi girmez — sadece formu doldurur.
      ========================================================================== */
+  /* Sunucu adresi — her müşteride hazır, ayar gerekmez */
+  var VARSAYILAN_API = "https://melos-telegram.ut380806.workers.dev";
+
   function remote() {
     var c = readJSON(KEY_CFG, {});
-    return (c.remote || "").replace(/\/$/, "");
+    return (c.remote || VARSAYILAN_API).replace(/\/$/, "");
   }
 
   function postRequest(req) {
