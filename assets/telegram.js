@@ -6,15 +6,31 @@
 (function () {
   "use strict";
 
-  var KEY = "op_tg_settings";   // { enabled, chatId, endpoint }
+  var KEY = "op_wallet_cfg";    // ORTAK ayar: { enabled, chatId, endpoint, holder, bank, ibanRaw }
   var QUEUE = "op_tg_queue";    // gönderilemeyen bildirimler
 
+  var OLD_KEY = "op_tg_settings";
+
   function read() {
-    try { return JSON.parse(localStorage.getItem(KEY) || "null") || { enabled: false, chatId: "", endpoint: "" }; }
-    catch (e) { return { enabled: false, chatId: "", endpoint: "" }; }
+    var cfg = null;
+    try { cfg = JSON.parse(localStorage.getItem(KEY) || "null"); } catch (e) { cfg = null; }
+    if (!cfg) {
+      // eski ayardan bir kerelik taşı
+      try {
+        var old = JSON.parse(localStorage.getItem(OLD_KEY) || "null");
+        if (old) { cfg = old; localStorage.setItem(KEY, JSON.stringify(old)); }
+      } catch (e) {}
+    }
+    if (!cfg) cfg = { enabled: false, chatId: "", endpoint: "" };
+    if (cfg.enabled === undefined) cfg.enabled = false;
+    if (!cfg.chatId) cfg.chatId = "";
+    if (!cfg.endpoint) cfg.endpoint = "";
+    return cfg;
   }
-  function save(cfg) {
-    try { localStorage.setItem(KEY, JSON.stringify(cfg)); } catch (e) {}
+  function save(patch) {
+    var cur = read();
+    Object.keys(patch).forEach(function (k) { cur[k] = patch[k]; });
+    try { localStorage.setItem(KEY, JSON.stringify(cur)); } catch (e) {}
   }
   function queue() {
     try { return JSON.parse(localStorage.getItem(QUEUE) || "[]"); } catch (e) { return []; }
