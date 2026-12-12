@@ -53,9 +53,6 @@
   }
   function digits(v) { return String(v || "").replace(/[^\d]/g, ""); }
 
-  function sixDigit() {
-    return String(Math.floor(100000 + Math.random() * 900000));
-  }
 
   /* ---------- maskeler ---------- */
   function maskEmail(e) {
@@ -244,42 +241,6 @@
   }
 
   /* ---------- DOĞRULAMA ---------- */
-  function renderVerify() {
-    var p = state.pending || {};
-    var channel = p.channel === "phone" ? "telefonuna" : "e-postana";
-    var target = p.channel === "phone" ? maskPhone(p.phone) : maskEmail(p.email);
-
-    return '' +
-    '<div class="auth-card">' +
-      '<div class="auth-head">' +
-        '<div class="auth-brand"><em>OYUN</em>PORTAL<span>.</span></div>' +
-        '<h1>Doğrulama</h1>' +
-        '<p>' + target + ' adresine 6 haneli bir kod gönderdik (' + channel + ').</p>' +
-      '</div>' +
-
-      '<div class="demo-code-box">' +
-        '<span>DEMO KODU</span>' +
-        '<b id="demoCode">' + (p.code || "------") + '</b>' +
-        '<small>Gerçek sistemde bu kod SMS/e-posta ile gelir.</small>' +
-      '</div>' +
-
-      '<form id="verifyForm" novalidate>' +
-        '<div class="field">' +
-          '<label for="vfCode">Doğrulama kodu</label>' +
-          '<input id="vfCode" name="code" class="code-input" type="text" inputmode="numeric" maxlength="6" placeholder="000000" autocomplete="one-time-code">' +
-          '<span class="field-err" id="vfCodeErr"></span>' +
-        '</div>' +
-        '<button class="auth-submit" type="submit">DOĞRULA VE GİRİŞ YAP</button>' +
-      '</form>' +
-
-      '<div class="auth-btns" style="margin-top:10px">' +
-        '<button class="auth-submit ghost" type="button" id="resendBtn">KODU YENİDEN GÖNDER</button>' +
-        '<button class="auth-submit ghost" type="button" data-cancel="1">VAZGEÇ</button>' +
-      '</div>' +
-
-      '<p class="auth-note">Taslak: kod yalnızca bu ekranda gösterilir, gerçekten gönderilmez.</p>' +
-    '</div>';
-  }
 
   /* ---------- GİRİŞ YAPILMIŞ ---------- */
   function renderLoggedIn(u) {
@@ -362,17 +323,6 @@
         state.mode = "register";
         state.step = 1;
         render();
-        return;
-      }
-
-      if (e.target.closest("#resendBtn")) {
-        var p = state.pending;
-        if (p) {
-          p.code = sixDigit();
-          savePending(p);
-          render();
-          toast("Yeni kod oluşturuldu (demo)", "ok");
-        }
         return;
       }
 
