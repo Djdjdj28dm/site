@@ -154,7 +154,7 @@
   var STORE = {
     balance: function () {
       var v = localStorage.getItem("op_balance");
-      return v === null ? 1250 : parseFloat(v);
+      return v === null ? 0 : (parseFloat(v) || 0);
     },
     setBalance: function (v) {
       localStorage.setItem("op_balance", String(v));
@@ -362,16 +362,13 @@
         '<a class="btn" href="giris.html?kayit=1" style="display:flex;width:100%;justify-content:center">YENİ HESAP OLUŞTUR</a>'
     },
     deposit: {
-      title: "Yatırım / Ödeme Taslağı",
-      body:
-        '<p class="modal-note" style="margin-top:0">Bu prototip ödeme bilgisi, banka hesabı veya kripto adresi içermez.</p>' +
-        '<div class="demo-options">' +
-          "<div class=\"demo-option\"><i>▣</i>Kart · demo</div>" +
-          "<div class=\"demo-option\"><i>↔</i>Transfer · demo</div>" +
-          "<div class=\"demo-option\"><i>◉</i>Dijital varlık · demo</div>" +
-          "<div class=\"demo-option\"><i>＋</i>Yöntem ekle</div>" +
-        "</div>" +
-        '<button class="disabled-action" disabled>ÖDEME İŞLEMİ KAPALI</button>'
+      title: "Para Yatır",
+      body: "",
+      after: function (box) {
+        if (!window.Wallet) return;
+        box.innerHTML = window.Wallet.depositModalHTML();
+        window.Wallet.bindDepositModal(box);
+      }
     },
     bet: {
       title: "Kupon Onayı · Demo",
@@ -402,7 +399,11 @@
     if (!modal) return;
     var d = MODALS[key] || MODALS.settings;
     qs("#modalTitle").textContent = d.title;
-    qs("#modalContent").innerHTML = d.body;
+    var content = qs("#modalContent");
+    content.innerHTML = d.body;
+    if (typeof d.after === "function") {
+      try { d.after(content); } catch (e) { console.warn("modal init:", e); }
+    }
     lastFocused = document.activeElement;
     modal.classList.add("open");
     document.body.style.overflow = "hidden";
