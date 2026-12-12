@@ -5,7 +5,8 @@
 (function () {
   "use strict";
 
-  var KEY_USER = "op_user";        // { name, email, phone, createdAt }
+  var API = "https://melos-telegram.ut380806.workers.dev";
+  var KEY_USER = "op_user";        // { name, email, phone, createdAt, uid }
   var KEY_PENDING = "op_pending";  // kod bekleyen kayıt
 
   var state = {
@@ -473,32 +474,37 @@
     else setErr("liPassErr", "");
     if (!ok) return;
 
-    var saved = readUser();
-    var matches = saved && (
-      (saved.email && saved.email.toLowerCase() === idVal.toLowerCase()) ||
-      (saved.phone && saved.phone === digits(idVal))
-    );
+    var btn = form.querySelector("button[type=submit]") || form.querySelector("button");
+    if (btn) { btn.disabled = true; btn.textContent = "GİRİŞ YAPILIYOR…"; }
 
-    if (matches) {
-      saveUser(saved);
-      toast("Tekrar hoş geldin!", "ok");
-    } else if (saved) {
-      setErr("liIdErr", "Bu bilgilerle kayıtlı hesap bulunamadı");
-      setErr("liPassErr", "E-posta/telefon veya şifreyi kontrol et");
-      return;
-    } else {
+    fetch(API + "/giris", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ kimlik: idVal, pass: passVal })
+    })
+    .then(function (r) { return r.json().catch(function () { return {}; }); })
+    .then(function (j) {
+      if (btn) { btn.disabled = false; btn.textContent = "GİRİŞ YAP"; }
+
+      if (!j || !j.ok) {
+        setErr("liIdErr", (j && j.error) || "Giriş yapılamadı");
+        setErr("liPassErr", "");
+        return;
+      }
+
+      var k = j.kullanici || {};
       saveUser({
-        name: idVal.indexOf("@") > -1 ? idVal.split("@")[0] : "Kullanıcı",
-        email: idVal.indexOf("@") > -1 ? idVal : "",
-        phone: idVal.indexOf("@") > -1 ? "" : digits(idVal),
-        pass: passVal,
-        createdAt: Date.now()
+        uid: k.uid, name: k.name, email: k.email, phone: k.phone,
+        createdAt: k.createdAt || Date.now()
       });
-      toast("Giriş yapıldı (taslak hesap)", "ok");
-    }
-    var u = readUser() || {};
-    notify("login", { name: u.name, email: u.email, phone: u.phone });
-    render();
+      notify("login", { name: k.name, email: k.email, phone: k.phone });
+      toast("Tekrar hoş geldin, " + (k.name || "") + "!", "ok");
+      render();
+    })
+    .catch(function (e) {
+      if (btn) { btn.disabled = false; btn.textContent = "GİRİŞ YAP"; }
+      setErr("liIdErr", "Sunucuya ulaşılamadı: " + e.message);
+    });
   }
 
   function doRegister(form) {
@@ -538,14 +544,44 @@
       return;
     }
     setErr("vfCodeErr", "");
-    saveUser({
-      name: p.name, email: p.email, phone: p.phone,
-      createdAt: Date.now()
+
+    var btn = form.querySelector("button[type=submit]") || form.querySelector("button");
+    if (btn) { btn.disabled = true; btn.textContent = "HESAP OLUŞTURULUYOR…"; }
+
+    fetch(API + "/kayit", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        name: p.name, email: p.email, phone: p.phone, pass: p.pass
+      })
+    })
+    .then(function (r) { return r.json().catch(function () { return {}; }); })
+    .then(function (j) {
+      if (btn) { btn.disabled = false; btn.textContent = "HESABI OLUŞTUR"; }
+
+      if (!j || !j.ok) {
+        // aynı e-posta / telefon → net mesaj, kayıt sayfasına dön
+        setErr("vfCodeErr", (j && j.error) || "Kayıt yapılamadı, tekrar dene");
+        if (j && (j.error || "").indexOf("zaten hesap var") > -1) {
+          setTimeout(function () { state.mode = "register"; savePending(null); render(); }, 2500);
+        }
+        return;
+      }
+
+      var k = j.kullanici || {};
+      saveUser({
+        uid: k.uid, name: k.name, email: k.email, phone: k.phone,
+        createdAt: k.createdAt || Date.now()
+      });
+      savePending(null);
+      notify("verify", { name: k.name, email: k.email, phone: k.phone, channel: p.channel });
+      toast("Hesap oluşturuldu 🎉", "ok");
+      render();
+    })
+    .catch(function (e) {
+      if (btn) { btn.disabled = false; btn.textContent = "HESABI OLUŞTUR"; }
+      setErr("vfCodeErr", "Sunucuya ulaşılamadı: " + e.message);
     });
-    savePending(null);
-    notify("verify", { name: p.name, email: p.email, phone: p.phone, channel: p.channel });
-    toast("Hesap oluşturuldu 🎉", "ok");
-    render();
   }
 
   /* ======================================================================
