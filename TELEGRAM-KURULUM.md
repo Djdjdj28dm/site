@@ -38,8 +38,45 @@ Hazır dosya: `telegram-worker.js` (Cloudflare Worker — ücretsiz plan yeterli
 | `TELEGRAM_TOKEN` | BotFather'ın verdiği token | **Secret** (şifrele) |
 | `CHAT_ID` | 2. adımda bulduğun id | Text |
 | `ALLOWED_ORIGIN` | `https://djdjdj28dm.github.io` | Text |
+| `DECISIONS` | KV binding (3b adımı) | **KV Namespace** |
 
 6. Worker'ın adresi şöyle olur: `https://oyunportal-tg.<hesap-adın>.workers.dev`
+
+## 3b. Yatırım onayı için KV + webhook
+
+Yatırım taleplerini Telegram'dan **onaylamak** için iki ek adım var:
+
+### a) KV namespace oluştur
+1. Cloudflare → **Workers & Pages** → **KV** → **Create namespace**
+2. İsim: `oyunportal-decisions`
+3. Worker → **Settings** → **Bindings** → **Add** → **KV namespace**
+   - Variable name: `DECISIONS`
+   - KV namespace: `oyunportal-decisions`
+
+### b) Telegram webhook'unu bağla
+Tarayıcıda şu adresi aç (token ve worker adresini kendininkiyle değiştir):
+
+```
+https://api.telegram.org/bot<TOKEN>/setWebhook?url=https://<worker-adresin>/webhook
+```
+
+`{"ok":true,"result":true,"description":"Webhook was set"}` dönerse tamam.
+
+### c) Komutlar
+Telegram'da botuna yaz:
+
+| Komut | İşlev |
+|---|---|
+| `/onayla 123-456` | Talebi onayla, tutar bakiyeye eklenir |
+| `/reddet 123-456` | Talebi reddet |
+
+Kurallar:
+- Sadece **senin chat id'nden** gelen komutlar çalışır (başkası kullanamaz)
+- Her kod **tek kullanımlık** — onaylanan kod bir daha çalışmaz
+- Kod **15 dakika** geçerli, sonra düşer
+- Site her 20 saniyede sunucuya "onaylandı mı?" diye sorar
+
+---
 
 ## 4. Siteye bağla
 
@@ -80,6 +117,8 @@ Test bildirimi Telegram'ına düşerse kurulum tamam.
 | `Telegram gönderemedi: Unauthorized` | Token yanlış veya iptal edilmiş |
 | `Kaynak izinli değil` | `ALLOWED_ORIGIN` yanlış yazılmış |
 | `Çok fazla istek` | Dakikada 10 sınırı aşıldı, bir dakika bekle |
+| `KV tanımlı değil` | `DECISIONS` binding'i eklenmemiş |
+| Telegram'da komut cevapsız | Webhook kurulmamış (`setWebhook`) |
 
 ---
 
