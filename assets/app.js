@@ -379,10 +379,13 @@
         '<button class="disabled-action" disabled>BAHİS ONAYI KAPALI</button>'
     },
     settings: {
-      title: "Arayüz Ayarları",
-      body:
-        '<p class="modal-note" style="margin-top:0">Yerel demo arayüz ayarları taslak aşamasındadır.</p>' +
-        '<div class="demo-options"><div class="demo-option"><i>◐</i>Koyu tema</div><div class="demo-option"><i>🌐</i>Türkçe</div></div>'
+      title: "Havale Hesabı ve Bildirim Ayarları",
+      body: "",
+      after: function (box) {
+        if (!window.Wallet) return;
+        box.innerHTML = window.Wallet.settingsHTML();
+        window.Wallet.bindSettings(box);
+      }
     },
     support: {
       title: "Destek Alanı · Demo",
