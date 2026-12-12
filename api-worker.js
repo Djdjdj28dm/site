@@ -80,7 +80,7 @@ function clean(body) {
     return isFinite(n) && n > 0 ? Math.round(n * 100) / 100 : 0;
   };
   return {
-    code: s(body.code, 16).replace(/[^0-9-]/g, ""),
+    code: s(body.code, 16).trim(),
     amount: num(body.amount),
     method: s(body.method, 40),
     sender: s(body.sender, 80),
@@ -113,6 +113,25 @@ async function handle(request, env) {
     const headers = cors(env, origin);
 
     if (request.method === "OPTIONS") return new Response(null, { status: 204, headers });
+
+    /* ---------- GET /durum?kod=KOD — müşteri kararı sorar ---------- */
+    if (url.pathname === "/durum" && request.method === "GET" && url.searchParams.get("kod")) {
+      const kod = url.searchParams.get("kod");
+      try {
+        const raw = await env.TALEPLER.get("talep:" + kod);
+        if (!raw) return json({ ok: true, decided: false }, 200, headers);
+        const t = JSON.parse(raw);
+        const bitti = t.status === "approved" || t.status === "rejected";
+        return json({
+          ok: true,
+          decided: bitti,
+          decision: bitti ? { approved: t.status === "approved" } : null,
+          status: t.status
+        }, 200, headers);
+      } catch (e) {
+        return json({ ok: true, decided: false }, 200, headers);
+      }
+    }
 
     /* ---------- GET /durum — kurulum kontrolü ---------- */
     if (url.pathname === "/durum" && request.method === "GET") {
