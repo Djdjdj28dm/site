@@ -88,8 +88,23 @@ export default {
 
     if (request.method === "OPTIONS") return new Response(null, { status: 204, headers });
 
+    /* ---------- GET /durum — kurulum kontrolü ---------- */
+    if (url.pathname === "/durum" && request.method === "GET") {
+      const checks = {
+        kv: !!env.TALEPLER,
+        adminKey: !!env.ADMIN_KEY,
+        origin: env.ALLOWED_ORIGIN || "(ayarlanmamış)",
+      };
+      const ready = checks.kv && checks.adminKey;
+      return json({ ok: ready, hazir: ready, kontroller: checks }, ready ? 200 : 503, headers);
+    }
+
     if (!env.TALEPLER) {
-      return json({ ok: false, error: "Sunucu ayarı eksik: TALEPLER (KV) bağlı değil" }, 500, headers);
+      return json({
+        ok: false,
+        error: "Sunucu ayarı eksik: TALEPLER (KV) bağlı değil. Worker → Settings → Bindings → KV namespace ekle.",
+        code: "KV_MISSING"
+      }, 500, headers);
     }
 
     /* ---------- POST /talep — müşteri gönderir ---------- */
