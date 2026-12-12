@@ -1,0 +1,216 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#0b0c0f">
+<meta name="description" content="Oyun Portal — slot oyunları arayüz taslağı.">
+<title>Slot Oyunları — Oyun Portal</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/style.css">
+<style>
+  .page-head{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+  .page-head h1{font-size:24px}
+  .page-head p{color:var(--muted);font-size:13px;margin-top:3px}
+  .slot-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(158px,1fr));gap:12px}
+  .slot-grid .game-card .game-art{height:138px}
+  .slot-grid .game-card h3{font-size:12px}
+  .prov-filter{display:flex;gap:7px;overflow-x:auto;padding-bottom:4px;scrollbar-width:none}
+  .prov-filter::-webkit-scrollbar{display:none}
+  .prov-filter button{
+    flex:0 0 auto;padding:9px 15px;border-radius:100px;background:var(--panel);
+    border:1px solid var(--line);font-weight:700;font-size:12px;color:var(--muted);transition:.15s;
+  }
+  .prov-filter button:hover{background:var(--panel-2);color:#fff}
+  .prov-filter button.is-active{background:var(--brand-soft);border-color:var(--brand-line);color:#fff}
+  .banner{
+    display:flex;align-items:center;gap:16px;padding:20px 24px;border-radius:var(--r);
+    background:linear-gradient(120deg,#8a1f3c,#2a1a20 70%);border:1px solid var(--brand-line);
+    flex-wrap:wrap;
+  }
+  .banner .b-emoji{font-size:38px}
+  .banner h2{font-size:18px;margin-bottom:4px}
+  .banner p{font-size:12.5px;color:#e0c6c9;max-width:520px}
+  .banner .btn{margin-left:auto;height:40px;font-size:12.5px;padding:0 18px}
+</style>
+</head>
+<body>
+
+<div class="demo-strip"><span class="dot"></span>YEREL TASLAK · GERÇEK HESAP, PARA YATIRMA VE BAHİS İŞLEMİ YOKTUR</div>
+
+<div class="layout">
+  <aside class="sidebar" id="sidebar" aria-label="Yan menü">
+    <div class="side-section">
+      <label class="search" style="display:flex;align-items:center;gap:10px;padding:0 13px;height:42px;color:var(--muted-2);border:1px solid var(--line);background:#17181d;border-radius:var(--r-sm);margin-bottom:16px">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+        <input type="search" id="siteSearch" placeholder="Oyun ara" aria-label="Oyun ara" style="background:none;border:0;outline:0;color:var(--text);width:100%;min-width:0;font-size:13px">
+      </label>
+      <div class="side-title"><span>Popüler Oyunlar</span><a href="slot.html" style="font-size:11px;color:var(--brand);font-weight:700">Tümü</a></div>
+      <div class="sports-grid" id="sportsGrid"></div>
+    </div>
+    <div class="side-section">
+      <div class="side-title" style="border-radius:var(--r-sm);border-bottom:1px solid var(--line);margin-bottom:8px"><span>Bölümler</span></div>
+      <nav class="side-nav" id="sideNav" aria-label="Bölümler"></nav>
+    </div>
+    <div class="side-foot">Bu arayüz bir taslaktır. Gerçek para veya bahis işlemi yapılmaz. 18+</div>
+  </aside>
+
+  <main class="main">
+    <header class="topbar">
+      <button class="menu-btn" id="menuBtn" aria-label="Menüyü aç" aria-expanded="false" aria-controls="sidebar">☰</button>
+      <a href="index.html" class="brand" aria-label="Oyun Portal ana sayfa"><em>OYUN</em>PORTAL<span class="dot">.</span></a>
+      <nav class="top-nav" aria-label="Kısayollar">
+        <a href="spor.html?live=1" class="live-pill"><span class="live-dot"></span>CANLI</a>
+        <a href="spor.html">SPOR</a>
+        <a href="casino.html">CASINO</a>
+        <a href="slot.html" class="is-active">SLOT</a>
+        <a href="promosyonlar.html">PROMOSYON</a>
+      </nav>
+      <div class="top-right">
+        <div class="balance" aria-label="Demo bakiye">
+          <span class="bal-label">BAKİYE</span>
+          <span class="bal-value" id="balanceValue">₺1.250,00</span>
+          <button class="bal-add" data-modal="deposit" aria-label="Para yatır (demo)">＋</button>
+        </div>
+        <button class="action-btn" data-modal="login">GİRİŞ</button>
+        <button class="action-btn primary" data-modal="login">ÜYE OL</button>
+        <button class="icon-btn" data-modal="settings" aria-label="Ayarlar">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.9.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.9 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.9l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.9.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.9-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.9V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>
+        </button>
+      </div>
+    </header>
+
+    <div class="category-bar" id="categoryBar" aria-label="Kategoriler"></div>
+
+    <div class="content">
+      <div class="page-head">
+        <div>
+          <h1>Slot Oyunları</h1>
+          <p>Popüler slotlar, sağlayıcıya göre filtrele · örnek içerik</p>
+        </div>
+        <span class="pill warn" style="margin-left:auto">ÖRNEK İÇERİK</span>
+      </div>
+
+      <div class="banner">
+        <span class="b-emoji">🎰</span>
+        <div>
+          <h2>Hoş geldin turnuvası</h2>
+          <p>Bu alan gerçek bir kampanya değildir; kendi promosyon metniniz ve görselinizle değiştirilebilir.</p>
+        </div>
+        <a class="btn btn-primary" href="promosyonlar.html">Turnuvalar</a>
+      </div>
+
+      <div class="prov-filter" id="provFilter"></div>
+
+      <div class="slot-grid" id="slotGrid"></div>
+
+      <footer class="footer">
+        <div>
+          <div class="footer-brand"><em>OYUN</em>PORTAL<span style="color:var(--brand)">.</span></div>
+          <p>Bu çalışma yerel bir arayüz taslağıdır. Gerçek hizmet, hesap, ödeme veya bahis sunmaz.</p>
+        </div>
+        <div>
+          <h3>Bölümler</h3>
+          <a href="spor.html">Spor bahisleri</a>
+          <a href="casino.html">Canlı casino</a>
+          <a href="slot.html">Slot oyunları</a>
+          <a href="promosyonlar.html">Promosyonlar</a>
+        </div>
+        <div>
+          <h3>Bilgilendirme</h3>
+          <a href="sorumlu-oyun.html">Sorumlu oyun</a>
+          <a href="sorumlu-oyun.html">Gizlilik taslağı</a>
+          <a href="sorumlu-oyun.html">Kullanım koşulları</a>
+        </div>
+        <div>
+          <h3>Destek</h3>
+          <a href="sorumlu-oyun.html">Yardım merkezi</a>
+          <a href="hesap.html">Hesabım</a>
+          <span class="pill" style="margin-top:12px">18+ · DEMO</span>
+        </div>
+        <div class="footer-note">
+          <span class="age">18+</span>
+          <span>© 2026 Oyun Portalı Taslağı · Yerel demo arayüzü</span>
+        </div>
+      </footer>
+    </div>
+  </main>
+</div>
+
+<aside class="slip" id="slip" aria-label="Kupon">
+  <div class="slip-head">
+    <span>Kupon <span class="slip-count" id="slipCount">0</span></span>
+    <button class="close" id="slipClose" aria-label="Kuponu kapat">×</button>
+  </div>
+  <div class="slip-body" id="slipBody"></div>
+</aside>
+<button class="slip-mini" id="slipMini" aria-label="Kuponu aç"><span>🧾 Kupon</span><span class="cnt">0</span></button>
+
+<div class="modal" id="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+  <div class="modal-box">
+    <div class="modal-head">
+      <h2 id="modalTitle">Demo</h2>
+      <button class="close" id="modalClose" aria-label="Kapat">×</button>
+    </div>
+    <div id="modalContent"></div>
+  </div>
+</div>
+
+<script src="assets/app.js"></script>
+<script>
+(function(){
+  "use strict";
+  var D = OP.data, U = OP.ui;
+  var activeProv = "all";
+  var query = "";
+
+  var provs = ["all"].concat(D.PROVIDERS);
+  var pf = document.getElementById("provFilter");
+  if(pf){
+    pf.innerHTML = provs.map(function(p){
+      var label = p === "all" ? "Tüm sağlayıcılar" : p;
+      return '<button class="' + (p === "all" ? "is-active" : "") + '" data-prov="' + U.esc(p) + '">' + U.esc(label) + "</button>";
+    }).join("");
+  }
+
+  function render(){
+    var grid = document.getElementById("slotGrid");
+    if(!grid) return;
+    var list = D.SLOTS.filter(function(s){
+      if(activeProv !== "all" && s.provider !== activeProv) return false;
+      if(query && s.name.toLowerCase().indexOf(query) === -1) return false;
+      return true;
+    });
+    if(!list.length){
+      grid.innerHTML = '<div class="card" style="grid-column:1/-1;text-align:center;color:var(--muted)">Oyun bulunamadı.</div>';
+      return;
+    }
+    grid.innerHTML = list.map(U.gameCard).join("");
+  }
+
+  if(pf){
+    pf.addEventListener("click", function(e){
+      var b = e.target.closest("[data-prov]");
+      if(!b) return;
+      activeProv = b.dataset.prov;
+      Array.prototype.forEach.call(this.children, function(x){ x.classList.remove("is-active"); });
+      b.classList.add("is-active");
+      render();
+    });
+  }
+
+  var search = document.getElementById("siteSearch");
+  if(search){
+    search.addEventListener("input", function(){
+      query = search.value.trim().toLowerCase();
+      render();
+    });
+  }
+
+  render();
+})();
+</script>
+</body>
+</html>
