@@ -1,0 +1,255 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#0b0c0f">
+<meta name="description" content="Oyun Portal — canlı casino arayüz taslağı.">
+<title>Canlı Casino — Oyun Portal</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/style.css">
+<style>
+  .page-head{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+  .page-head h1{font-size:24px}
+  .page-head p{color:var(--muted);font-size:13px;margin-top:3px}
+  .table-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:13px}
+  .table-card{
+    border:1px solid var(--line);border-radius:14px;overflow:hidden;background:var(--panel);
+    transition:.18s;display:flex;flex-direction:column;
+  }
+  .table-card:hover{border-color:var(--line-2);transform:translateY(-3px);box-shadow:var(--shadow)}
+  .table-thumb{
+    height:132px;display:grid;place-items:center;position:relative;
+    background:radial-gradient(circle at 50% 40%,var(--tone,#84303b),#23222a 66%,#17181c);
+  }
+  .table-thumb:before{
+    content:"";position:absolute;inset:10px;border:1px solid rgba(255,255,255,.1);
+    border-radius:10px;pointer-events:none;
+  }
+  .table-thumb .emoji{font-size:46px;filter:drop-shadow(0 8px 8px rgba(0,0,0,.55))}
+  .table-thumb .live-badge{position:absolute;top:9px;left:9px;display:flex;align-items:center;gap:5px;background:rgba(0,0,0,.55);border-radius:4px;padding:3px 7px;font-size:8.5px;font-weight:800;color:#ffb8bc;letter-spacing:.05em}
+  .table-thumb .live-badge i{width:5px;height:5px;border-radius:50%;background:var(--brand);animation:pulse 2s infinite}
+  .table-info{padding:12px;display:flex;flex-direction:column;gap:7px;flex:1}
+  .table-info h3{font-size:13.5px;font-weight:800}
+  .table-info .meta{display:flex;justify-content:space-between;font-size:11px;color:var(--muted-2)}
+  .table-info .players{display:flex;align-items:center;gap:5px}
+  .table-info .players i{width:5px;height:5px;border-radius:50%;background:var(--green)}
+  .table-info .join{
+    margin-top:auto;width:100%;padding:9px;background:var(--panel-2);border-radius:7px;
+    font-weight:800;font-size:11.5px;color:#e6e7ea;transition:.15s;
+  }
+  .table-info .join:hover{background:var(--brand);color:#fff}
+  .cat-row{display:flex;gap:7px;overflow-x:auto;padding-bottom:4px;scrollbar-width:none}
+  .cat-row::-webkit-scrollbar{display:none}
+  .cat-row button{
+    flex:0 0 auto;padding:9px 15px;border-radius:100px;background:var(--panel);
+    border:1px solid var(--line);font-weight:700;font-size:12.5px;color:var(--muted);transition:.15s;
+  }
+  .cat-row button:hover{background:var(--panel-2);color:#fff}
+  .cat-row button.is-active{background:var(--brand-soft);border-color:var(--brand-line);color:#fff}
+</style>
+</head>
+<body>
+
+<div class="demo-strip"><span class="dot"></span>YEREL TASLAK · GERÇEK HESAP, PARA YATIRMA VE BAHİS İŞLEMİ YOKTUR</div>
+
+<div class="layout">
+  <aside class="sidebar" id="sidebar" aria-label="Yan menü">
+    <div class="side-section">
+      <label class="search" style="display:flex;align-items:center;gap:10px;padding:0 13px;height:42px;color:var(--muted-2);border:1px solid var(--line);background:#17181d;border-radius:var(--r-sm);margin-bottom:16px">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+        <input type="search" id="siteSearch" placeholder="Masa ara" aria-label="Masa ara" style="background:none;border:0;outline:0;color:var(--text);width:100%;min-width:0;font-size:13px">
+      </label>
+      <div class="side-title"><span>Canlı Masalar</span><a href="casino.html" style="font-size:11px;color:var(--brand);font-weight:700">Tümü</a></div>
+      <div class="sports-grid" id="sportsGrid"></div>
+    </div>
+    <div class="side-section">
+      <div class="side-title" style="border-radius:var(--r-sm);border-bottom:1px solid var(--line);margin-bottom:8px"><span>Bölümler</span></div>
+      <nav class="side-nav" id="sideNav" aria-label="Bölümler"></nav>
+    </div>
+    <div class="side-foot">Bu arayüz bir taslaktır. Gerçek para veya bahis işlemi yapılmaz. 18+</div>
+  </aside>
+
+  <main class="main">
+    <header class="topbar">
+      <button class="menu-btn" id="menuBtn" aria-label="Menüyü aç" aria-expanded="false" aria-controls="sidebar">☰</button>
+      <a href="index.html" class="brand" aria-label="Oyun Portal ana sayfa"><em>OYUN</em>PORTAL<span class="dot">.</span></a>
+      <nav class="top-nav" aria-label="Kısayollar">
+        <a href="spor.html?live=1" class="live-pill"><span class="live-dot"></span>CANLI</a>
+        <a href="spor.html">SPOR</a>
+        <a href="casino.html" class="is-active">CASINO</a>
+        <a href="slot.html">SLOT</a>
+        <a href="promosyonlar.html">PROMOSYON</a>
+      </nav>
+      <div class="top-right">
+        <div class="balance" aria-label="Demo bakiye">
+          <span class="bal-label">BAKİYE</span>
+          <span class="bal-value" id="balanceValue">₺1.250,00</span>
+          <button class="bal-add" data-modal="deposit" aria-label="Para yatır (demo)">＋</button>
+        </div>
+        <button class="action-btn" data-modal="login">GİRİŞ</button>
+        <button class="action-btn primary" data-modal="login">ÜYE OL</button>
+        <button class="icon-btn" data-modal="settings" aria-label="Ayarlar">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.9.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.9 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.9l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.9.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.9-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.9V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>
+        </button>
+      </div>
+    </header>
+
+    <div class="category-bar" id="categoryBar" aria-label="Kategoriler"></div>
+
+    <div class="content">
+      <div class="page-head">
+        <div>
+          <h1>Canlı Casino</h1>
+          <p>Gerçek krupiyelerle canlı masalar · örnek içerik</p>
+        </div>
+        <span class="pill warn" style="margin-left:auto">ÖRNEK İÇERİK</span>
+      </div>
+
+      <div class="cat-row" id="casinoCats">
+        <button class="is-active" data-cat="all">Tümü</button>
+        <button data-cat="blackjack">Blackjack</button>
+        <button data-cat="roulette">Rulet</button>
+        <button data-cat="baccarat">Baccarat</button>
+        <button data-cat="poker">Poker</button>
+        <button data-cat="vip">VIP</button>
+      </div>
+
+      <div class="table-grid" id="tableGrid"></div>
+
+      <footer class="footer">
+        <div>
+          <div class="footer-brand"><em>OYUN</em>PORTAL<span style="color:var(--brand)">.</span></div>
+          <p>Bu çalışma yerel bir arayüz taslağıdır. Gerçek hizmet, hesap, ödeme veya bahis sunmaz.</p>
+        </div>
+        <div>
+          <h3>Bölümler</h3>
+          <a href="spor.html">Spor bahisleri</a>
+          <a href="casino.html">Canlı casino</a>
+          <a href="slot.html">Slot oyunları</a>
+          <a href="promosyonlar.html">Promosyonlar</a>
+        </div>
+        <div>
+          <h3>Bilgilendirme</h3>
+          <a href="sorumlu-oyun.html">Sorumlu oyun</a>
+          <a href="sorumlu-oyun.html">Gizlilik taslağı</a>
+          <a href="sorumlu-oyun.html">Kullanım koşulları</a>
+        </div>
+        <div>
+          <h3>Destek</h3>
+          <a href="sorumlu-oyun.html">Yardım merkezi</a>
+          <a href="hesap.html">Hesabım</a>
+          <span class="pill" style="margin-top:12px">18+ · DEMO</span>
+        </div>
+        <div class="footer-note">
+          <span class="age">18+</span>
+          <span>© 2026 Oyun Portalı Taslağı · Yerel demo arayüzü</span>
+        </div>
+      </footer>
+    </div>
+  </main>
+</div>
+
+<aside class="slip" id="slip" aria-label="Kupon">
+  <div class="slip-head">
+    <span>Kupon <span class="slip-count" id="slipCount">0</span></span>
+    <button class="close" id="slipClose" aria-label="Kuponu kapat">×</button>
+  </div>
+  <div class="slip-body" id="slipBody"></div>
+</aside>
+<button class="slip-mini" id="slipMini" aria-label="Kuponu aç"><span>🧾 Kupon</span><span class="cnt">0</span></button>
+
+<div class="modal" id="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+  <div class="modal-box">
+    <div class="modal-head">
+      <h2 id="modalTitle">Demo</h2>
+      <button class="close" id="modalClose" aria-label="Kapat">×</button>
+    </div>
+    <div id="modalContent"></div>
+  </div>
+</div>
+
+<script src="assets/app.js"></script>
+<script>
+(function(){
+  "use strict";
+  var D = OP.data, U = OP.ui;
+
+  /* masaları türet: canlı oyunlardan + ekstra */
+  var tables = D.LIVE_GAMES.map(function(g, i){
+    var cat = "all";
+    var n = g.name.toLowerCase();
+    if(n.indexOf("blackjack") > -1) cat = "blackjack";
+    else if(n.indexOf("rulet") > -1) cat = "roulette";
+    else if(n.indexOf("baccarat") > -1) cat = "baccarat";
+    else if(n.indexOf("poker") > -1) cat = "poker";
+    if(n.indexOf("vip") > -1) cat = "vip";
+    return {
+      name: g.name, sub: g.sub, emoji: g.emoji, tone: g.tone,
+      cat: cat,
+      players: 3 + ((i * 7) % 9),
+      min: [10, 25, 50, 100][i % 4],
+      dealer: "Krupiye " + String.fromCharCode(65 + i)
+    };
+  });
+
+  var activeCat = "all";
+  var query = "";
+
+  function render(){
+    var grid = document.getElementById("tableGrid");
+    if(!grid) return;
+    var list = tables.filter(function(t){
+      if(activeCat !== "all" && t.cat !== activeCat) return false;
+      if(query && (t.name + " " + t.sub).toLowerCase().indexOf(query) === -1) return false;
+      return true;
+    });
+
+    if(!list.length){
+      grid.innerHTML = '<div class="card" style="grid-column:1/-1;text-align:center;color:var(--muted)">Bu kategoride masa bulunamadı.</div>';
+      return;
+    }
+
+    grid.innerHTML = list.map(function(t){
+      return '<article class="table-card">' +
+        '<div class="table-thumb" style="--tone:' + t.tone + '">' +
+          '<div class="live-badge"><i></i>CANLI</div>' +
+          '<span class="emoji">' + t.emoji + '</span>' +
+        '</div>' +
+        '<div class="table-info">' +
+          '<h3>' + U.esc(t.name) + '</h3>' +
+          '<div class="meta"><span>' + U.esc(t.sub) + '</span><span>' + U.esc(t.dealer) + '</span></div>' +
+          '<div class="meta">' +
+            '<span class="players"><i></i>' + t.players + ' oyuncu</span>' +
+            '<span>Min ₺' + t.min + '</span>' +
+          '</div>' +
+          '<button class="join" data-modal="support">MASAYA OTUR · DEMO</button>' +
+        '</div>' +
+      '</article>';
+    }).join("");
+  }
+
+  document.getElementById("casinoCats").addEventListener("click", function(e){
+    var b = e.target.closest("[data-cat]");
+    if(!b) return;
+    activeCat = b.dataset.cat;
+    Array.prototype.forEach.call(this.children, function(x){ x.classList.remove("is-active"); });
+    b.classList.add("is-active");
+    render();
+  });
+
+  var search = document.getElementById("siteSearch");
+  if(search){
+    search.addEventListener("input", function(){
+      query = search.value.trim().toLowerCase();
+      render();
+    });
+  }
+
+  render();
+})();
+</script>
+</body>
+</html>
