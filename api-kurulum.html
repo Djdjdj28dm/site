@@ -1,0 +1,238 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#0b0c0f">
+<meta name="robots" content="noindex,nofollow">
+<title>API Kurulumu — Oyun Portal</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/style.css">
+<link rel="stylesheet" href="assets/mobile.css">
+<style>
+  .setup-wrap{max-width:820px;margin:0 auto;padding:26px 22px 80px}
+  .setup-head h1{font-size:28px;letter-spacing:-.03em;margin-bottom:8px}
+  .setup-head p{font-size:13.5px;color:var(--muted);line-height:1.65;max-width:640px}
+  .why{
+    background:linear-gradient(180deg,rgba(230,58,67,.08),transparent 70%),var(--panel);
+    border:1px solid var(--brand-line);border-radius:var(--r);padding:16px;margin:18px 0 24px;
+  }
+  .why h2{font-size:14px;margin-bottom:8px}
+  .why p{font-size:12.5px;color:var(--muted);line-height:1.65}
+  .why code{background:#111216;border:1px solid var(--line-2);border-radius:5px;padding:2px 6px;
+    font-family:ui-monospace,Menlo,monospace;font-size:11px;color:#8fe3ae}
+
+  .step-card{display:grid;grid-template-columns:40px minmax(0,1fr);gap:14px;
+    background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:17px;margin-bottom:11px}
+  .step-card.done{border-color:#1d7a48;background:linear-gradient(180deg,rgba(29,122,72,.08),transparent 60%),var(--panel)}
+  .step-num{width:32px;height:32px;border-radius:9px;background:var(--brand);color:#fff;
+    display:grid;place-items:center;font-weight:900;font-size:14px}
+  .step-card.done .step-num{background:#1d7a48}
+  .step-body h2{font-size:15px;margin-bottom:7px}
+  .step-body p{font-size:12.5px;color:var(--muted);line-height:1.65;margin-bottom:8px}
+  .step-body ol{margin:0 0 9px 0;padding-left:18px;display:grid;gap:6px}
+  .step-body li{font-size:12.5px;color:var(--muted);line-height:1.6}
+  .step-body li b{color:#e6e7ea}
+  .step-body code{background:#111216;border:1px solid var(--line-2);border-radius:5px;padding:2px 6px;
+    font-family:ui-monospace,Menlo,monospace;font-size:11.5px;color:#8fe3ae;overflow-wrap:anywhere}
+  .code-block{position:relative;background:#0d0e12;border:1px solid var(--line-2);border-radius:9px;
+    padding:13px;margin:9px 0;font-family:ui-monospace,Menlo,monospace;font-size:11.5px;color:#c9d1d9;
+    line-height:1.7;overflow-x:auto;white-space:pre}
+  .code-block .copy-mini{position:absolute;top:7px;right:7px;padding:5px 9px;border-radius:5px;
+    border:1px solid var(--line-2);background:#1a1b21;font-size:9.5px;font-weight:800;
+    letter-spacing:.04em;color:#d6d7dc;font-family:inherit}
+  .code-block .copy-mini:hover{background:var(--panel-2);border-color:var(--green);color:var(--green)}
+  .tip{padding:11px 13px;border-radius:8px;background:#121319;border-left:3px solid var(--brand);
+    font-size:11.5px;color:var(--muted);line-height:1.6;margin:9px 0}
+  .tip b{color:#e6e7ea}
+  .warn{padding:11px 13px;border-radius:8px;background:#2b2412;border:1px solid #6b5518;
+    font-size:11.5px;color:#f0d489;line-height:1.6;margin:9px 0}
+  .ok-line{padding:11px 13px;border-radius:8px;background:#12351f;border:1px solid #1d7a48;
+    font-size:11.5px;color:#8fe3ae;line-height:1.6;margin:9px 0}
+  .step-check{display:inline-flex;align-items:center;gap:7px;margin-top:6px;padding:8px 13px;
+    border-radius:7px;border:1px solid var(--line-2);background:#16171c;font-size:11.5px;
+    font-weight:800;color:#d6d7dc;cursor:pointer}
+  .step-check input{width:15px;height:15px;accent-color:var(--green);cursor:pointer}
+  .progress-bar{height:6px;border-radius:3px;background:var(--panel-3);overflow:hidden;margin:16px 0 22px}
+  .progress-bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--brand),#f04a52);transition:width .3s}
+  .final-box{background:linear-gradient(180deg,rgba(230,58,67,.09),transparent 70%),var(--panel);
+    border:1px solid var(--brand-line);border-radius:var(--r);padding:20px;margin-top:18px}
+  .final-box h2{font-size:16px;margin-bottom:8px}
+  .final-box p{font-size:12.5px;color:var(--muted);line-height:1.65;margin-bottom:12px}
+  .final-input{width:100%;padding:13px;border:1px solid var(--line-2);background:#111216;color:#fff;
+    border-radius:8px;font-size:13px;margin-bottom:10px}
+  .final-input:focus{outline:0;border-color:var(--brand)}
+  .final-btn{width:100%;padding:13px;border-radius:9px;background:var(--brand);color:#fff;
+    font-weight:900;font-size:12.5px;letter-spacing:.03em}
+  .final-btn.ghost{background:transparent;border:1px solid var(--line-2);color:#d6d7dc;margin-top:8px}
+  .flow{display:grid;gap:6px;margin:10px 0}
+  .flow-row{display:flex;align-items:center;gap:9px;font-size:12px;color:var(--muted)}
+  .flow-row .n{width:20px;height:20px;border-radius:50%;background:var(--panel-3);color:#fff;
+    display:grid;place-items:center;font-size:10px;font-weight:900;flex:0 0 auto}
+  @media(max-width:900px){
+    .setup-wrap{padding:14px 10px 100px}
+    .setup-head h1{font-size:20px}
+    .step-card{grid-template-columns:1fr;gap:10px;padding:14px}
+    .code-block{font-size:10.5px}
+  }
+</style>
+</head>
+<body>
+
+<div class="demo-strip"><span class="dot"></span>API KURULUMU · 5 DAKİKA · ÜCRETSİZ</div>
+
+<header class="topbar" style="position:sticky;top:var(--strip)">
+  <a href="index.html" class="brand"><em>OYUN</em>PORTAL<span class="dot">.</span></a>
+  <div class="top-right" style="margin-left:auto"><a href="admin.html" class="action-btn">← PANEL</a></div>
+</header>
+
+<main class="setup-wrap">
+
+  <div class="setup-head">
+    <h1>Ortak talep sunucusu</h1>
+    <p>Müşteri telefonundan yatırım bildirimi gönderdiğinde senin panelinde görünmesi için tek gereken bu.
+       Müşteri hiçbir şey kurmaz, uygulama indirmez, ekstra bilgi girmez — sadece formu doldurur.</p>
+  </div>
+
+  <div class="why">
+    <h2>Neden gerekiyor?</h2>
+    <p>Site statik (GitHub Pages). Tarayıcının hafızası her cihazda ayrıdır: müşterinin telefonuna yazılan talep
+       senin telefonunda görünmez. Bu küçük sunucu ikisinin <b>aynı listeyi</b> görmesini sağlar.
+       Veri <code>Cloudflare KV</code>'de durur, 90 gün sonra kendiliğinden silinir.</p>
+  </div>
+
+  <div class="why" style="border-color:var(--line);background:var(--panel)">
+    <h2>Akış</h2>
+    <div class="flow">
+      <div class="flow-row"><span class="n">1</span> Müşteri: Para Yatır → ad soyad + tutar → gönder</div>
+      <div class="flow-row"><span class="n">2</span> Talep sunucuya yazılır (müşteri hiçbir şey görmez)</div>
+      <div class="flow-row"><span class="n">3</span> Sen paneli açarsın → talep orada, ismiyle</div>
+      <div class="flow-row"><span class="n">4</span> ✓ ONAYLA veya ✕ REDDET</div>
+    </div>
+  </div>
+
+  <div class="progress-bar"><i id="progFill"></i></div>
+
+  <div class="step-card" data-step="1">
+    <div class="step-num">1</div>
+    <div class="step-body">
+      <h2>Cloudflare hesabı</h2>
+      <ol>
+        <li><b>dash.cloudflare.com/sign-up</b> → e-posta + şifre ile kayıt ol</li>
+        <li>E-postana gelen doğrulama linkine tıkla</li>
+      </ol>
+      <div class="tip">💡 Ücretsiz plan: günde 100.000 istek, 1 GB KV. Kart bilgisi istemez.</div>
+      <label class="step-check"><input type="checkbox" data-done="1"> Tamamladım</label>
+    </div>
+  </div>
+
+  <div class="step-card" data-step="2">
+    <div class="step-num">2</div>
+    <div class="step-body">
+      <h2>Worker'ı oluştur</h2>
+      <ol>
+        <li>Sol menü: <b>Workers &amp; Pages</b> → <b>Create</b></li>
+        <li><b>Worker</b> seç → isim: <b>oyunportal-api</b> → <b>Deploy</b></li>
+        <li><b>Edit code</b> → soldaki tüm kodu sil</li>
+        <li><b>api-worker.js</b> içeriğini yapıştır → <b>Deploy</b></li>
+      </ol>
+      <div class="code-block" data-copy="https://djdjdj28dm.github.io/site/api-worker.js">Kod dosyası: https://djdjdj28dm.github.io/site/api-worker.js<button class="copy-mini">KOPYALA</button></div>
+      <div class="tip">💡 Adresi tarayıcıda aç, Ctrl+A ile tümünü seç, Ctrl+C ile kopyala.</div>
+      <label class="step-check"><input type="checkbox" data-done="2"> Tamamladım</label>
+    </div>
+  </div>
+
+  <div class="step-card" data-step="3">
+    <div class="step-num">3</div>
+    <div class="step-body">
+      <h2>Veri deposu (KV) bağla</h2>
+      <ol>
+        <li>Sol menü: <b>Workers &amp; Pages</b> → <b>KV</b> → <b>Create namespace</b></li>
+        <li>İsim: <b>oyunportal-talepler</b></li>
+        <li>Worker → <b>Settings</b> → <b>Bindings</b> → <b>Add</b> → <b>KV namespace</b></li>
+        <li>Variable name: <b>TALEPLER</b> · KV namespace: <b>oyunportal-talepler</b></li>
+        <li><b>Deploy</b></li>
+      </ol>
+      <div class="warn">⚠️ Variable name tam olarak <b>TALEPLER</b> olmalı — büyük harf.</div>
+      <label class="step-check"><input type="checkbox" data-done="3"> Tamamladım</label>
+    </div>
+  </div>
+
+  <div class="step-card" data-step="4">
+    <div class="step-num">4</div>
+    <div class="step-body">
+      <h2>Ayarları gir</h2>
+      <p>Worker → <b>Settings</b> → <b>Variables and Secrets</b> → her biri için <b>Add</b>:</p>
+      <div class="code-block">ADMIN_KEY        →  <uzun-bir-şifre-belirle>          [Secret olarak işaretle]
+ALLOWED_ORIGIN   →  https://djdjdj28dm.github.io</div>
+      <div class="warn">⚠️ <b>ADMIN_KEY</b>'i not et — panel ayarlarına yazacaksın. Kimseyle paylaşma.</div>
+      <label class="step-check"><input type="checkbox" data-done="4"> Tamamladım</label>
+    </div>
+  </div>
+
+  <div class="step-card" data-step="5">
+    <div class="step-num">5</div>
+    <div class="step-body">
+      <h2>Panele bağla</h2>
+      <p>Worker adresin şöyle görünür: <code>https://oyunportal-api.hesap-adin.workers.dev</code></p>
+      <ol>
+        <li>Panele git → <b>⚙ AYARLAR</b></li>
+        <li>API adresi + Admin anahtarı yaz</li>
+        <li><b>BAĞLANTIYI TEST ET</b> → yeşil olmalı</li>
+        <li><b>KAYDET VE BAĞLAN</b></li>
+      </ol>
+      <div class="ok-line">✅ Panelin üstünde <b>● CANLI</b> yazıyorsa tamamdır.</div>
+      <label class="step-check"><input type="checkbox" data-done="5"> Tamamladım</label>
+    </div>
+  </div>
+
+  <div class="final-box">
+    <h2>🎉 Müşteri tarafı otomatik</h2>
+    <p>Müşteri sitede hiçbir ayar yapmaz. Talep gönderdiğinde otomatik olarak aynı sunucuya yazılır —
+       çünkü API adresi sitenin içinde tanımlı. Sadece <b>senin panelin</b> ayarlı olmalı.</p>
+    <p style="margin-bottom:0"><b>Not:</b> Müşterinin telefonunda sayfa açıkken API adresi tanımlı değilse
+       talep yerel kalır. Bir kez bağlandıktan sonra tüm yeni talepler sunucuya gider.</p>
+  </div>
+
+</main>
+
+<script>
+(function(){
+  "use strict";
+  var TOTAL = 5, done = {};
+  try { done = JSON.parse(localStorage.getItem("op_api_setup_done") || "{}"); } catch(e){ done = {}; }
+
+  function paint(){
+    var n = 0;
+    document.querySelectorAll("[data-done]").forEach(function(cb){
+      var isDone = !!done[cb.dataset.done];
+      cb.checked = isDone;
+      cb.closest(".step-card").classList.toggle("done", isDone);
+      if (isDone) n++;
+    });
+    var f = document.getElementById("progFill");
+    if (f) f.style.width = Math.round(n / TOTAL * 100) + "%";
+  }
+  document.addEventListener("change", function(e){
+    var cb = e.target.closest("[data-done]");
+    if (!cb) return;
+    done[cb.dataset.done] = cb.checked;
+    try { localStorage.setItem("op_api_setup_done", JSON.stringify(done)); } catch(err){}
+    paint();
+  });
+  document.addEventListener("click", function(e){
+    var b = e.target.closest(".copy-mini");
+    if (!b) return;
+    var block = b.closest(".code-block");
+    var text = block.dataset.copy || block.textContent.replace("KOPYALA","").trim();
+    var ok = function(){ b.textContent = "KOPYALANDI ✓"; setTimeout(function(){ b.textContent = "KOPYALA"; }, 1600); };
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(ok).catch(ok);
+    else ok();
+  });
+  paint();
+})();
+</script>
+</body>
+</html>
