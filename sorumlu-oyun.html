@@ -1,0 +1,297 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#0b0c0f">
+<meta name="description" content="Oyun Portal — sorumlu oyun ve bilgilendirme.">
+<title>Sorumlu Oyun — Oyun Portal</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/style.css">
+<style>
+  .page-head{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+  .page-head h1{font-size:24px}
+  .page-head p{color:var(--muted);font-size:13px;margin-top:3px}
+  .info-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:13px}
+  .info-card{
+    background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:18px;
+  }
+  .info-card .ic-ico{font-size:24px;margin-bottom:10px;display:block}
+  .info-card h3{font-size:14.5px;margin-bottom:7px}
+  .info-card p{font-size:12.5px;color:var(--muted);line-height:1.6}
+  .notice{
+    padding:18px 20px;border-radius:var(--r);border:1px solid var(--brand-line);
+    background:var(--brand-soft);font-size:13px;line-height:1.65;color:#f0d6d8;
+  }
+  .notice b{color:#fff;display:block;margin-bottom:6px;font-size:14px}
+  .limit-form{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:12px}
+  .limit-form label{display:block;font-size:11.5px;font-weight:700;color:var(--muted);margin-bottom:6px}
+  .limit-form input,.limit-form select{
+    width:100%;padding:11px 12px;border:1px solid var(--line-2);background:#111216;
+    color:var(--muted-2);border-radius:7px;font-size:12.5px;
+  }
+  .limit-form input:disabled,.limit-form select:disabled{cursor:not-allowed}
+  .contact-list{display:grid;gap:10px}
+  .contact-row{
+    display:flex;align-items:center;gap:12px;padding:13px 15px;background:var(--panel);
+    border:1px solid var(--line);border-radius:var(--r-sm);font-size:13px;
+  }
+  .contact-row .cr-ico{font-size:17px;width:22px;text-align:center}
+  .contact-row .cr-main{flex:1;min-width:0}
+  .contact-row .cr-main b{display:block;font-weight:700;margin-bottom:2px}
+  .contact-row .cr-main span{font-size:11.5px;color:var(--muted-2)}
+  .contact-row .pill{flex:0 0 auto}
+  .faq{border:1px solid var(--line);border-radius:var(--r);overflow:hidden;background:var(--panel)}
+  .faq details{border-bottom:1px solid rgba(44,46,54,.6)}
+  .faq details:last-child{border-bottom:0}
+  .faq summary{
+    padding:14px 16px;font-weight:700;font-size:13px;cursor:pointer;
+    list-style:none;display:flex;justify-content:space-between;gap:12px;
+  }
+  .faq summary::-webkit-details-marker{display:none}
+  .faq summary:after{content:"＋";color:var(--muted-2);font-weight:700}
+  .faq details[open] summary:after{content:"−"}
+  .faq .faq-body{padding:0 16px 15px;font-size:12.5px;color:var(--muted);line-height:1.65}
+</style>
+</head>
+<body>
+
+<div class="demo-strip"><span class="dot"></span>YEREL TASLAK · GERÇEK HESAP, PARA YATIRMA VE BAHİS İŞLEMİ YOKTUR</div>
+
+<div class="layout">
+  <aside class="sidebar" id="sidebar" aria-label="Yan menü">
+    <div class="side-section">
+      <div class="side-title"><span>Yardım</span><a href="sorumlu-oyun.html" style="font-size:11px;color:var(--brand);font-weight:700">Merkez</a></div>
+      <div class="sports-grid" id="sportsGrid"></div>
+    </div>
+    <div class="side-section">
+      <div class="side-title" style="border-radius:var(--r-sm);border-bottom:1px solid var(--line);margin-bottom:8px"><span>Bölümler</span></div>
+      <nav class="side-nav" id="sideNav" aria-label="Bölümler"></nav>
+    </div>
+    <div class="side-foot">Bu arayüz bir taslaktır. Gerçek hizmet veya bahis sunmaz. 18+</div>
+  </aside>
+
+  <main class="main">
+    <header class="topbar">
+      <button class="menu-btn" id="menuBtn" aria-label="Menüyü aç" aria-expanded="false" aria-controls="sidebar">☰</button>
+      <a href="index.html" class="brand" aria-label="Oyun Portal ana sayfa"><em>OYUN</em>PORTAL<span class="dot">.</span></a>
+      <nav class="top-nav" aria-label="Kısayollar">
+        <a href="spor.html?live=1" class="live-pill"><span class="live-dot"></span>CANLI</a>
+        <a href="spor.html">SPOR</a>
+        <a href="casino.html">CASINO</a>
+        <a href="slot.html">SLOT</a>
+        <a href="promosyonlar.html">PROMOSYON</a>
+      </nav>
+      <div class="top-right">
+        <div class="balance" aria-label="Demo bakiye">
+          <span class="bal-label">BAKİYE</span>
+          <span class="bal-value" id="balanceValue">₺1.250,00</span>
+          <button class="bal-add" data-modal="deposit" aria-label="Para yatır (demo)">＋</button>
+        </div>
+        <button class="action-btn" data-modal="login">GİRİŞ</button>
+        <button class="action-btn primary" data-modal="login">ÜYE OL</button>
+        <button class="icon-btn" data-modal="settings" aria-label="Ayarlar">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.9.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.9 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.9l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.9.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.9-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.9V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>
+        </button>
+      </div>
+    </header>
+
+    <div class="category-bar" id="categoryBar" aria-label="Kategoriler"></div>
+
+    <div class="content">
+      <div class="page-head">
+        <div>
+          <h1>Sorumlu Oyun</h1>
+          <p>Limitler, mola seçenekleri ve destek kanalları</p>
+        </div>
+        <span class="pill warn" style="margin-left:auto">BİLGİLENDİRME</span>
+      </div>
+
+      <div class="notice">
+        <b>Oyun bir eğlence olmalı, bir gelir kaynağı değil.</b>
+        Bu sayfa genel bilgilendirme amaçlıdır ve tıbbi ya da hukuki tavsiye yerine geçmez. Kumar bağımlılığı
+        ciddi bir sorundur; yardım almak mümkündür ve bu bir zayıflık değildir. 18 yaş altı kişiler için uygun değildir.
+      </div>
+
+      <section>
+        <div class="section-head">
+          <span class="section-icon">✚</span>
+          <h2>Kendini Koruma Araçları</h2>
+        </div>
+        <div class="info-grid">
+          <div class="info-card">
+            <span class="ic-ico">⏱</span>
+            <h3>Yatırım limiti</h3>
+            <p>Günlük, haftalık veya aylık yatırım üst sınırı belirle. Limitler düşürüldüğünde hemen, artırıldığında ise bekleme süresinden sonra geçerli olur.</p>
+          </div>
+          <div class="info-card">
+            <span class="ic-ico">⏸</span>
+            <h3>Mola (time-out)</h3>
+            <p>Belirli bir süre boyunca hesabına erişimi kapat. 24 saat ile 6 hafta arasında bir süre seçebilirsin; süre dolmadan açılmaz.</p>
+          </div>
+          <div class="info-card">
+            <span class="ic-ico">🔒</span>
+            <h3>Kalıcı kapatma</h3>
+            <p>Kumar oynamayı tamamen bırakmak istiyorsan hesabını kalıcı olarak kapatabilirsin. Bu işlem geri alınamaz.</p>
+          </div>
+          <div class="info-card">
+            <span class="ic-ico">🔔</span>
+            <h3>Oturum hatırlatıcı</h3>
+            <p>Belirlediğin aralıkta (ör. 60 dakika) oyun süresini hatırlatan bir bildirim al.</p>
+          </div>
+          <div class="info-card">
+            <span class="ic-ico">📊</span>
+            <h3>Harcama geçmişi</h3>
+            <p>Ne kadar yatırdığını ve kaybettiğini düzenli olarak kontrol et. Gerçek rakamları görmek karar vermeyi kolaylaştırır.</p>
+          </div>
+          <div class="info-card">
+            <span class="ic-ico">🧊</span>
+            <h3>Soğuma süresi</h3>
+            <p>Yoğun bir kayıptan sonra hemen geri dönmek yerine 24 saat beklemeyi dene. Kararların daha sağlıklı olur.</p>
+          </div>
+        </div>
+      </section>
+
+      <section>
+        <div class="section-head">
+          <span class="section-icon">⚙</span>
+          <h2>Limit Ayarları</h2>
+          <span class="pill warn">DEMO</span>
+        </div>
+        <div class="card">
+          <div class="limit-form">
+            <div>
+              <label>Günlük yatırım limiti</label>
+              <select disabled><option>₺500</option><option>₺1.000</option><option>₺2.500</option></select>
+            </div>
+            <div>
+              <label>Haftalık kayıp limiti</label>
+              <select disabled><option>₺1.000</option><option>₺2.500</option><option>₺5.000</option></select>
+            </div>
+            <div>
+              <label>Oturum hatırlatıcı</label>
+              <select disabled><option>30 dakika</option><option>60 dakika</option><option>120 dakika</option></select>
+            </div>
+            <div>
+              <label>Mola süresi</label>
+              <select disabled><option>24 saat</option><option>1 hafta</option><option>1 ay</option></select>
+            </div>
+          </div>
+          <button class="disabled-action" disabled style="margin-top:14px">AYARLARI KAYDET · DEMO'DA KAPALI</button>
+          <p class="modal-note">Bu taslakta hiçbir limit gerçekten uygulanmaz; alanlar yalnızca yerleşimi gösterir.</p>
+        </div>
+      </section>
+
+      <section>
+        <div class="section-head">
+          <span class="section-icon">☎</span>
+          <h2>Destek Kanalları</h2>
+        </div>
+        <div class="contact-list">
+          <div class="contact-row">
+            <span class="cr-ico">💬</span>
+            <span class="cr-main"><b>Canlı destek</b><span>Bu taslakta etkin değil</span></span>
+            <span class="pill">7/24</span>
+          </div>
+          <div class="contact-row">
+            <span class="cr-ico">✉</span>
+            <span class="cr-main"><b>E-posta desteği</b><span>destek@ornek-adres.invalid</span></span>
+            <span class="pill">24 saat içinde</span>
+          </div>
+          <div class="contact-row">
+            <span class="cr-ico">📞</span>
+            <span class="cr-main"><b>Telefon desteği</b><span>Numara yer tutucusu</span></span>
+            <span class="pill">09:00 – 23:00</span>
+          </div>
+        </div>
+      </section>
+
+      <section>
+        <div class="section-head">
+          <span class="section-icon">?</span>
+          <h2>Sık Sorulanlar</h2>
+        </div>
+        <div class="faq">
+          <details>
+            <summary>Kumar bağımlılığı nasıl anlaşılır?</summary>
+            <div class="faq-body">Kontrol edememe hissi, kaybı geri kazanma isteği, oyun için borçlanma, iş veya aile ilişkilerinin bozulması, oyun oynamadığında huzursuzluk gibi işaretler görülebilir. Bu belirtilerden biri veya birkaçı varsa bir uzmandan destek almak önemlidir.</div>
+          </details>
+          <details>
+            <summary>Limitlerimi neden hemen artıramıyorum?</summary>
+            <div class="faq-body">Sorumlu oyun uygulamalarında limit artırımı için genellikle 24 saat ile 7 gün arasında bir bekleme süresi konur. Amaç, ani bir kararla daha fazla harcamanın önüne geçmektir.</div>
+          </details>
+          <details>
+            <summary>Hesabımı kalıcı olarak kapatabilir miyim?</summary>
+            <div class="faq-body">Evet. Kalıcı kapatma talebi geri alınamaz ve genellikle aynı kimlik bilgileriyle yeni hesap açılması engellenir. Gerçek bir işletmede bu talebin destek kanalından yazılı olarak alınması gerekir.</div>
+          </details>
+          <details>
+            <summary>Bu site gerçek para ile çalışıyor mu?</summary>
+            <div class="faq-body">Hayır. Bu bir arayüz taslağıdır. Bakiye, oranlar, kuponlar ve ödeme adımları yalnızca tasarım denemesi içindir; gerçek para hareketi olmaz.</div>
+          </details>
+          <details>
+            <summary>Yardım için nereye başvurabilirim?</summary>
+            <div class="faq-body">Bulunduğun ülkedeki resmî sağlık kuruluşlarına veya bağımlılık danışma hatlarına başvurabilirsin. Türkiye'de ALO 191 (Sağlık Bakanlığı) ve Yeşilay danışma hattı 115 bu konuda destek verir.</div>
+          </details>
+        </div>
+      </section>
+
+      <footer class="footer">
+        <div>
+          <div class="footer-brand"><em>OYUN</em>PORTAL<span style="color:var(--brand)">.</span></div>
+          <p>Bu çalışma yerel bir arayüz taslağıdır. Gerçek hizmet, hesap, ödeme veya bahis sunmaz.</p>
+        </div>
+        <div>
+          <h3>Bölümler</h3>
+          <a href="spor.html">Spor bahisleri</a>
+          <a href="casino.html">Canlı casino</a>
+          <a href="slot.html">Slot oyunları</a>
+          <a href="promosyonlar.html">Promosyonlar</a>
+        </div>
+        <div>
+          <h3>Bilgilendirme</h3>
+          <a href="sorumlu-oyun.html">Sorumlu oyun</a>
+          <a href="sorumlu-oyun.html">Gizlilik taslağı</a>
+          <a href="sorumlu-oyun.html">Kullanım koşulları</a>
+        </div>
+        <div>
+          <h3>Destek</h3>
+          <a href="sorumlu-oyun.html">Yardım merkezi</a>
+          <a href="hesap.html">Hesabım</a>
+          <span class="pill" style="margin-top:12px">18+ · DEMO</span>
+        </div>
+        <div class="footer-note">
+          <span class="age">18+</span>
+          <span>© 2026 Oyun Portalı Taslağı · Yerel demo arayüzü</span>
+        </div>
+      </footer>
+    </div>
+  </main>
+</div>
+
+<aside class="slip" id="slip" aria-label="Kupon">
+  <div class="slip-head">
+    <span>Kupon <span class="slip-count" id="slipCount">0</span></span>
+    <button class="close" id="slipClose" aria-label="Kuponu kapat">×</button>
+  </div>
+  <div class="slip-body" id="slipBody"></div>
+</aside>
+<button class="slip-mini" id="slipMini" aria-label="Kuponu aç"><span>🧾 Kupon</span><span class="cnt">0</span></button>
+
+<div class="modal" id="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+  <div class="modal-box">
+    <div class="modal-head">
+      <h2 id="modalTitle">Demo</h2>
+      <button class="close" id="modalClose" aria-label="Kapat">×</button>
+    </div>
+    <div id="modalContent"></div>
+  </div>
+</div>
+
+<script src="assets/app.js"></script>
+<script>
+  OP.ui.renderSlip();
+</script>
+</body>
+</html>
