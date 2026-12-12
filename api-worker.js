@@ -85,6 +85,7 @@ function clean(body) {
     amount: num(body.amount),
     method: s(body.method, 40),
     sender: s(body.sender, 80),
+    iban: s(body.iban, 34).replace(/[^A-Za-z0-9]/g, "").toUpperCase(),
     ref: s(body.ref, 40),
     createdAt: Number(body.createdAt) || Date.now(),
     user: {
