@@ -256,12 +256,10 @@
 
   /* ---------- sunucudaki kararı çek ---------- */
   function pollDecisions() {
-    var c = cfg();
-    if (!c.endpoint) return Promise.resolve({ checked: 0 });
+    var base = remote();          // varsayılan API dahil
+    if (!base) return Promise.resolve({ checked: 0 });
     var pend = requests().filter(function (r) { return r.status === "pending"; });
     if (!pend.length) return Promise.resolve({ checked: 0 });
-
-    var base = c.endpoint.replace(/\/$/, "");
     var jobs = pend.map(function (r) {
       return fetch(base + "/durum?kod=" + encodeURIComponent(r.code), { method: "GET" })
         .then(function (res) { return res.json(); })
