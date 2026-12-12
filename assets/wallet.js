@@ -144,8 +144,9 @@
       "✅ `/onayla " + req.code + "`\n" +
       "❌ `/reddet " + req.code + "`";
 
+    // Talep zaten yönetim paneline düştü (localStorage). Telegram opsiyonel.
     if (!c.endpoint) {
-      console.info("[cüzdan] gönderim adresi yok, Telegram bildirimi atlandı");
+      console.info("[cüzdan] talep panele kaydedildi; Telegram kapalı");
       return Promise.resolve({ ok: false, skipped: true, text: text });
     }
     return fetch(c.endpoint, {
@@ -289,15 +290,6 @@
     '<div class="modal-label">Dekont / işlem referansı <small style="font-weight:600;color:var(--muted-2)">(isteğe bağlı)</small></div>' +
     '<input class="dep-input" id="depRef" type="text" placeholder="Örn: 1234567890" autocomplete="off">' +
 
-    /* --- bildirim adresi (tanımlı değilse göster) --- */
-    '<div id="depEndpointBox"' + (cfg().endpoint ? ' style="display:none"' : '') + '>' +
-      '<div class="dep-warn" style="margin-bottom:9px">⚠️ Telegram bildirimi için gönderim adresi gerekiyor. ' +
-        'Aşağıya Cloudflare Worker adresini yaz (bir kez). ' +
-        '<a href="worker-kurulum.html" style="color:#fff;font-weight:800;text-decoration:underline">Nasıl kurulur? →</a></div>' +
-      '<div class="modal-label">Telegram gönderim adresi (HTTPS)</div>' +
-      '<input class="dep-input" id="depEndpoint" type="url" placeholder="https://ornek.workers.dev" value="' + (cfg().endpoint || "") + '">' +
-    '</div>' +
-
     '<div class="field-err" id="depErr"></div>' +
 
     '<button class="btn btn-primary" id="depSubmit" style="width:100%;height:46px;margin-top:14px">YATIRIM BİLDİRİMİ GÖNDER</button>' +
@@ -366,29 +358,6 @@
         return;
       }
 
-      /* adres girildiyse kaydet */
-      var epEl = root.querySelector("#depEndpoint");
-      if (epEl) {
-        var ep = (epEl.value || "").trim();
-        if (ep) {
-          if (!/^https:\/\/[^\s]+$/i.test(ep)) {
-            setErr("Gönderim adresi https:// ile başlamalı");
-            epEl.focus();
-            return;
-          }
-          var cur = cfg();
-          saveCfg({
-            endpoint: ep,
-            holder: cur.holder, bank: cur.bank, ibanRaw: cur.ibanRaw,
-            enabled: true, chatId: cur.chatId
-          });
-        } else {
-          setErr("Telegram bildirimi için gönderim adresi gerekli");
-          epEl.focus();
-          return;
-        }
-      }
-
       submit.disabled = true;
       submit.textContent = "GÖNDERİLİYOR…";
 
@@ -428,6 +397,7 @@
         '<div class="dep-code"><span>TALEP KODU</span><b>' + req.code + '</b></div>' +
         '<div class="dep-sent-row"><span>Tutar</span><b>' + money(req.amount) + '</b></div>' +
         '<div class="dep-sent-row"><span>Yöntem</span><b>' + req.method + '</b></div>' +
+        (req.sender ? '<div class="dep-sent-row"><span>Gönderen</span><b>' + req.sender + '</b></div>' : '') +
         okMsg +
       '</div>' +
       '<button class="btn" id="depDone" style="width:100%;height:42px;margin-top:12px">KAPAT</button>';
