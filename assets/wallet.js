@@ -289,6 +289,14 @@
     '<div class="modal-label">Dekont / işlem referansı <small style="font-weight:600;color:var(--muted-2)">(isteğe bağlı)</small></div>' +
     '<input class="dep-input" id="depRef" type="text" placeholder="Örn: 1234567890" autocomplete="off">' +
 
+    /* --- bildirim adresi (tanımlı değilse göster) --- */
+    '<div id="depEndpointBox"' + (cfg().endpoint ? ' style="display:none"' : '') + '>' +
+      '<div class="dep-warn" style="margin-bottom:9px">⚠️ Telegram bildirimi için gönderim adresi gerekiyor. ' +
+        'Aşağıya Cloudflare Worker adresini yaz (bir kez).</div>' +
+      '<div class="modal-label">Telegram gönderim adresi (HTTPS)</div>' +
+      '<input class="dep-input" id="depEndpoint" type="url" placeholder="https://ornek.workers.dev" value="' + (cfg().endpoint || "") + '">' +
+    '</div>' +
+
     '<div class="field-err" id="depErr"></div>' +
 
     '<button class="btn btn-primary" id="depSubmit" style="width:100%;height:46px;margin-top:14px">YATIRIM BİLDİRİMİ GÖNDER</button>' +
@@ -357,6 +365,29 @@
         return;
       }
 
+      /* adres girildiyse kaydet */
+      var epEl = root.querySelector("#depEndpoint");
+      if (epEl) {
+        var ep = (epEl.value || "").trim();
+        if (ep) {
+          if (!/^https:\/\/[^\s]+$/i.test(ep)) {
+            setErr("Gönderim adresi https:// ile başlamalı");
+            epEl.focus();
+            return;
+          }
+          var cur = cfg();
+          saveCfg({
+            endpoint: ep,
+            holder: cur.holder, bank: cur.bank, ibanRaw: cur.ibanRaw,
+            enabled: true, chatId: cur.chatId
+          });
+        } else {
+          setErr("Telegram bildirimi için gönderim adresi gerekli");
+          epEl.focus();
+          return;
+        }
+      }
+
       submit.disabled = true;
       submit.textContent = "GÖNDERİLİYOR…";
 
@@ -377,10 +408,16 @@
   function showRequestSent(req, result) {
     var box = document.getElementById("modalContent");
     if (!box) return;
-    var okMsg = result && result.ok
-      ? '<p class="dep-ok">✅ Onay bildirimi Telegram\'a gönderildi. Onaylanınca tutar hesabına eklenecek.</p>'
-      : '<p class="dep-warn">⚠️ Telegram bildirimi gönderilemedi (gönderim adresi tanımlı değil). ' +
-        'Talep yine de oluşturuldu; onay için aşağıdaki kodu kullan.</p>';
+    var okMsg;
+    if (result && result.ok) {
+      okMsg = '<p class="dep-ok">✅ Bildirim Telegram\'a gönderildi. Ödemen kontrol edilip onaylanınca tutar hesabına eklenir.</p>';
+    } else if (result && result.skipped) {
+      okMsg = '<p class="dep-warn">⚠️ Gönderim adresi tanımlı değil, Telegram\'a bildirim gitmedi. ' +
+              'Talep kaydedildi; kod: <b>' + req.code + '</b></p>';
+    } else {
+      okMsg = '<p class="dep-warn">⚠️ Telegram\'a ulaşılamadı: ' + ((result && result.error) || "bilinmeyen hata") +
+              '<br>Worker adresini ve token ayarlarını kontrol et.</p>';
+    }
 
     box.innerHTML =
       '<div class="dep-sent">' +
