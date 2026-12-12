@@ -292,7 +292,8 @@
     /* --- bildirim adresi (tanımlı değilse göster) --- */
     '<div id="depEndpointBox"' + (cfg().endpoint ? ' style="display:none"' : '') + '>' +
       '<div class="dep-warn" style="margin-bottom:9px">⚠️ Telegram bildirimi için gönderim adresi gerekiyor. ' +
-        'Aşağıya Cloudflare Worker adresini yaz (bir kez).</div>' +
+        'Aşağıya Cloudflare Worker adresini yaz (bir kez). ' +
+        '<a href="worker-kurulum.html" style="color:#fff;font-weight:800;text-decoration:underline">Nasıl kurulur? →</a></div>' +
       '<div class="modal-label">Telegram gönderim adresi (HTTPS)</div>' +
       '<input class="dep-input" id="depEndpoint" type="url" placeholder="https://ornek.workers.dev" value="' + (cfg().endpoint || "") + '">' +
     '</div>' +
@@ -491,6 +492,7 @@
       '<input class="dep-input" id="walEndpoint" type="url" placeholder="https://ornek.workers.dev" value="' + (c.endpoint || "") + '">' +
 
       '<button class="btn btn-primary" id="walSave" style="width:100%;height:42px;margin-top:6px">KAYDET</button>' +
+      '<a href="worker-kurulum.html" class="btn btn-ghost" style="display:flex;width:100%;height:38px;align-items:center;justify-content:center;margin-top:8px;font-size:11.5px">⚙️ Worker nasıl kurulur? (adım adım)</a>' +
       '<p class="modal-note" style="margin-top:10px">Bu bilgiler yalnızca bu tarayıcıda saklanır.</p>';
   }
 
