@@ -102,7 +102,7 @@
       <div class="top-right">
         <div class="balance" aria-label="Demo bakiye">
           <span class="bal-label">BAKİYE</span>
-          <span class="bal-value" id="balanceValue">₺1.250,00</span>
+          <span class="bal-value" id="balanceValue">₺0,00</span>
           <button class="bal-add" data-modal="deposit" aria-label="Para yatır (demo)">＋</button>
         </div>
         <a class="action-btn" href="giris.html">GİRİŞ</a>
@@ -130,13 +130,16 @@
           <!-- cüzdan -->
           <div class="wallet">
             <div class="w-label">DEMO BAKİYE</div>
-            <div class="w-value" id="walletValue">₺1.250,00</div>
+            <div class="w-value" id="walletValue">₺0,00</div>
             <div class="w-sub">Bu bakiye yalnızca arayüz denemesi içindir; gerçek para değildir.</div>
             <div class="w-actions">
               <button class="btn btn-primary" data-modal="deposit">Para Yatır</button>
-              <button class="btn btn-ghost" data-modal="deposit">Para Çek</button>
+              <button class="btn btn-ghost" data-modal="withdraw">Para Çek</button>
             </div>
           </div>
+
+          <!-- onay bekleyen talepler -->
+          <div id="pendingBox" style="display:none"></div>
 
           <!-- işlem geçmişi -->
           <div class="panel">
@@ -248,6 +251,7 @@
 </div>
 
 <script src="assets/app.js"></script>
+<script src="assets/wallet.js"></script>
 <script>
 (function(){
   "use strict";
@@ -257,15 +261,19 @@
   var wv = document.getElementById("walletValue");
   if(wv) wv.textContent = U.money(OP.store.balance());
 
-  /* örnek işlemler */
-  var TX = [
-    { type: "deposit", ico: "▣", name: "Kredi kartı yatırımı", date: "12.12.2026 · 14:32", amount: "+₺500,00", status: "TAMAMLANDI" },
-    { type: "bet", ico: "🎯", name: "Kombine kupon · 3 seçim", date: "12.12.2026 · 13:05", amount: "−₺100,00", status: "BEKLİYOR" },
-    { type: "deposit", ico: "↔", name: "Havale yatırımı", date: "11.12.2026 · 20:18", amount: "+₺750,00", status: "TAMAMLANDI" },
-    { type: "withdraw", ico: "⇪", name: "Banka çekimi", date: "10.12.2026 · 09:41", amount: "−₺300,00", status: "İŞLENİYOR" },
-    { type: "bet", ico: "🎯", name: "Tekli bahis · Takım A", date: "09.12.2026 · 21:00", amount: "−₺50,00", status: "KAZANDI" },
-    { type: "deposit", ico: "◉", name: "Dijital varlık yatırımı", date: "08.12.2026 · 16:22", amount: "+₺250,00", status: "TAMAMLANDI" }
-  ];
+  /* işlem geçmişi — cüzdandan gelen gerçek kayıtlar */
+  function TXROWS(){
+    return (window.Wallet ? window.Wallet.txList() : []).map(function(t){
+      return {
+        type: t.type || "deposit",
+        ico: t.ico || "▣",
+        name: t.name || "İşlem",
+        date: t.date || "",
+        amount: t.amount || "",
+        status: t.status || ""
+      };
+    });
+  }
 
   var activeTx = "all";
 
@@ -273,7 +281,7 @@
     var list = document.getElementById("txList");
     var empty = document.getElementById("txEmpty");
     if(!list) return;
-    var rows = TX.filter(function(t){ return activeTx === "all" || t.type === activeTx; });
+    var rows = TXROWS().filter(function(t){ return activeTx === "all" || t.type === activeTx; });
     if(!rows.length){
       list.innerHTML = "";
       if(empty) empty.style.display = "block";
@@ -314,6 +322,69 @@
 
   renderTx();
   U.renderSlip();
+
+  /* giriş yapılmamışsa uyar (cüzdan kullanımı hesap gerektirir) */
+  (function(){
+    var u = null;
+    try { u = JSON.parse(localStorage.getItem("op_user") || "null"); } catch(e){}
+    if (!u) {
+      var w = document.querySelector(".wallet");
+      if (w && !document.getElementById("noAuthNote")) {
+        var n = document.createElement("div");
+        n.id = "noAuthNote";
+        n.className = "dep-warn";
+        n.style.marginBottom = "0";
+        n.innerHTML = '⚠️ Giriş yapmadan yatırım talebi gönderemezsin. <a href="giris.html" style="color:#ffd;font-weight:800;text-decoration:underline">Giriş yap / kayıt ol →</a>';
+        w.parentNode.insertBefore(n, w.nextSibling);
+      }
+    }
+  })();
+
+  /* cüzdan: bekleyen talepler + bakiye senkronu */
+  if (window.Wallet) {
+    window.Wallet.renderWallet();
+    window.addEventListener("op:balance", function(){
+      var w = document.getElementById("walletValue");
+      if (w) w.textContent = window.Wallet.money(window.Wallet.balance());
+      renderTx();
+    });
+    // modal açıldığında ayarlar
+    document.addEventListener("click", function(e){
+      var b = e.target.closest('[data-modal="withdraw"]');
+      if(!b) return;
+      setTimeout(function(){
+        var box = document.getElementById("modalContent");
+        if(!box || !window.Wallet) return;
+        box.innerHTML =
+          '<p class="modal-note" style="margin-top:0">Çekim talebi de onay gerektirir. Tutar bakiyenden düşülür, onaylanınca ödenir.</p>' +
+          '<div class="dep-bal"><span>Çekilebilir bakiye</span><b>' + window.Wallet.money(window.Wallet.balance()) + '</b></div>' +
+          '<div class="modal-label">Tutar</div>' +
+          '<div class="dep-amount"><span>₺</span><input id="wdAmount" type="text" inputmode="numeric" placeholder="0"></div>' +
+          '<div class="field-err" id="wdErr"></div>' +
+          '<button class="btn btn-primary" id="wdSubmit" style="width:100%;height:44px;margin-top:12px">ÇEKİM TALEBİ GÖNDER</button>';
+        var btn = box.querySelector("#wdSubmit");
+        btn.addEventListener("click", function(){
+          var v = parseFloat(String(box.querySelector("#wdAmount").value).replace(/[^\d]/g,"")) || 0;
+          var err = box.querySelector("#wdErr");
+          if (!v) { err.textContent = "Bir tutar gir"; return; }
+          if (v > window.Wallet.balance()) { err.textContent = "Bakiyenden fazla çekemezsin"; return; }
+          if (v < 50) { err.textContent = "En az ₺50,00"; return; }
+          err.textContent = "";
+          window.Wallet.setBalance(window.Wallet.balance() - v);
+          window.Wallet.addTx({ type:"withdraw", ico:"⇪", name:"Çekim talebi",
+            date:new Date().toLocaleString("tr-TR"), amount:"−" + window.Wallet.money(v), status:"BEKLİYOR" });
+          box.innerHTML = '<div class="dep-sent"><div class="dep-sent-ico">⏳</div><h3>Çekim talebin alındı</h3>' +
+            '<p>Tutar bakiyenden düşüldü, onaydan sonra ödenecek.</p></div>' +
+            '<button class="btn" id="wdDone" style="width:100%;height:42px;margin-top:12px">KAPAT</button>';
+          box.querySelector("#wdDone").addEventListener("click", function(){
+            document.getElementById("modal").classList.remove("open");
+          });
+          renderTx();
+          window.Wallet.renderWallet();
+        });
+      }, 0);
+    });
+  }
 })();
 </script>
 </body>
