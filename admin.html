@@ -143,6 +143,35 @@
   .toast.bad{background:#4a2327;border:1px solid #7a3339}
 
   .hidden{display:none!important}
+  .set-field{margin-bottom:14px}
+  .set-field label{display:block;font-size:11.5px;font-weight:800;color:var(--muted);margin-bottom:6px}
+  .set-field input{
+    width:100%;padding:12px 13px;border:1px solid var(--line-2);background:#111216;color:#fff;
+    border-radius:8px;font-size:12.5px;
+  }
+  .set-field input:focus{outline:0;border-color:var(--brand)}
+  .set-field small{display:block;font-size:10px;color:var(--muted-2);margin-top:5px;line-height:1.5}
+  .modal{position:fixed;inset:0;z-index:550;background:rgba(0,0,0,.72);display:none;place-items:center;padding:16px}
+  .modal.open{display:grid}
+  .modal-box{
+    width:100%;max-width:420px;background:var(--panel);border:1px solid var(--line);
+    border-radius:14px;padding:20px;max-height:88vh;overflow-y:auto;
+  }
+  .modal-head{display:flex;align-items:center;margin-bottom:16px}
+  .modal-head h2{font-size:16px}
+  .modal-head .close{margin-left:auto;width:30px;height:30px;border-radius:7px;font-size:19px;color:var(--muted)}
+  .modal-head .close:hover{background:var(--panel-2);color:#fff}
+  .final-btn{
+    width:100%;padding:13px;border-radius:9px;background:var(--brand);color:#fff;
+    font-weight:900;font-size:12.5px;letter-spacing:.03em;
+  }
+  .final-btn.ghost{background:transparent;border:1px solid var(--line-2);color:#d6d7dc;margin-top:8px}
+  .src-badge{
+    display:inline-flex;align-items:center;gap:6px;padding:5px 11px;border-radius:99px;
+    font-size:10px;font-weight:800;margin-bottom:14px;
+  }
+  .src-badge.remote{background:#12351f;border:1px solid #1d7a48;color:#8fe3ae}
+  .src-badge.local{background:#2b2412;border:1px solid #6b5518;color:#f0d489}
 
   @media(max-width:900px){
     .panel-wrap{padding:14px 10px 100px}
@@ -192,6 +221,7 @@
   <header class="topbar" style="position:sticky;top:var(--strip)">
     <a href="index.html" class="brand"><em>OYUN</em>PORTAL<span class="dot">.</span></a>
     <div class="top-right" style="margin-left:auto;display:flex;gap:8px">
+      <button class="action-btn" id="settingsBtn">⚙ AYARLAR</button>
       <button class="action-btn" id="exportBtn">DIŞA AKTAR</button>
       <button class="action-btn" id="logoutBtn">ÇIKIŞ</button>
     </div>
@@ -212,6 +242,8 @@
       <div class="stat"><div class="s-label">TOPLAM TUTAR</div><div class="s-value" id="stTotal">₺0</div></div>
     </div>
 
+    <div id="srcBadge" class="src-badge local">● YEREL</div>
+
     <div class="tabs" id="tabs">
       <button class="is-active" data-f="pending">Bekleyen <span class="cnt" id="cPending">0</span></button>
       <button data-f="approved">Onaylanan <span class="cnt" id="cApproved">0</span></button>
@@ -221,6 +253,32 @@
 
     <div class="req-list" id="reqList"></div>
   </main>
+</div>
+
+<!-- AYARLAR -->
+<div class="modal" id="settingsModal">
+  <div class="modal-box">
+    <div class="modal-head">
+      <h2>Panel Ayarları</h2>
+      <button class="close" id="setClose">×</button>
+    </div>
+    <div style="padding:0 2px">
+      <div class="set-field">
+        <label>API adresi (Cloudflare Worker)</label>
+        <input id="setApi" type="url" placeholder="https://oyunportal-api.ornek.workers.dev">
+        <small>Boş bırakırsan sadece bu tarayıcıdaki talepler görünür.</small>
+      </div>
+      <div class="set-field">
+        <label>Admin anahtarı</label>
+        <input id="setKey" type="password" placeholder="ADMIN_KEY">
+        <small>Worker'daki ADMIN_KEY ile aynı olmalı. Sunucuya gönderilir, tarayıcıda saklanır.</small>
+      </div>
+      <div id="setStatus" style="margin-bottom:12px"></div>
+      <button class="final-btn" id="setSave">KAYDET VE BAĞLAN</button>
+      <button class="final-btn ghost" id="setTest">BAĞLANTIYI TEST ET</button>
+      <a href="api-kurulum.html" class="final-btn ghost" style="display:flex;align-items:center;justify-content:center;text-decoration:none">📖 API nasıl kurulur? (5 dk)</a>
+    </div>
+  </div>
 </div>
 
 <div class="toast" id="toast"></div>
@@ -235,7 +293,8 @@
   var K_BAL  = "op_balance";
   var K_TX   = "op_tx";
 
-  var state = { filter: "pending", requests: [] };
+  var K_API = "op_admin_api";
+  var state = { filter: "pending", requests: [], api: "", key: "", online: false };
 
   /* ---------- yardımcılar ---------- */
   function money(n){
@@ -326,9 +385,40 @@
     showGate();
   });
 
-  /* ---------- talepler ---------- */
+  /* ---------- API ayarları ---------- */
+  function loadApi(){
+    var c = readJSON(K_API, {});
+    state.api = (c.api || "").replace(/\/$/, "");
+    state.key = c.key || "";
+  }
+  function saveApi(api, key){
+    writeJSON(K_API, { api: api, key: key });
+    state.api = api; state.key = key;
+  }
+
+  /* ---------- talepler: uzak varsa oradan, yoksa yerelden ---------- */
   function loadRequests(){
-    state.requests = readJSON(K_REQ, []);
+    if (!state.api) {
+      state.requests = readJSON(K_REQ, []);
+      state.online = false;
+      return Promise.resolve();
+    }
+    return fetch(state.api + "/talepler", { headers: { "X-Admin-Key": state.key } })
+      .then(function(r){ return r.json(); })
+      .then(function(j){
+        if (j && j.ok && j.talepler) {
+          state.requests = j.talepler;
+          state.online = true;
+        } else {
+          state.requests = [];
+          state.online = false;
+          if (j && j.error === "Yetkisiz") toast("Admin anahtarı yanlış", "bad");
+        }
+      })
+      .catch(function(){
+        state.requests = readJSON(K_REQ, []);
+        state.online = false;
+      });
   }
 
   function counts(){
@@ -359,7 +449,10 @@
   }
 
   function render(){
-    loadRequests();
+    return loadRequests().then(paint);
+  }
+
+  function paint(){
     var c = counts();
 
     document.getElementById("stPending").textContent = c.pending;
@@ -377,6 +470,19 @@
     });
 
     var list = document.getElementById("reqList");
+    var badge = document.getElementById("srcBadge");
+    if (badge) {
+      if (state.api && state.online) {
+        badge.className = "src-badge remote";
+        badge.textContent = "● CANLI · sunucudan okunuyor";
+      } else if (state.api) {
+        badge.className = "src-badge local";
+        badge.textContent = "⚠ SUNUCUYA ULAŞILAMADI · yerel kayıtlar gösteriliyor";
+      } else {
+        badge.className = "src-badge local";
+        badge.textContent = "● YEREL · sadece bu tarayıcı · ⚙ Ayarlar'dan API bağla";
+      }
+    }
 
     if (!rows.length) {
       list.innerHTML =
@@ -442,6 +548,35 @@
       : "Bu talebi reddediyorsun. Bakiye değişmeyecek. Emin misin?")) return;
 
     var all = readJSON(K_REQ, []);
+    var local = all.find(function(x){ return x.code === code; });
+
+    /* ---- UZAK MOD: kararı sunucuya yaz ---- */
+    if (state.api) {
+      btn.disabled = true;
+      fetch(state.api + "/karar", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "X-Admin-Key": state.key },
+        body: JSON.stringify({ code: code, approve: approve })
+      })
+      .then(function(r){ return r.json().catch(function(){ return {}; }); })
+      .then(function(j){
+        btn.disabled = false;
+        if (j && j.ok) {
+          toast(approve ? "Onaylandı" : "Reddedildi", approve ? "ok" : "bad");
+          render();
+        } else {
+          toast((j && j.error) || "İşlem başarısız", "bad");
+          render();
+        }
+      })
+      .catch(function(e){
+        btn.disabled = false;
+        toast("Sunucuya ulaşılamadı: " + e.message, "bad");
+      });
+      return;
+    }
+
+    /* ---- YEREL MOD ---- */
     var i = all.findIndex(function(x){ return x.code === code; });
     if (i === -1) { toast("Talep bulunamadı", "bad"); return; }
     if (all[i].status !== "pending") { toast("Bu talep zaten işlenmiş", "bad"); render(); return; }
@@ -485,7 +620,7 @@
 
   /* ---------- dışa aktar ---------- */
   document.getElementById("exportBtn").addEventListener("click", function(){
-    var rows = readJSON(K_REQ, []);
+    var rows = state.requests.length ? state.requests : readJSON(K_REQ, []);
     if (!rows.length) { toast("Dışa aktarılacak kayıt yok", "bad"); return; }
     var head = ["Kod","Gonderen","Tutar","Yontem","Referans","Durum","Tarih","Eposta","Telefon"];
     var lines = [head.join(";")].concat(rows.map(function(r){
@@ -505,7 +640,69 @@
     toast("CSV indirildi", "ok");
   });
 
+  /* ---------- ayarlar ---------- */
+  var setModal = document.getElementById("settingsModal");
+  var setApiEl = document.getElementById("setApi");
+  var setKeyEl = document.getElementById("setKey");
+  var setStatus = document.getElementById("setStatus");
+
+  function setMsg(kind, text){
+    setStatus.innerHTML = kind === "ok"
+      ? '<div class="ok-line" style="padding:10px 12px;border-radius:8px;background:#12351f;border:1px solid #1d7a48;color:#8fe3ae;font-size:11.5px;line-height:1.6">' + text + '</div>'
+      : '<div class="warn" style="padding:10px 12px;border-radius:8px;background:#2b2412;border:1px solid #6b5518;color:#f0d489;font-size:11.5px;line-height:1.6">' + text + '</div>';
+  }
+
+  document.getElementById("settingsBtn").addEventListener("click", function(){
+    loadApi();
+    setApiEl.value = state.api;
+    setKeyEl.value = state.key;
+    setStatus.innerHTML = "";
+    setModal.classList.add("open");
+  });
+  document.getElementById("setClose").addEventListener("click", function(){
+    setModal.classList.remove("open");
+  });
+  setModal.addEventListener("click", function(e){
+    if (e.target === setModal) setModal.classList.remove("open");
+  });
+
+  function readForm(){
+    var api = (setApiEl.value || "").trim().replace(/\/+$/, "");
+    var key = (setKeyEl.value || "").trim();
+    if (api && !/^https:\/\/[^\s]+$/i.test(api)) {
+      setMsg("bad", "API adresi https:// ile başlamalı");
+      return null;
+    }
+    return { api: api, key: key };
+  }
+
+  document.getElementById("setTest").addEventListener("click", function(){
+    var f = readForm();
+    if (!f) return;
+    if (!f.api) { setMsg("bad", "Önce API adresini gir."); return; }
+    setMsg("ok", "Test ediliyor…");
+    fetch(f.api + "/talepler", { headers: { "X-Admin-Key": f.key } })
+      .then(function(r){ return r.json().catch(function(){ return {}; }); })
+      .then(function(j){
+        if (j && j.ok) setMsg("ok", "✅ Bağlantı tamam. Sunucuda " + (j.talepler || []).length + " talep var.");
+        else setMsg("bad", "⚠️ Sunucu cevap verdi ama: " + ((j && j.error) || "bilinmeyen hata"));
+      })
+      .catch(function(e){
+        setMsg("bad", "⚠️ Ulaşılamadı: " + e.message + "<br>Adres doğru mu? Worker deploy edildi mi?");
+      });
+  });
+
+  document.getElementById("setSave").addEventListener("click", function(){
+    var f = readForm();
+    if (!f) return;
+    saveApi(f.api, f.key);
+    setModal.classList.remove("open");
+    toast(f.api ? "API bağlandı" : "Yerel moda geçildi", "ok");
+    render();
+  });
+
   /* ---------- başlat ---------- */
+  loadApi();
   if (localStorage.getItem(K_SESS)) showPanel(); else showGate();
 
   // başka sekmede değişiklik olursa yenile
