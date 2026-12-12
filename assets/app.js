@@ -355,12 +355,11 @@
      ====================================================================== */
   var MODALS = {
     login: {
-      title: "Giriş / Üyelik Taslağı",
+      title: "Giriş / Kayıt",
       body:
-        '<p class="modal-note" style="margin-top:0">Görsel demo alanı. Gerçek hesap oluşturma veya giriş yapılmaz.</p>' +
-        '<div class="modal-label">Kullanıcı adı</div><input class="demo-field" disabled placeholder="Demo alanı kapalı">' +
-        '<div class="modal-label">Şifre</div><input class="demo-field" disabled placeholder="Demo alanı kapalı">' +
-        '<button class="disabled-action" disabled>GİRİŞ İŞLEMİ KAPALI</button>'
+        '<p class="modal-note" style="margin-top:0">Bu bir arayüz taslağıdır. Gerçek hesap açılmaz; bilgiler yalnızca bu tarayıcıda saklanır.</p>' +
+        '<a class="btn primary" href="giris.html" style="display:flex;width:100%;justify-content:center;margin-bottom:8px">GİRİŞ YAP</a>' +
+        '<a class="btn" href="giris.html?kayit=1" style="display:flex;width:100%;justify-content:center">YENİ HESAP OLUŞTUR</a>'
     },
     deposit: {
       title: "Yatırım / Ödeme Taslağı",
