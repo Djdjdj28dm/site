@@ -121,7 +121,7 @@
       '<form id="loginForm" novalidate>' +
         '<div class="field">' +
           '<label for="liId">E-posta veya telefon</label>' +
-          '<input id="liId" name="id" type="text" autocomplete="username" placeholder="ornek@eposta.com" required>' +
+          '<input id="liId" name="id" type="text" autocomplete="username" placeholder="ornek@gmail.com" required>' +
           '<span class="field-err" id="liIdErr"></span>' +
         '</div>' +
         '<div class="field">' +
@@ -181,7 +181,7 @@
           '</div>' +
           '<div class="field">' +
             '<label for="rgEmail">E-posta</label>' +
-            '<input id="rgEmail" name="email" type="email" autocomplete="email" placeholder="ornek@eposta.com">' +
+            '<input id="rgEmail" name="email" type="email" autocomplete="email" placeholder="ornek@gmail.com">' +
             '<span class="field-err" id="rgEmailErr"></span>' +
           '</div>' +
           '<div class="field">' +
@@ -466,7 +466,7 @@
     /* ---- zorunlu alan kontrolü (kod adımı yok, burada yakala) ---- */
     var hata = "";
     if (!d.name || d.name.trim().indexOf(" ") === -1) hata = "Ad ve soyadını birlikte yaz";
-    else if (!validEmail(d.email)) hata = "Geçerli bir e-posta yaz (örnek: ad@site.com)";
+    else if (!validEmail(d.email)) hata = "Geçerli bir e-posta yaz (örnek: ad@gmail.com)";
     else if (!validPhone(d.phone)) hata = "Geçerli bir telefon numarası yaz";
     else if (!validPass(d.pass)) hata = "Şifre en az 6 karakter olmalı";
     else if (String(d.pass) !== String(d.pass2)) hata = "Şifreler birbirini tutmuyor";
