@@ -465,7 +465,7 @@
 
     /* ---- zorunlu alan kontrolü (kod adımı yok, burada yakala) ---- */
     var hata = "";
-    if (!d.name || d.name.trim().indexOf(" ") === -1) hata = "Ad ve soyadını birlikte yaz";
+    if (!d.name || !d.name.trim()) hata = "Adını yaz";
     else if (!validEmail(d.email)) hata = "Geçerli bir e-posta yaz (örnek: ad@gmail.com)";
     else if (!validPhone(d.phone)) hata = "Geçerli bir telefon numarası yaz";
     else if (!validPass(d.pass)) hata = "Şifre en az 6 karakter olmalı";
