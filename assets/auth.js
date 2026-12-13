@@ -461,7 +461,16 @@
     }
     setErr("rgTermsErr", "");
 
-    var d = collect(form);
+    /* ---- değerleri ID ile oku: gizli adımdaki alanlar collect() ile görünmez ---- */
+    var g = function (id) { var el = document.getElementById(id); return el ? String(el.value || "") : ""; };
+    var d = {
+      name:  g("rgName"),
+      email: g("rgEmail"),
+      phone: g("rgPhone"),
+      pass:  g("rgPass"),
+      pass2: g("rgPass2"),
+      birth: g("rgBirth")
+    };
 
     /* ---- zorunlu alan kontrolü (kod adımı yok, burada yakala) ---- */
     var hata = "";
