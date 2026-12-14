@@ -1,624 +1,1068 @@
 /* ==========================================================================
-   Öz Milli Bet — Cüzdan / Yatırım talebi akışı
-   --------------------------------------------------------------------------
-   MANTIK (gerçek sitelerdeki gibi):
-   1) Kullanıcı tutar + yöntem seçer, "Yatırım Talebi Gönder" der
-   2) Talep "BEKLİYOR" durumunda oluşur — bakiye DEĞİŞMEZ
-   3) Telegram'a onay bildirimi gider
-   4) Onaylanınca tutar bakiyeye eklenir, işlem geçmişine düşer
-
-   ÖNEMLİ — GÜVENLİK:
-   Onay kararı ASLA tarayıcıda verilmez. Site statik olduğu için onay
-   sunucu tarafında (Cloudflare Worker) yapılır: Telegram'dan gelen
-   /onayla <kod> komutunu Worker doğrular, sonucu siteye yazar.
-   Tarayıcıya "onayla" yetkisi verilirse herkes konsoldan bakiye basar.
+   Oyun Portal — ortak stiller
+   Tüm sayfalar bu dosyayı kullanır. Renk/marka değişikliği :root içinde.
    ========================================================================== */
-(function () {
-  "use strict";
 
-  var KEY_BAL = "op_balance";
-  var KEY_TX = "op_tx";
-  var KEY_REQ = "op_requests";     // bekleyen + tamamlanan talepler
-  var KEY_CFG = "op_wallet_cfg";   // { endpoint, remote, holder, bank, ibanRaw }
+:root{
+  /* marka */
+  --brand:#e63a43;--brand-2:#b9222b;--brand-soft:#3a1a1e;--brand-line:#6b2a30;
+  /* yüzeyler */
+  --bg:#0b0c0f;--bg-2:#101116;--panel:#16171c;--panel-2:#1e2026;--panel-3:#262830;
+  --line:#2c2e36;--line-2:#3a3d46;
+  /* metin */
+  --text:#f2f3f5;--muted:#9a9ca6;--muted-2:#71747e;
+  /* durum */
+  --green:#1fbf74;--green-soft:#12301f;--amber:#f0a92c;--blue:#3762ed;
+  /* ölçü */
+  --r:12px;--r-sm:8px;--r-lg:16px;
+  --shadow:0 18px 50px rgba(0,0,0,.45);
+  --shadow-sm:0 6px 18px rgba(0,0,0,.3);
+  --max:1560px;
+  --sidebar:264px;
+  --top:64px;
+  --strip:32px;
+}
 
-  /* ==========================================================================
-     ORTAK VERİ KATMANI
-     remote tanımlıysa talep SUNUCUYA yazılır → her cihaz aynı listeyi görür.
-     remote yoksa localStorage'a yazılır (tek cihaz).
-     Müşteri hiçbir şey kurmaz, ekstra bilgi girmez — sadece formu doldurur.
-     ========================================================================== */
-  /* Sunucu adresi — her müşteride hazır, ayar gerekmez */
-  var VARSAYILAN_API = "https://melos-telegram.ut380806.workers.dev";
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:calc(var(--strip) + var(--top) + 12px)}
+body{
+  margin:0;background:var(--bg);color:var(--text);
+  font:15px/1.5 Inter,system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;
+  -webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility;
+}
+button,input,select,textarea{font:inherit}
+button{color:inherit;cursor:pointer;border:0;background:none;padding:0}
+a{color:inherit;text-decoration:none}
+img{max-width:100%;display:block}
+h1,h2,h3,h4{margin:0;font-weight:800;letter-spacing:-.02em;line-height:1.15}
+p{margin:0}
+:focus-visible{outline:2px solid var(--brand);outline-offset:2px;border-radius:4px}
+::selection{background:var(--brand);color:#fff}
+.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.hidden{display:none!important}
 
-  function remote() {
-    var c = readJSON(KEY_CFG, {});
-    return (c.remote || VARSAYILAN_API).replace(/\/$/, "");
+/* ---------- kaydırma çubukları ---------- */
+*{scrollbar-width:thin;scrollbar-color:var(--line-2) transparent}
+::-webkit-scrollbar{width:9px;height:8px}
+::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:var(--line-2);border-radius:5px}
+::-webkit-scrollbar-thumb:hover{background:#4b4f5a}
+
+/* ==========================================================================
+   DEMO ŞERİDİ
+   ========================================================================== */
+.demo-strip{
+  position:sticky;top:0;z-index:90;height:var(--strip);
+  display:flex;align-items:center;justify-content:center;gap:10px;
+  background:linear-gradient(90deg,#7d1c22,#9a242c 50%,#7d1c22);
+  color:#fff;padding:0 14px;font-size:11.5px;font-weight:600;
+  letter-spacing:.04em;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+}
+.demo-strip .dot{
+  width:6px;height:6px;border-radius:50%;background:#ffd7d9;flex:0 0 auto;
+  box-shadow:0 0 0 3px rgba(255,255,255,.14);
+}
+
+/* ==========================================================================
+   İSKELET
+   ========================================================================== */
+.layout{
+  display:grid;grid-template-columns:var(--sidebar) minmax(0,1fr);
+  min-height:calc(100vh - var(--strip));max-width:var(--max);margin:0 auto;
+}
+
+/* ---------- SIDEBAR ---------- */
+.sidebar{
+  background:var(--bg-2);border-right:1px solid var(--line);
+  padding:16px 14px 30px;position:sticky;top:var(--strip);
+  height:calc(100vh - var(--strip));overflow-y:auto;overscroll-behavior:contain;
+}
+.side-section{margin-bottom:20px}
+.side-title{
+  display:flex;justify-content:space-between;align-items:center;gap:8px;
+  padding:11px 12px;background:var(--panel);border:1px solid var(--line);
+  border-bottom:0;border-radius:var(--r-sm) var(--r-sm) 0 0;
+  font-weight:700;font-size:12.5px;
+}
+.side-title button{font-size:11px;color:var(--brand);font-weight:700}
+.side-title button:hover{text-decoration:underline}
+
+.sports-grid{
+  display:grid;grid-template-columns:repeat(3,1fr);gap:7px;padding:9px;
+  background:#141519;border:1px solid var(--line);border-radius:0 0 var(--r-sm) var(--r-sm);
+}
+.sport-tile{
+  height:56px;border-radius:var(--r-sm);background:var(--panel-2);
+  border:1px solid transparent;display:flex;flex-direction:column;align-items:center;
+  justify-content:center;gap:1px;font-size:17px;transition:.15s;position:relative;
+}
+.sport-tile:hover{background:var(--panel-3);border-color:var(--line-2);transform:translateY(-1px)}
+.sport-tile small{font-size:8.5px;font-weight:700;color:var(--muted-2);letter-spacing:.04em}
+.sport-tile b{
+  position:absolute;top:3px;right:5px;font-size:9px;font-weight:700;color:var(--muted-2);
+}
+
+.side-nav{display:grid;gap:5px}
+.side-link{
+  display:flex;align-items:center;gap:11px;padding:10px 12px;
+  border:1px solid transparent;background:var(--panel);border-radius:var(--r-sm);
+  text-align:left;font-weight:600;font-size:13px;transition:.15s;
+}
+.side-link:hover{background:var(--panel-2);border-color:var(--line-2)}
+.side-link.is-active{background:var(--brand-soft);border-color:var(--brand-line);color:#fff}
+.side-link .ico{width:18px;text-align:center;font-size:15px;color:var(--muted);flex:0 0 auto}
+.side-link.is-active .ico{color:var(--brand)}
+.side-link .badge{
+  margin-left:auto;font-size:9px;font-weight:800;letter-spacing:.05em;
+  color:var(--muted-2);background:#23252c;border-radius:4px;padding:2px 6px;
+}
+.side-link .badge.hot{background:var(--brand-soft);color:#ffb8bc}
+.side-foot{
+  margin-top:22px;padding:12px;border:1px dashed var(--line-2);border-radius:var(--r-sm);
+  font-size:11px;color:var(--muted-2);line-height:1.55;
+}
+
+/* ---------- TOPBAR ---------- */
+.topbar{
+  height:var(--top);background:rgba(18,19,24,.94);backdrop-filter:blur(14px);
+  border-bottom:1px solid var(--line);display:flex;align-items:center;gap:14px;
+  padding:0 22px;position:sticky;top:var(--strip);z-index:80;
+}
+.menu-btn,.icon-btn{
+  width:38px;height:38px;display:grid;place-items:center;border-radius:var(--r-sm);
+  color:#cfd1d8;font-size:18px;transition:.15s;flex:0 0 auto;
+}
+.menu-btn{display:none}
+.menu-btn:hover,.icon-btn:hover{background:var(--panel-2);color:#fff}
+
+.brand{
+  font-size:24px;font-weight:900;letter-spacing:-1px;white-space:nowrap;
+  display:flex;align-items:baseline;flex:0 0 auto;
+}
+.brand em{font-style:normal;color:var(--brand)}
+.brand .dot{color:var(--brand)}
+
+.top-nav{display:flex;align-items:center;gap:2px;margin-left:6px}
+.top-nav a{
+  font-size:12.5px;font-weight:600;color:var(--muted);
+  padding:8px 11px;border-radius:var(--r-sm);transition:.15s;white-space:nowrap;
+}
+.top-nav a:hover{background:var(--panel-2);color:#fff}
+.top-nav a.is-active{color:#fff;background:var(--panel-2)}
+.top-nav .live-pill{color:#fff;display:flex;align-items:center;gap:7px}
+.live-dot{
+  width:7px;height:7px;border-radius:50%;background:var(--brand);
+  animation:pulse 2s infinite;flex:0 0 auto;
+}
+@keyframes pulse{
+  0%,100%{opacity:1;box-shadow:0 0 0 0 rgba(230,58,67,.5)}
+  50%{opacity:.65;box-shadow:0 0 0 5px rgba(230,58,67,0)}
+}
+
+.top-right{margin-left:auto;display:flex;align-items:center;gap:8px}
+
+/* bakiye kutusu */
+.balance{
+  display:flex;align-items:center;gap:9px;height:40px;padding:0 6px 0 13px;
+  background:var(--panel);border:1px solid var(--line);border-radius:var(--r-sm);
+}
+.balance .bal-label{font-size:10px;color:var(--muted-2);font-weight:700;letter-spacing:.04em}
+.balance .bal-value{font-size:13.5px;font-weight:800;font-variant-numeric:tabular-nums}
+.balance .bal-add{
+  width:28px;height:28px;display:grid;place-items:center;border-radius:6px;
+  background:var(--brand);color:#fff;font-size:16px;font-weight:700;transition:.15s;
+}
+.balance .bal-add:hover{background:#f04a52}
+
+.action-btn{
+  border:1px solid var(--line-2);background:transparent;border-radius:var(--r-sm);
+  padding:0 16px;height:40px;font-weight:700;font-size:12.5px;transition:.15s;
+  white-space:nowrap;display:inline-flex;align-items:center;gap:6px;
+}
+.action-btn:hover{background:var(--panel-2);border-color:var(--muted-2)}
+.action-btn.primary{background:var(--brand);border-color:var(--brand);color:#fff}
+.action-btn.primary:hover{background:#f04a52;border-color:#f04a52}
+.action-btn.sm{height:34px;padding:0 12px;font-size:12px}
+
+/* ---------- KATEGORİ ÇUBUĞU ---------- */
+.category-bar{
+  display:flex;align-items:center;gap:5px;overflow-x:auto;white-space:nowrap;
+  background:#121319;padding:9px 22px;border-bottom:1px solid var(--line);
+  scrollbar-width:none;position:sticky;top:calc(var(--strip) + var(--top));z-index:70;
+}
+.category-bar::-webkit-scrollbar{display:none}
+.category-bar a,.category-bar button{
+  padding:7px 14px;border-radius:100px;font-weight:700;font-size:12.5px;
+  color:var(--muted);border:1px solid transparent;transition:.15s;flex:0 0 auto;
+}
+.category-bar a:hover,.category-bar button:hover{color:#fff;background:var(--panel-2)}
+.category-bar .is-active{color:#fff;background:var(--brand-soft);border-color:var(--brand-line)}
+.category-bar .divider{width:1px;height:18px;background:var(--line-2);margin:0 6px;flex:0 0 auto}
+
+/* ---------- İÇERİK ---------- */
+.content{padding:20px 22px 56px;display:grid;gap:32px;min-width:0}
+
+/* ==========================================================================
+   HERO
+   ========================================================================== */
+.hero{
+  position:relative;border-radius:var(--r-lg);overflow:hidden;min-height:330px;
+  display:grid;grid-template-columns:1.05fr .95fr;align-items:center;gap:20px;
+  padding:42px clamp(22px,4.5vw,68px);border:1px solid var(--line);
+  background:
+    radial-gradient(900px 420px at 78% 45%,rgba(230,58,67,.28),transparent 62%),
+    radial-gradient(600px 300px at 6% 0%,rgba(56,98,237,.16),transparent 60%),
+    linear-gradient(150deg,#191a20,#101115 70%);
+}
+.hero:before{
+  content:"";position:absolute;inset:0;pointer-events:none;
+  background:repeating-linear-gradient(125deg,transparent 0 70px,rgba(255,255,255,.022) 70px 71px);
+}
+.hero-copy{position:relative;z-index:2;max-width:530px}
+.hero h1{font-size:clamp(30px,3.3vw,48px);line-height:1.04;margin:16px 0 13px;letter-spacing:-.03em}
+.hero h1 em{font-style:normal;color:#ff4d56}
+.hero p{color:var(--muted);margin-bottom:24px;font-size:14.5px;max-width:440px}
+.hero-cta{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.hero-stats{display:flex;gap:26px;margin-top:26px;flex-wrap:wrap}
+.hero-stat b{display:block;font-size:19px;font-weight:900;letter-spacing:-.03em}
+.hero-stat span{font-size:10.5px;color:var(--muted-2);font-weight:700;letter-spacing:.05em}
+
+.hero-art{position:relative;display:grid;place-items:center;min-height:240px}
+.hero-orb{
+  position:absolute;width:330px;height:330px;right:2%;top:-80px;border-radius:50%;
+  border:1px solid rgba(255,255,255,.07);
+  box-shadow:0 0 0 26px rgba(255,255,255,.03),0 0 0 56px rgba(255,255,255,.018);
+  pointer-events:none;
+}
+.disc{
+  width:186px;height:186px;border-radius:50%;border:8px solid #ff6b72;
+  background:radial-gradient(circle at 34% 28%,#ff858b,#ec3c46 36%,#8b2028 68%,#3c171c 80%);
+  box-shadow:0 22px 60px rgba(232,54,69,.34),inset -16px -20px 30px rgba(76,16,21,.7),inset 8px 10px 18px rgba(255,155,159,.6);
+  display:grid;place-items:center;transform:rotate(-12deg);
+}
+.disc span{font-size:76px;transform:rotate(12deg);filter:drop-shadow(0 8px 6px rgba(60,10,14,.7))}
+.hero-chip{
+  position:absolute;right:4%;bottom:12%;background:#92232d;color:#fff;
+  padding:10px 16px;border-radius:var(--r-sm);font-weight:900;font-size:13.5px;
+  transform:rotate(6deg);box-shadow:0 14px 30px rgba(0,0,0,.45);border:1px solid #c8444e;
+}
+
+/* ==========================================================================
+   ORTAK BİLEŞENLER
+   ========================================================================== */
+.pill{
+  display:inline-flex;align-items:center;gap:6px;
+  background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.1);
+  border-radius:100px;padding:5px 11px;font-size:10.5px;font-weight:700;
+  letter-spacing:.05em;color:#d6d7dc;white-space:nowrap;
+}
+.pill.warn{background:var(--brand-soft);border-color:var(--brand-line);color:#ffb8bc}
+.pill.ok{background:var(--green-soft);border-color:#1d5136;color:#7ee2ab}
+
+.btn{
+  display:inline-flex;align-items:center;justify-content:center;gap:8px;
+  height:46px;padding:0 22px;border-radius:var(--r-sm);font-weight:800;font-size:13.5px;
+  border:1px solid transparent;transition:.15s;white-space:nowrap;
+}
+.btn-primary{background:var(--brand);color:#fff;box-shadow:0 10px 26px rgba(230,58,67,.28)}
+.btn-primary:hover{background:#f04a52;transform:translateY(-1px)}
+.btn-ghost{border-color:var(--line-2);color:#e8e9ec}
+.btn-ghost:hover{background:rgba(255,255,255,.06);border-color:var(--muted-2)}
+.btn-green{background:var(--green);color:#04160d}
+.btn-green:hover{filter:brightness(1.1)}
+
+.section-head{display:flex;align-items:center;gap:9px;margin-bottom:14px;flex-wrap:wrap}
+.section-head h2{font-size:17.5px}
+.section-head .section-icon{font-size:16px;opacity:.9}
+.section-head .arrows{margin-left:auto;display:flex;gap:5px}
+.section-link{margin-left:auto;font-size:12.5px;font-weight:700;color:var(--brand)}
+.section-link:hover{text-decoration:underline}
+.arrow{
+  width:32px;height:32px;background:var(--panel);border:1px solid var(--line);
+  border-radius:var(--r-sm);font-size:16px;color:#cfd1d8;display:grid;place-items:center;transition:.15s;
+}
+.arrow:hover{background:var(--panel-3);border-color:var(--line-2);color:#fff}
+.arrow:disabled{opacity:.35;cursor:not-allowed}
+
+/* yatay satır */
+.row-scroll{
+  display:grid;grid-auto-flow:column;grid-auto-columns:146px;gap:11px;
+  overflow-x:auto;padding-bottom:8px;scroll-snap-type:x proximity;overscroll-behavior-x:contain;
+}
+.row-scroll>*{scroll-snap-align:start}
+.row-scroll.wide{grid-auto-columns:154px}
+
+/* ==========================================================================
+   OYUN KARTLARI
+   ========================================================================== */
+.game-card{
+  border:1px solid var(--line);border-radius:13px;overflow:hidden;
+  background:var(--panel);text-align:center;transition:.18s;position:relative;display:block;
+}
+.game-card:hover{border-color:var(--line-2);transform:translateY(-3px);box-shadow:var(--shadow)}
+.game-art{
+  height:126px;display:grid;place-items:center;position:relative;overflow:hidden;
+  background:radial-gradient(circle at 50% 42%,var(--tone,#a22e43),#23222a 68%,#191a1e);
+}
+.game-art:before{
+  content:"";position:absolute;width:74px;height:74px;
+  border:1px solid rgba(255,255,255,.22);border-radius:17px;transform:rotate(45deg);
+}
+.game-art span{position:relative;font-size:42px;filter:drop-shadow(0 7px 6px rgba(0,0,0,.5))}
+.game-card h3{
+  font-size:11.5px;line-height:1.25;margin:9px 6px 10px;font-weight:700;
+  text-transform:uppercase;letter-spacing:.02em;color:#e6e7ea;
+  display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;
+}
+.provider-tag{
+  position:absolute;top:0;left:50%;transform:translateX(-50%);
+  background:rgba(0,0,0,.55);padding:3px 8px;border-radius:0 0 6px 6px;
+  color:#c9cad0;font-size:8px;font-weight:800;letter-spacing:.04em;white-space:nowrap;
+}
+.live-card{
+  height:186px;border:1px solid var(--line);border-radius:13px;overflow:hidden;
+  position:relative;background:radial-gradient(circle at 50% 28%,var(--tone,#84303b),#23222a 64%,#15161a);
+  display:flex;flex-direction:column;justify-content:flex-end;align-items:center;
+  padding:12px;text-align:center;transition:.18s;
+}
+.live-card:hover{border-color:var(--line-2);transform:translateY(-3px);box-shadow:var(--shadow)}
+.live-card:before{
+  content:"";position:absolute;inset:8px;border:1px solid rgba(255,255,255,.1);
+  border-radius:10px;pointer-events:none;
+}
+.live-badge{
+  position:absolute;top:10px;left:10px;display:flex;align-items:center;gap:5px;
+  background:rgba(0,0,0,.55);border-radius:4px;padding:3px 7px;
+  font-size:8.5px;font-weight:800;color:#ffb8bc;letter-spacing:.05em;
+}
+.live-badge i{width:5px;height:5px;border-radius:50%;background:var(--brand)}
+.live-card span{font-size:40px;margin-bottom:8px;filter:drop-shadow(0 8px 8px rgba(0,0,0,.55))}
+.live-card strong{font-size:12px;line-height:1.2;position:relative;font-weight:700}
+.live-card small{color:var(--muted);margin-top:3px;font-size:10px;position:relative}
+
+/* ==========================================================================
+   MAÇ LİSTESİ
+   ========================================================================== */
+.match-list{
+  background:var(--panel);border:1px solid var(--line);border-radius:var(--r);
+  overflow:hidden;
+}
+.league-head{
+  display:flex;align-items:center;gap:10px;padding:12px 14px;
+  background:var(--panel-2);border-bottom:1px solid var(--line);
+  font-weight:800;font-size:12.5px;
+}
+.league-head .flag{
+  width:22px;height:22px;border-radius:50%;background:var(--panel-3);
+  display:grid;place-items:center;font-size:11px;flex:0 0 auto;
+}
+.league-head .count{margin-left:auto;font-size:10.5px;color:var(--muted-2);font-weight:700}
+.league-head .chev{color:var(--muted-2);font-size:13px}
+
+.match-row{
+  display:grid;grid-template-columns:74px minmax(0,1fr) 260px;
+  align-items:center;gap:14px;padding:12px 14px;
+  border-bottom:1px solid rgba(44,46,54,.6);transition:.12s;
+}
+.match-row:last-child{border-bottom:0}
+.match-row:hover{background:#191a20}
+.match-time{display:flex;flex-direction:column;gap:2px}
+.match-time b{font-size:12.5px;font-weight:700;font-variant-numeric:tabular-nums}
+.match-time small{font-size:10px;color:var(--muted-2);font-weight:600}
+.match-time .live-tag{color:var(--brand);display:flex;align-items:center;gap:4px}
+.match-time .live-tag i{width:5px;height:5px;border-radius:50%;background:var(--brand);animation:pulse 2s infinite}
+
+.match-teams{display:grid;gap:6px;min-width:0}
+.match-team{display:flex;align-items:center;gap:9px;font-weight:650;font-size:13px;min-width:0}
+.match-team .crest{
+  width:22px;height:22px;border-radius:50%;background:var(--panel-3);flex:0 0 auto;
+  display:grid;place-items:center;font-size:9.5px;color:var(--muted);font-weight:800;
+}
+.match-team .name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.match-team .score{
+  margin-left:auto;font-weight:800;font-size:12.5px;color:var(--green);
+  font-variant-numeric:tabular-nums;flex:0 0 auto;
+}
+
+.odds-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:5px}
+.odd{
+  background:var(--panel-2);border:1px solid transparent;border-radius:7px;
+  padding:7px 4px;text-align:center;transition:.12s;display:flex;
+  flex-direction:column;gap:1px;align-items:center;
+}
+.odd:hover{background:var(--brand-soft);border-color:var(--brand-line);color:#fff}
+.odd small{color:var(--muted-2);font-size:9px;font-weight:700;letter-spacing:.03em}
+.odd b{font-size:12.5px;font-weight:800;font-variant-numeric:tabular-nums}
+.odd.is-picked{background:var(--brand);border-color:var(--brand);color:#fff}
+.odd.is-picked small{color:rgba(255,255,255,.8)}
+.odd:disabled{opacity:.4;cursor:not-allowed}
+
+/* ==========================================================================
+   TURNUVA / PROMO
+   ========================================================================== */
+.tournaments{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(178px,1fr);gap:11px;overflow-x:auto;padding-bottom:8px}
+.tourney{
+  height:210px;border-radius:13px;padding:13px;position:relative;overflow:hidden;
+  background:linear-gradient(155deg,var(--tone,#173d94),#14151a 78%);
+  border:1px solid var(--line);display:flex;flex-direction:column;justify-content:space-between;
+  transition:.18s;
+}
+.tourney:hover{transform:translateY(-3px);box-shadow:var(--shadow)}
+.tourney:after{
+  content:"";position:absolute;width:170px;height:170px;border-radius:50%;
+  background:rgba(255,255,255,.07);right:-58px;top:22px;pointer-events:none;
+}
+.tourney .tag{
+  font-size:9px;background:rgba(90,94,241,.9);border-radius:100px;padding:5px 10px;
+  width:max-content;font-weight:800;letter-spacing:.04em;position:relative;
+}
+.tourney strong{font-size:17.5px;line-height:1.12;position:relative;text-shadow:0 2px 6px rgba(0,0,0,.5)}
+.tourney span{font-size:38px;align-self:center;position:relative;filter:drop-shadow(0 8px 5px rgba(0,0,0,.5))}
+
+/* ==========================================================================
+   SAĞLAYICILAR
+   ========================================================================== */
+.providers{
+  display:flex;align-items:center;justify-content:space-between;gap:26px;overflow-x:auto;
+  padding:18px 6px;border-block:1px solid var(--line);
+  color:var(--muted-2);font-weight:800;font-size:14px;white-space:nowrap;letter-spacing:-.2px;
+  scrollbar-width:none;
+}
+.providers::-webkit-scrollbar{display:none}
+.providers span{opacity:.7;transition:.15s}
+.providers span:hover{opacity:1;color:#cfd1d8}
+
+/* ==========================================================================
+   FOOTER
+   ========================================================================== */
+.footer{
+  display:grid;grid-template-columns:1.4fr 1fr 1fr 1fr;gap:30px;
+  padding:34px 0 12px;color:var(--muted);border-top:1px solid var(--line);
+}
+.footer h3{color:#e8e9ec;font-size:12px;margin-bottom:13px;letter-spacing:.05em;text-transform:uppercase}
+.footer a{display:block;color:var(--muted);margin:9px 0;font-size:12.5px;transition:.15s}
+.footer a:hover{color:#fff}
+.footer-brand{font-size:22px;color:#fff;font-weight:900;letter-spacing:-1px;margin-bottom:11px}
+.footer-brand em{font-style:normal;color:var(--brand)}
+.footer p{font-size:12.5px;line-height:1.6;max-width:320px}
+.footer-note{
+  grid-column:1/-1;border-top:1px solid var(--line);padding-top:16px;margin-top:8px;
+  font-size:11px;color:var(--muted-2);display:flex;gap:14px;flex-wrap:wrap;align-items:center;
+}
+.age{
+  border:1px solid var(--line-2);border-radius:50%;width:32px;height:32px;
+  display:grid;place-items:center;font-weight:900;font-size:10.5px;color:#fff;flex:0 0 auto;
+}
+
+/* ==========================================================================
+   KUPON
+   ========================================================================== */
+.slip{
+  position:fixed;right:16px;bottom:16px;width:318px;background:#15161b;
+  border:1px solid var(--line-2);border-radius:13px;z-index:85;
+  box-shadow:var(--shadow);overflow:hidden;display:flex;flex-direction:column;
+  max-height:min(72vh,560px);
+}
+.slip-head{
+  display:flex;justify-content:space-between;align-items:center;gap:8px;
+  padding:11px 13px;background:var(--panel-2);font-weight:800;font-size:12.5px;flex:0 0 auto;
+}
+.slip-head .slip-count{
+  background:var(--brand);color:#fff;border-radius:100px;
+  font-size:10px;padding:1px 7px;font-weight:800;
+}
+.slip-body{padding:13px;overflow-y:auto;flex:1 1 auto;min-height:0}
+.slip-empty{font-size:12px;color:var(--muted-2);line-height:1.55}
+.slip-pick{
+  padding:9px 10px;background:var(--panel-2);border-radius:7px;
+  display:flex;justify-content:space-between;gap:9px;font-size:11.5px;
+  color:var(--muted);margin-bottom:7px;
+}
+.slip-pick .slip-pick-main{min-width:0}
+.slip-pick .slip-pick-match{
+  display:block;color:#e6e7ea;font-weight:650;font-size:11.5px;
+  overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+}
+.slip-pick .slip-pick-label{font-size:10px;color:var(--muted-2)}
+.slip-pick .slip-pick-right{display:flex;align-items:center;gap:7px;flex:0 0 auto}
+.slip-pick strong{color:#fff;font-size:12px;font-variant-numeric:tabular-nums}
+.slip-pick .rm{font-size:14px;color:var(--muted-2);padding:0 2px;border-radius:4px}
+.slip-pick .rm:hover{color:var(--brand);background:var(--panel-3)}
+.slip-total{
+  display:flex;justify-content:space-between;align-items:center;
+  padding:9px 10px;margin-bottom:8px;background:var(--brand-soft);
+  border:1px solid var(--brand-line);border-radius:7px;font-size:12px;font-weight:700;
+}
+.slip-total strong{font-size:14px;font-variant-numeric:tabular-nums}
+.slip-amount{display:flex;gap:6px;margin-bottom:8px}
+.slip-amount input{
+  flex:1;min-width:0;padding:9px 10px;border:1px solid var(--line-2);
+  background:#111216;color:var(--text);border-radius:7px;font-size:12.5px;
+}
+.slip-amount input::placeholder{color:var(--muted-2)}
+.slip-btn{
+  width:100%;padding:11px;background:var(--brand);border-radius:7px;color:#fff;
+  font-weight:800;font-size:12.5px;letter-spacing:.03em;transition:.15s;
+}
+.slip-btn:hover{background:#f04a52}
+.slip-btn:disabled{background:#3a2024;color:#8a7275;cursor:not-allowed}
+.slip-note{font-size:10.5px;color:var(--muted-2);line-height:1.5;margin-top:9px}
+.slip-mini{
+  position:fixed;right:16px;bottom:16px;z-index:85;display:none;
+  align-items:center;gap:9px;padding:11px 16px;border-radius:100px;
+  background:var(--panel-2);border:1px solid var(--line-2);
+  font-weight:800;font-size:12.5px;box-shadow:var(--shadow-sm);transition:.15s;
+}
+.slip-mini:hover{background:var(--panel-3)}
+.slip-mini.show{display:flex}
+.slip-mini .cnt{background:var(--brand);color:#fff;border-radius:100px;font-size:10px;padding:1px 7px}
+
+/* ==========================================================================
+   MODAL
+   ========================================================================== */
+.modal{
+  position:fixed;inset:0;background:rgba(4,5,7,.78);backdrop-filter:blur(4px);
+  z-index:100;display:none;place-items:center;padding:20px;
+}
+.modal.open{display:grid;animation:fade .15s ease}
+@keyframes fade{from{opacity:0}to{opacity:1}}
+.modal-box{
+  width:min(460px,100%);max-height:88vh;overflow-y:auto;background:#191a20;
+  border:1px solid var(--line-2);border-radius:13px;padding:22px;
+  box-shadow:0 30px 90px rgba(0,0,0,.6);
+}
+.modal-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px}
+.modal-head h2{font-size:17.5px}
+.modal-label{color:var(--muted);font-size:11.5px;font-weight:650;margin:13px 0 6px}
+.demo-field{
+  width:100%;padding:11px 12px;border:1px solid var(--line-2);background:#111216;
+  color:var(--muted-2);border-radius:7px;font-size:12.5px;
+}
+.demo-field:disabled{cursor:not-allowed}
+.demo-options{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
+.demo-option{
+  padding:14px 10px;background:var(--panel-2);border:1px solid var(--line);
+  border-radius:8px;color:#c4c5ca;text-align:center;font-size:11.5px;font-weight:600;line-height:1.5;
+}
+.demo-option i{display:block;font-style:normal;font-size:17px;margin-bottom:5px;color:var(--muted)}
+.disabled-action{
+  width:100%;padding:12px;background:#4d2027;border-radius:7px;color:#b7a4a5;
+  font-weight:800;font-size:12.5px;margin-top:14px;cursor:not-allowed;letter-spacing:.03em;
+}
+.modal-note{font-size:11px;color:var(--muted-2);line-height:1.55;margin-top:11px}
+.close{font-size:21px;color:var(--muted);line-height:1;padding:2px 6px;border-radius:6px}
+.close:hover{background:var(--panel-3);color:#fff}
+
+/* ==========================================================================
+   YARDIMCI
+   ========================================================================== */
+.card{
+  background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:18px;
+}
+.grid-2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.grid-3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.muted{color:var(--muted)}
+.tnum{font-variant-numeric:tabular-nums}
+
+/* ==========================================================================
+   DUYARLI
+   ========================================================================== */
+/* --- genişlik kademeleri --- */
+@media(max-width:1300px){
+  .top-nav a:nth-child(n+4){display:none}
+  .balance .bal-label{display:none}
+}
+@media(max-width:1140px){
+  :root{--sidebar:236px}
+  .hero{grid-template-columns:1fr;min-height:0}
+  .hero-art{display:none}
+  .hero-copy{max-width:100%}
+  .footer{grid-template-columns:1fr 1fr;gap:22px}
+  .top-nav{display:none}
+  .match-row{grid-template-columns:68px minmax(0,1fr) 210px}
+  .grid-3{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+
+/* ==========================================================================
+   TABLET / TELEFON — 900px altı
+   ========================================================================== */
+@media(max-width:900px){
+  /* iskelet: sidebar çekmece olur */
+  .layout{display:block}
+  .sidebar{
+    position:fixed;z-index:88;left:0;top:0;bottom:0;width:min(84vw,300px);height:100%;
+    transform:translateX(-105%);transition:transform .22s ease;
+    box-shadow:20px 0 50px rgba(0,0,0,.6);padding-top:calc(var(--strip) + 12px);
+  }
+  .sidebar.open{transform:translateX(0)}
+  /* arka plan karartma */
+  .sidebar.open:after{
+    content:"";position:fixed;inset:0;left:min(84vw,300px);
+    background:rgba(0,0,0,.5);z-index:-1;
+  }
+  .menu-btn{display:grid}
+
+  /* üst bar */
+  .topbar{
+    height:56px;padding:0 10px;gap:8px;
+    padding-left:max(10px, env(safe-area-inset-left));
+    padding-right:max(10px, env(safe-area-inset-right));
+  }
+  .brand{font-size:19px;letter-spacing:-.6px}
+  .top-right{gap:6px}
+  .action-btn{height:34px;padding:0 11px;font-size:11.5px;border-radius:7px}
+  .icon-btn{width:34px;height:34px}
+  .balance{height:34px;padding:0 4px 0 9px;gap:7px}
+  .balance .bal-value{font-size:12px}
+
+  /* kategori çubuğu: yatay kaydırma, ince */
+  .category-bar{
+    padding:7px 10px;gap:4px;
+    -webkit-overflow-scrolling:touch;scroll-snap-type:x proximity;
+  }
+  .category-bar a,.category-bar button{
+    padding:6px 12px;font-size:11.5px;scroll-snap-align:start;
+  }
+  .category-bar .divider{display:none}
+
+  /* içerik */
+  .content{
+    padding:12px 10px 140px;gap:22px;
+    padding-left:max(10px, env(safe-area-inset-left));
+    padding-right:max(10px, env(safe-area-inset-right));
   }
 
-  function postRequest(req) {
-    var base = remote();
-    if (!base) return Promise.resolve({ ok: false, local: true });
-    return fetch(base + "/talep", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(req)
-    })
-      .then(function (r) { return r.json().catch(function () { return {}; }); })
-      .then(function (j) { return { ok: true, remote: true, json: j }; })
-      .catch(function (e) { return { ok: false, error: e.message }; });
+  /* hero */
+  .hero{padding:22px 18px;border-radius:12px;min-height:0}
+  .hero h1{font-size:clamp(24px,6.5vw,30px);letter-spacing:-.8px;margin:12px 0 10px}
+  .hero p{font-size:12.5px;margin-bottom:18px}
+  .hero-cta{gap:9px}
+  .btn{height:42px;padding:0 16px;font-size:12.5px;flex:1 1 auto;min-width:0}
+  .hero-stats{display:none}
+  .pill{font-size:9.5px;padding:4px 9px}
+
+  /* bölüm başlıkları */
+  .section-head{gap:7px;margin-bottom:11px}
+  .section-head h2{font-size:15.5px}
+  .section-head .arrows{display:none}          /* mobilde oklar yerine kaydırma */
+  .section-link{font-size:11.5px}
+
+  /* yatay satırlar: parmakla kaydırma + kenara yapışma */
+  .row-scroll{
+    grid-auto-columns:44vw;gap:9px;padding-bottom:6px;
+    -webkit-overflow-scrolling:touch;scroll-snap-type:x mandatory;
+    scrollbar-width:none;
+  }
+  .row-scroll::-webkit-scrollbar{display:none}
+  .row-scroll.wide{grid-auto-columns:46vw}
+  .row-scroll>*{scroll-snap-align:start}
+  .game-art{height:104px}
+  .game-art:before{width:60px;height:60px}
+  .game-art span{font-size:34px}
+  .game-card h3{font-size:10.5px;margin:7px 5px 8px}
+  .live-card{height:158px}
+  .live-card span{font-size:32px}
+  .live-card strong{font-size:11px}
+  .live-card small{font-size:9px}
+  .tournaments{grid-auto-columns:56vw;gap:9px;-webkit-overflow-scrolling:touch;scrollbar-width:none}
+  .tournaments::-webkit-scrollbar{display:none}
+  .tourney{height:172px;padding:11px}
+  .tourney strong{font-size:15px}
+  .tourney span{font-size:30px}
+
+  /* maç satırı: dikey yığın, oranlar tam genişlik */
+  .match-list{border-radius:10px}
+  .league-head{padding:10px 12px;font-size:11.5px}
+  .match-row{grid-template-columns:1fr;gap:8px;padding:11px 12px}
+  .match-time{flex-direction:row;align-items:center;gap:7px}
+  .match-time b{font-size:12px}
+  .match-teams{gap:5px}
+  .match-team{font-size:12.5px}
+  .match-team .crest{width:19px;height:19px;font-size:8.5px}
+  .odds-grid{gap:4px}
+  .odd{padding:9px 3px;border-radius:6px}
+  .odd b{font-size:12.5px}
+  .odd small{font-size:8.5px}
+
+  /* canlı skor kartları: 2 sütun */
+  .live-score-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+  .live-score-card{padding:9px 10px;gap:7px;border-radius:10px}
+  .lsc-league{font-size:9.5px}
+  .lsc-status{font-size:8.5px}
+  .lsc-name{font-size:11px;-webkit-line-clamp:2}
+  .lsc-score{padding:3px 6px;gap:3px}
+  .lsc-score b{font-size:13px}
+  .lsc-foot{font-size:9px;padding-top:1px}
+  .live-bar{padding:8px 10px;font-size:10.5px;gap:7px}
+  .live-bar .lb-refresh{margin-left:0;width:100%;justify-content:center;padding:7px}
+
+  /* sağlayıcılar */
+  .providers{padding:13px 4px;gap:18px;font-size:12px}
+
+  /* footer */
+  .footer{grid-template-columns:1fr 1fr;gap:16px;padding:22px 0 8px}
+  .footer h3{font-size:11px;margin-bottom:10px}
+  .footer a{font-size:11.5px;margin:7px 0}
+  .footer-brand{font-size:19px}
+  .footer p{font-size:11.5px}
+  .footer-note{font-size:10px;gap:10px}
+
+  /* kupon: alt sayfa gibi */
+  .slip{
+    left:0;right:0;bottom:0;width:100%;max-height:78vh;border-radius:14px 14px 0 0;
+    border-left:0;border-right:0;border-bottom:0;
+    padding-bottom:env(safe-area-inset-bottom);
+  }
+  .slip-head{padding:12px 14px}
+  .slip-body{padding:12px 14px}
+  .slip-mini{
+    right:10px;bottom:calc(10px + env(safe-area-inset-bottom));
+    padding:10px 15px;font-size:12px;
   }
 
-  /* talebin sunucudaki durumunu sor */
-  function fetchStatus(code) {
-    var base = remote();
-    if (!base) return Promise.resolve(null);
-    return fetch(base + "/talep/" + encodeURIComponent(code))
-      .then(function (r) { return r.json(); })
-      .then(function (j) { return j && j.talep ? j.talep : null; })
-      .catch(function () { return null; });
+  /* modal: tam genişlik alt sayfa */
+  .modal{padding:0;place-items:end stretch}
+  .modal-box{
+    width:100%;max-height:88vh;border-radius:14px 14px 0 0;
+    padding:18px 16px calc(18px + env(safe-area-inset-bottom));
+    animation:sheetUp .2s ease;
   }
+  @keyframes sheetUp{from{transform:translateY(24px);opacity:.6}to{transform:none;opacity:1}}
 
-  /* ==========================================================================
-     HAVALE HESABI — buradan değiştirilir
-     ibanRaw: TR + 24 hane (toplam 26 karakter, TR IBAN standardı)
-     ========================================================================== */
-  var DEFAULT_PAYEE = {
-    holder: "Umut Turan",
-    bank: "Yapı Kredi",
-    ibanRaw: "TR1213123131313131"
-  };
+  /* dokunma hedefleri en az 40px */
+  .side-link{padding:11px 12px;font-size:13px}
+  .sport-tile{height:58px}
+  .chip,.sport-tab,.cat-row button,.prov-filter button{padding:8px 13px;font-size:11.5px}
+  .arrow{width:34px;height:34px}
+}
 
-  /* ibanRaw -> "TR12 1312 3131 3131 31" biçimi */
-  function fmtIban(raw) {
-    var r = String(raw || "").replace(/\s+/g, "").toUpperCase();
-    return r.replace(/(.{4})/g, "$1 ").trim();
-  }
+/* ==========================================================================
+   KÜÇÜK TELEFON — 430px altı
+   ========================================================================== */
+@media(max-width:430px){
+  .brand{font-size:17px}
+  .top-right .icon-btn{display:none}
+  .balance{display:none}
+  .action-btn.primary{padding:0 10px}
+  .demo-strip{font-size:9px;padding:0 6px;height:28px}
+  .demo-strip .dot{display:none}
+  .content{padding-top:10px;gap:20px}
+  .hero{padding:18px 15px}
+  .hero h1{font-size:23px}
+  .hero p{font-size:12px}
+  .hero .btn{width:100%;flex:1 1 100%}
+  .row-scroll{grid-auto-columns:52vw}
+  .row-scroll.wide{grid-auto-columns:56vw}
+  .tournaments{grid-auto-columns:68vw}
+  .live-score-grid{grid-template-columns:1fr}
+  .footer{grid-template-columns:1fr;gap:14px}
+  .section-head h2{font-size:14.5px}
+  .odd{padding:10px 3px}
+}
 
-  function payee() {
-    var c = readJSON(KEY_CFG, {});
-    return {
-      holder: c.holder || DEFAULT_PAYEE.holder,
-      bank: c.bank || DEFAULT_PAYEE.bank,
-      ibanRaw: c.ibanRaw || DEFAULT_PAYEE.ibanRaw,
-      iban: fmtIban(c.ibanRaw || DEFAULT_PAYEE.ibanRaw)
-    };
-  }
+/* ==========================================================================
+   ÇOK KÜÇÜK — 360px altı (iPhone SE vb.)
+   ========================================================================== */
+@media(max-width:360px){
+  .brand{font-size:15px}
+  .action-btn{font-size:10.5px;padding:0 8px}
+  .hero h1{font-size:20px}
+  .row-scroll{grid-auto-columns:60vw}
+  .row-scroll.wide{grid-auto-columns:64vw}
+}
 
-  /* ---------- yardımcılar ---------- */
-  function money(n) {
-    return "₺" + Number(n || 0).toLocaleString("tr-TR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-  }
-  function readJSON(k, fb) {
-    try { var v = JSON.parse(localStorage.getItem(k) || "null"); return v === null ? fb : v; }
-    catch (e) { return fb; }
-  }
-  function writeJSON(k, v) {
-    try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {}
-  }
+/* ==========================================================================
+   YATAY TELEFON — kısa ekran
+   ========================================================================== */
+@media(max-height:460px) and (orientation:landscape){
+  .sidebar{padding-top:8px}
+  .slip{max-height:92vh}
+  .modal-box{max-height:94vh}
+}
 
-  function balance() {
-    var v = localStorage.getItem(KEY_BAL);
-    return v === null ? 0 : parseFloat(v) || 0;
-  }
-  function setBalance(v) {
-    localStorage.setItem(KEY_BAL, String(Math.round(v * 100) / 100));
-    broadcast();
-  }
-  function addTx(tx) {
-    var list = readJSON(KEY_TX, []);
-    list.unshift(tx);
-    if (list.length > 200) list.length = 200;
-    writeJSON(KEY_TX, list);
-  }
-  function requests() { return readJSON(KEY_REQ, []); }
-  function saveRequests(r) { writeJSON(KEY_REQ, r); }
+/* dokunmatik cihazlarda hover efektlerini kapat (yapışık kalmasın) */
+@media(hover:none){
+  .game-card:hover,.live-card:hover,.tourney:hover,.table-card:hover,.promo:hover,
+  .live-score-card:hover{transform:none;box-shadow:none;border-color:var(--line)}
+  .odd:hover{background:var(--panel-2);border-color:transparent;color:inherit}
+  .side-link:hover{background:var(--panel);border-color:transparent}
+}
 
-  /* sayfalar arası bakiye güncellemesi */
-  function broadcast() {
-    try {
-      window.dispatchEvent(new CustomEvent("op:balance"));
-    } catch (e) {}
-    document.querySelectorAll("#balanceValue, #walletValue, [data-balance]").forEach(function (el) {
-      el.textContent = money(balance());
-    });
-  }
+@media(prefers-reduced-motion:reduce){
+  *{animation:none!important;transition:none!important;scroll-behavior:auto!important}
+}
 
-  function cfg() { return readJSON(KEY_CFG, { endpoint: "" }); }
-  function saveCfg(c) { writeJSON(KEY_CFG, c); }
+/* ==========================================================================
+   CANLI SKOR KARTLARI (assets/live-scores.js üretir)
+   ========================================================================== */
+.live-score-grid{
+  display:grid;grid-template-columns:repeat(auto-fill,minmax(232px,1fr));gap:11px;
+}
+.live-score-card{
+  position:relative;border:1px solid var(--line);border-radius:12px;background:var(--panel);
+  padding:12px 13px;display:flex;flex-direction:column;gap:10px;transition:.18s;overflow:hidden;
+}
+.live-score-card:hover{border-color:var(--line-2);background:#191a20}
+.live-score-card.is-live{border-color:var(--brand-line);background:linear-gradient(180deg,rgba(230,58,67,.07),transparent 55%),var(--panel)}
+.lsc-top{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.lsc-league{
+  font-size:10.5px;font-weight:700;color:var(--muted-2);letter-spacing:.02em;
+  overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0;
+}
+.lsc-status{
+  display:flex;align-items:center;gap:5px;font-size:9.5px;font-weight:800;
+  letter-spacing:.04em;color:var(--muted);flex:0 0 auto;
+}
+.lsc-status i{width:5px;height:5px;border-radius:50%;background:var(--brand);animation:pulse 2s infinite}
+.live-score-card.is-live .lsc-status{color:#ff8b91}
+.lsc-body{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:8px}
+.lsc-team{min-width:0}
+.lsc-team-right{text-align:right}
+.lsc-name{
+  font-size:12.5px;font-weight:700;line-height:1.3;color:#e6e7ea;
+  display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;
+}
+.lsc-score{
+  display:flex;align-items:center;gap:4px;font-variant-numeric:tabular-nums;
+  background:var(--panel-2);border-radius:7px;padding:5px 9px;
+}
+.lsc-score b{font-size:15px;font-weight:900;letter-spacing:-.02em}
+.lsc-score span{color:var(--muted-2);font-size:11px}
+.live-score-card.is-live .lsc-score{background:var(--brand-soft)}
+.live-score-card.is-live .lsc-score b{color:#fff}
+.lsc-foot{
+  display:flex;justify-content:space-between;align-items:center;gap:8px;
+  font-size:10px;color:var(--muted-2);font-weight:600;padding-top:2px;
+  border-top:1px solid rgba(44,46,54,.5);
+}
+.lsc-badges{position:absolute;top:9px;right:9px;display:none}
+.lsc-badges img{width:1px;height:1px;opacity:0}
 
-  /* 6 haneli talep kodu */
-  function requestCode() {
-    var n = String(Math.floor(100000 + Math.random() * 900000));
-    return n.slice(0, 3) + "-" + n.slice(3);
-  }
+/* canlı skor durum çubuğu */
+.live-bar{
+  display:flex;align-items:center;gap:10px;flex-wrap:wrap;
+  padding:9px 13px;border-radius:var(--r-sm);background:var(--panel);
+  border:1px solid var(--line);font-size:11.5px;color:var(--muted);
+}
+.live-bar .lb-dot{width:6px;height:6px;border-radius:50%;background:var(--green);flex:0 0 auto}
+.live-bar.is-fallback{border-color:#6b5a2a;background:#221d10;color:#e0c98f}
+.live-bar.is-fallback .lb-dot{background:var(--amber)}
+.live-bar b{color:#fff;font-weight:700}
+.live-bar .lb-refresh{
+  margin-left:auto;display:flex;align-items:center;gap:6px;font-size:11px;font-weight:700;
+  color:var(--muted);padding:5px 10px;border-radius:6px;background:var(--panel-2);transition:.15s;
+}
+.live-bar .lb-refresh:hover{background:var(--panel-3);color:#fff}
+.live-bar .lb-refresh.spin svg{animation:spin .8s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.live-empty{
+  padding:28px 18px;text-align:center;color:var(--muted-2);font-size:12.5px;
+  border:1px dashed var(--line-2);border-radius:var(--r);line-height:1.6;
+}
 
-  /* ---------- yatırım talebi ---------- */
-  function createRequest(amount, method, extra, tur) {
-    extra = extra || {};
-    var req = {
-      tur: tur === "cek" ? "cek" : "yatirim",
-      code: requestCode(),
-      amount: Math.round(amount * 100) / 100,
-      method: method,
-      sender: extra.sender || "",
-      iban: extra.iban || "",
-      ref: extra.ref || "",
-      status: "pending",       // pending | approved | rejected
-      createdAt: Date.now(),
-      user: (function () {
-        try {
-          var u = JSON.parse(localStorage.getItem("op_user") || "null");
-          return u ? { name: u.name, email: u.email, phone: u.phone } : null;
-        } catch (e) { return null; }
-      })()
-    };
-    var all = requests();
-    all.unshift(req);
-    if (all.length > 100) all.length = 100;
-    saveRequests(all);
-    req._remote = postRequest(req);   // sunucuya yolla (varsa)
-    return req;
-  }
+/* --- maç listesi: tarih ayırıcı başlığı (Bugün / Yarın / 17 Aralık) --- */
+.day-head{
+  font-size:12px;
+  font-weight:800;
+  letter-spacing:.04em;
+  text-transform:uppercase;
+  color:#8b93a7;
+  padding:14px 2px 2px;
+  margin-top:4px;
+  border-top:1px solid rgba(255,255,255,.06);
+}
+.day-head:first-child{border-top:0;margin-top:0;padding-top:2px}
 
-  /* Telegram'a onay bildirimi */
-  function notifyTelegram(req) {
-    var c = cfg();
-    var u = req.user || {};
-    var text =
-      "💰 *YATIRIM BİLDİRİMİ*\n" +
-      "━━━━━━━━━━━━━━━━\n" +
-      "*Gönderen:* " + (req.sender || u.name || "—") + "\n" +
-      "*Tutar:* " + money(req.amount) + "\n" +
-      "*Yöntem:* " + req.method + "\n" +
-      (req.ref ? "*Referans:* " + req.ref + "\n" : "") +
-      "━━━━━━━━━━━━━━━━\n" +
-      "*Giden hesap:*\n" +
-      payee().holder + "\n" +
-      payee().bank + "\n" +
-      "`" + payee().ibanRaw + "`\n" +
-      "━━━━━━━━━━━━━━━━\n" +
-      (u.email ? "Üye: " + u.email + "\n" : "") +
-      (u.phone ? "Tel: +90 " + u.phone + "\n" : "") +
-      "\n*Talep kodu:* `" + req.code + "`\n\n" +
-      "Parayı kontrol ettiysen:\n" +
-      "✅ `/onayla " + req.code + "`\n" +
-      "❌ `/reddet " + req.code + "`";
+/* --- ek bahis türleri (Alt/Üst, KG, İY, Handikap...) --- */
+.mk{margin:0 0 10px}
+.mk>summary{
+  list-style:none;cursor:pointer;display:flex;align-items:center;justify-content:space-between;gap:10px;
+  padding:8px 12px;border-radius:10px;background:rgba(255,255,255,.04);
+  border:1px dashed rgba(255,255,255,.12);font-size:12px;font-weight:700;color:#a8b0c0;
+}
+.mk>summary::-webkit-details-marker{display:none}
+.mk>summary:hover{background:rgba(255,255,255,.07);color:#e8eaed}
+.mk>summary small{font-weight:500;color:#6f7787;font-size:10.5px}
+.mk[open]>summary{border-style:solid;border-color:rgba(255,255,255,.18);color:#e8eaed}
+.mk-govde{padding:8px 0 2px;display:grid;gap:10px}
+.mk-tur{display:grid;gap:6px}
+.mk-ad{font-size:10.5px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:#6f7787;padding-left:2px}
+.mk-secim{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:6px}
+.odd-alt{
+  display:flex;flex-direction:column;align-items:center;gap:2px;
+  padding:7px 6px;border-radius:9px;border:1px solid rgba(255,255,255,.10);
+  background:rgba(255,255,255,.03);cursor:pointer;transition:.12s;
+}
+.odd-alt:hover{background:rgba(255,255,255,.09);border-color:rgba(255,255,255,.22)}
+.odd-alt small{font-size:10px;color:#8b94a3;line-height:1.2;text-align:center}
+.odd-alt b{font-size:13px;color:#e8eaed}
+.odd-alt.is-picked{background:rgba(47,95,189,.30);border-color:#2f5fbd}
 
-    // Talep zaten yönetim paneline düştü (localStorage). Telegram opsiyonel.
-    if (!c.endpoint) {
-      console.info("[cüzdan] talep panele kaydedildi; Telegram kapalı");
-      return Promise.resolve({ ok: false, skipped: true, text: text });
-    }
-    return fetch(c.endpoint, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ kind: "deposit", data: req, code: req.code, text: text })
-    })
-      .then(function (r) { return r.json().catch(function () { return {}; }); })
-      .then(function (j) { return j.ok === false ? { ok: false, error: j.error } : { ok: true }; })
-      .catch(function (e) { return { ok: false, error: e.message }; });
-  }
+/* ==========================================================================
+   SLOT MOTORU
+   ========================================================================== */
+.slot-motor{
+  --sm-bg:#12131a;--sm-cell:#1b1d26;--sm-line:#2e3140;
+  border-radius:var(--r-lg);overflow:hidden;
+  background:linear-gradient(160deg,#1a1226,#101218 55%,#141a26);
+  border:1px solid var(--line-2);
+  box-shadow:0 24px 60px rgba(0,0,0,.55), inset 0 1px 0 rgba(255,255,255,.05);
+  max-width:560px;margin:0 auto;
+}
+.sm-cerceve{padding:14px}
 
-  /* ---------- onay işleme (sunucudan gelen) ---------- */
-  var EXPIRY_MS = 15 * 60 * 1000;   // talep 15 dakika geçerli
+/* üst bilgi */
+.sm-ust{
+  display:flex;gap:8px;margin-bottom:12px;
+}
+.sm-ust>div{
+  flex:1;background:rgba(0,0,0,.35);border:1px solid var(--sm-line);
+  border-radius:var(--r-sm);padding:8px 12px;text-align:center;
+}
+.sm-ust span{display:block;font-size:9.5px;font-weight:800;letter-spacing:.1em;color:var(--muted-2);margin-bottom:2px}
+.sm-ust b{font-size:16px;font-weight:900;color:#fff;font-variant-numeric:tabular-nums}
+.sm-kazanc b{color:#ffd166;transition:transform .2s}
+.sm-kazanc-var{transform:scale(1.18);text-shadow:0 0 18px rgba(255,209,102,.8)}
 
-  function applyDecision(code, approved) {
-    var all = requests();
-    var i = all.findIndex(function (r) { return r.code === code; });
-    if (i === -1) return { ok: false, error: "Talep bulunamadı" };
-    if (all[i].status !== "pending") return { ok: false, error: "Bu talep zaten işlenmiş" };
-    if (Date.now() - all[i].createdAt > EXPIRY_MS) {
-      all[i].status = "expired";
-      saveRequests(all);
-      return { ok: false, error: "Talebin süresi doldu" };
-    }
+/* makaralar */
+.sm-makara{
+  position:relative;display:grid;grid-template-columns:repeat(5,1fr);gap:5px;
+  background:linear-gradient(180deg,#0a0b10,#151822);
+  border:2px solid var(--sm-line);border-radius:var(--r);padding:5px;
+  box-shadow:inset 0 0 40px rgba(0,0,0,.7);
+}
+.sm-makara-kolon{
+  display:grid;grid-template-rows:repeat(3,1fr);gap:5px;overflow:hidden;
+  border-radius:var(--r-sm);
+}
+.sm-sembol{
+  position:relative;display:flex;flex-direction:column;
+  align-items:center;justify-content:center;gap:1px;
+  min-height:66px;border-radius:var(--r-sm);
+  background:radial-gradient(circle at 50% 30%, var(--sm-cell), #101218 80%);
+  border:1px solid rgba(255,255,255,.06);
+  transition:transform .15s, box-shadow .2s, border-color .2s;
+}
+.sm-ikon{
+  font-size:26px;font-weight:900;line-height:1;color:var(--renk);
+  text-shadow:0 2px 10px rgba(0,0,0,.6);
+}
+.sm-ad{font-size:7.5px;font-weight:700;letter-spacing:.04em;color:var(--muted-2);text-transform:uppercase}
+.sm-sembol[data-sym="ELMAS"] .sm-ikon,
+.sm-sembol[data-sym="SCATTER"] .sm-ikon{font-size:29px}
 
-    all[i].status = approved ? "approved" : "rejected";
-    all[i].decidedAt = Date.now();
-    saveRequests(all);
+/* kazanan hücre */
+.sm-sembol.sm-kazandi{
+  border-color:#ffd166;
+  box-shadow:0 0 0 2px rgba(255,209,102,.7), 0 0 24px rgba(255,209,102,.55);
+  transform:scale(1.05);
+  z-index:2;
+  animation:smNabiz .55s ease-in-out 3;
+}
+@keyframes smNabiz{
+  0%,100%{box-shadow:0 0 0 2px rgba(255,209,102,.7),0 0 24px rgba(255,209,102,.55)}
+  50%{box-shadow:0 0 0 3px rgba(255,209,102,1),0 0 38px rgba(255,209,102,.9)}
+}
 
-    var cekimMi = all[i].tur === "cek";
+/* dönme animasyonu */
+.sm-makara-kolon.sm-donuyor{
+  animation:smDon linear 1;
+}
+@keyframes smDon{
+  0%{transform:translateY(0)}
+  100%{transform:translateY(-8%)}
+}
+.sm-makara-kolon.sm-donuyor .sm-sembol{animation:smBulanik .09s linear infinite}
+@keyframes smBulanik{
+  0%{filter:blur(0)}
+  50%{filter:blur(1.6px)}
+  100%{filter:blur(0)}
+}
 
-    if (approved) {
-      if (cekimMi) {
-        // çekim onaylandı: bakiye zaten düşülmüştü, sadece geçmişi işaretle
-        addTx({
-          type: "withdraw",
-          ico: "⇪",
-          name: "Çekim · " + (all[i].method || "Havale"),
-          date: new Date().toLocaleString("tr-TR"),
-          amount: "−" + money(all[i].amount),
-          status: "TAMAMLANDI"
-        });
-      } else {
-        setBalance(balance() + all[i].amount);
-        addTx({
-          type: "deposit",
-          ico: "▣",
-          name: "Yatırım · " + all[i].method,
-          date: new Date().toLocaleString("tr-TR"),
-          amount: "+" + money(all[i].amount),
-          status: "TAMAMLANDI"
-        });
-      }
-    } else if (cekimMi) {
-      // çekim reddedildi: tutarı bakiyeye geri ver
-      setBalance(balance() + all[i].amount);
-      addTx({
-        type: "deposit",
-        ico: "↩",
-        name: "Çekim reddi · iade",
-        date: new Date().toLocaleString("tr-TR"),
-        amount: "+" + money(all[i].amount),
-        status: "İADE"
-      });
-    }
-    renderWallet();
-    return { ok: true, status: all[i].status };
-  }
+/* kazanan hat çizgisi */
+.sm-hat-cizgi{
+  position:absolute;inset:0;pointer-events:none;opacity:0;transition:opacity .25s;
+}
+.sm-hat-cizgi.sm-goster{opacity:1}
+.sm-hat-cizgi svg{width:100%;height:100%}
 
-  /* ---------- bekleyen talebi iptal et ---------- */
-  function cancelRequest(code) {
-    var all = requests();
-    var i = all.findIndex(function (r) { return r.code === code; });
-    if (i === -1) return { ok: false, error: "Talep bulunamadı" };
-    if (all[i].status !== "pending") return { ok: false, error: "Bu talep zaten işlenmiş" };
-    all[i].status = "cancelled";
-    all[i].decidedAt = Date.now();
-    saveRequests(all);
-    renderWallet();
-    return { ok: true };
-  }
+/* mesaj */
+.sm-mesaj{
+  min-height:22px;margin:10px 0 8px;text-align:center;
+  font-size:12.5px;font-weight:700;color:var(--muted);letter-spacing:.01em;
+}
+.sm-mesaj.sm-kazanc{color:#ffd166;font-size:14px;text-shadow:0 0 20px rgba(255,209,102,.5)}
+.sm-mesaj.sm-bedava{color:#5bc7e0;animation:smBedava 1s ease-in-out infinite}
+.sm-mesaj.sm-uyari{color:#e0556b}
+@keyframes smBedava{0%,100%{opacity:1}50%{opacity:.55}}
 
-  /* ---------- çekim talebi (bakiyeden düşer, sunucuya gider) ---------- */
-  function createWithdraw(amount, method, extra) {
-    amount = Math.round(Number(amount) * 100) / 100;
-    if (!amount || amount < 1) return { ok: false, error: "Geçersiz tutar" };
-    if (amount > balance()) return { ok: false, error: "Bakiyenden fazla çekemezsin" };
+/* alt bar */
+.sm-alt{display:flex;gap:7px;align-items:stretch}
+.sm-bahis{
+  display:flex;align-items:center;gap:0;
+  background:rgba(0,0,0,.4);border:1px solid var(--sm-line);border-radius:var(--r-sm);
+  overflow:hidden;flex:0 0 auto;
+}
+.sm-bahis button{
+  width:34px;height:44px;background:transparent;border:0;color:var(--muted);
+  font-size:17px;font-weight:800;cursor:pointer;transition:.12s;
+}
+.sm-bahis button:hover{background:rgba(255,255,255,.08);color:#fff}
+.sm-bahis button:active{transform:scale(.92)}
+.sm-bahis b{
+  min-width:70px;text-align:center;font-size:13.5px;font-weight:900;color:#fff;
+  font-variant-numeric:tabular-nums;
+}
+.sm-cevir{
+  flex:1;height:44px;border:0;border-radius:var(--r-sm);cursor:pointer;
+  background:linear-gradient(180deg,#f0444d,#c41f2b);
+  color:#fff;font-size:14px;font-weight:900;letter-spacing:.08em;
+  box-shadow:0 4px 16px rgba(230,58,67,.45), inset 0 1px 0 rgba(255,255,255,.25);
+  transition:.15s;
+}
+.sm-cevir:hover:not(:disabled){transform:translateY(-1px);box-shadow:0 7px 22px rgba(230,58,67,.6)}
+.sm-cevir:active:not(:disabled){transform:translateY(1px) scale(.99)}
+.sm-cevir:disabled{opacity:.6;cursor:default}
+.sm-oto{
+  width:52px;height:44px;border-radius:var(--r-sm);cursor:pointer;
+  background:rgba(255,255,255,.06);border:1px solid var(--sm-line);
+  color:var(--muted);font-size:11px;font-weight:800;letter-spacing:.05em;transition:.15s;
+}
+.sm-oto:hover{background:rgba(255,255,255,.12);color:#fff}
+.sm-oto.sm-aktif{background:#1fbf74;border-color:#1fbf74;color:#fff;box-shadow:0 0 18px rgba(31,191,116,.6)}
 
-    var req = createRequest(amount, method || "Havale / EFT", extra || {}, "cek");
-    setBalance(balance() - amount);          // önce düş
-    addTx({
-      type: "withdraw",
-      ico: "⇪",
-      name: "Çekim talebi · onay bekliyor",
-      date: new Date().toLocaleString("tr-TR"),
-      amount: "−" + money(amount),
-      status: "BEKLİYOR"
-    });
-    renderWallet();
-    return { ok: true, req: req };
-  }
+.sm-bilgi{
+  margin-top:8px;text-align:center;font-size:10px;font-weight:600;
+  letter-spacing:.05em;color:var(--muted-2);text-transform:uppercase;
+}
 
-  /* ---------- süresi dolan talepleri temizle ---------- */
-  function expireOld() {
-    var all = requests(), changed = false;
-    all.forEach(function (r) {
-      if (r.status === "pending" && Date.now() - r.createdAt > EXPIRY_MS) {
-        r.status = "expired"; changed = true;
-      }
-    });
-    if (changed) saveRequests(all);
-  }
+/* mobil */
+@media (max-width:640px){
+  .sm-cerceve{padding:10px}
+  .sm-sembol{min-height:54px}
+  .sm-ikon{font-size:21px}
+  .sm-ad{font-size:6.5px}
+  .sm-ust b{font-size:14px}
+  .sm-cevir{font-size:12.5px;height:42px}
+  .sm-bahis button{width:30px;height:42px}
+  .sm-bahis b{min-width:60px;font-size:12.5px}
+  .sm-oto{width:46px;height:42px}
+}
 
-  /* ---------- sunucudaki kararı çek ---------- */
-  function pollDecisions() {
-    var base = remote();          // varsayılan API dahil
-    if (!base) return Promise.resolve({ checked: 0 });
-    var pend = requests().filter(function (r) { return r.status === "pending"; });
-    if (!pend.length) return Promise.resolve({ checked: 0 });
-    var jobs = pend.map(function (r) {
-      return fetch(base + "/durum?kod=" + encodeURIComponent(r.code), { method: "GET" })
-        .then(function (res) { return res.json(); })
-        .then(function (j) {
-          if (j && j.ok && j.decided && j.decision) {
-            applyDecision(r.code, !!j.decision.approved);
-            return true;
-          }
-          return false;
-        })
-        .catch(function () { return false; });
-    });
-    return Promise.all(jobs).then(function (arr) {
-      return { checked: arr.length, applied: arr.filter(Boolean).length };
-    });
-  }
-
-  /* ======================================================================
-     ARAYÜZ — yatırım modalı
-     ====================================================================== */
-  var METHODS = [
-    { id: "kart", label: "Kredi / Banka Kartı", ico: "▣", min: 50, max: 20000 },
-    { id: "havale", label: "Havale / EFT", ico: "↔", min: 100, max: 50000 },
-    { id: "kripto", label: "Dijital Varlık", ico: "◉", min: 200, max: 100000 }
-  ];
-  var QUICK = [100, 250, 500, 1000, 2500, 5000];
-
-  function depositModalHTML() {
-    var pending = requests().filter(function (r) { return r.status === "pending"; });
-    var pendNote = pending.length
-      ? '<div class="dep-pending">⏳ Onay bekleyen ' + pending.length + ' talebin var. Yeni talep göndermeden önce onaylanmasını bekle.</div>'
-      : "";
-
-    return '' +
-    '<p class="modal-note" style="margin-top:0">Aşağıdaki hesaba havale/EFT yap, sonra formu doldur. ' +
-      'Ödeme hesabımıza ulaştığında kontrol edilip bakiyene eklenir.</p>' +
-    pendNote +
-    '<div class="dep-bal"><span>Mevcut bakiye</span><b data-balance>' + money(balance()) + '</b></div>' +
-
-    /* --- havale bilgi kartı --- */
-    '<div class="pay-box">' +
-      '<div class="pay-head">💳 Havale / EFT ile yatır</div>' +
-      '<div class="pay-row"><span>Hesap sahibi</span><b>' + payee().holder + '</b></div>' +
-      '<div class="pay-row"><span>Banka</span><b>' + payee().bank + '</b></div>' +
-      '<div class="pay-row iban"><span>IBAN</span>' +
-        '<b id="payIban">' + payee().iban + '</b>' +
-        '<button type="button" class="pay-copy" id="copyIban">KOPYALA</button>' +
-      '</div>' +
-      '<p class="pay-note">⚠️ Açıklama alanına <b>kullanıcı adını / e-postanı</b> yaz, eşleştirme buna göre yapılır.</p>' +
-    '</div>' +
-
-    '<div class="modal-label">Gönderen kişinin adı soyadı</div>' +
-    '<input class="dep-input" id="depSender" type="text" placeholder="Örn: Umut Turan" autocomplete="name">' +
-
-    '<div class="modal-label">Tutar</div>' +
-    '<div class="dep-quick" id="depQuick">' +
-      QUICK.map(function (v) { return '<button type="button" data-amt="' + v + '">' + v.toLocaleString("tr-TR") + '</button>'; }).join("") +
-    '</div>' +
-    '<div class="dep-amount">' +
-      '<span>₺</span>' +
-      '<input id="depAmount" type="text" inputmode="numeric" placeholder="0" autocomplete="off">' +
-    '</div>' +
-
-    '<div class="modal-label">Dekont / işlem referansı <small style="font-weight:600;color:var(--muted-2)">(isteğe bağlı)</small></div>' +
-    '<input class="dep-input" id="depRef" type="text" placeholder="Örn: 1234567890" autocomplete="off">' +
-
-    '<div class="field-err" id="depErr"></div>' +
-
-    '<button class="btn btn-primary" id="depSubmit" style="width:100%;height:46px;margin-top:14px">YATIRIM BİLDİRİMİ GÖNDER</button>' +
-    '<p class="modal-note" style="margin-top:10px">Bildirim gönderince bakiyen değişmez. Ödemeni kontrol edip onayladığımızda tutar hesabına eklenir.</p>';
-  }
-
-  function bindDepositModal(root) {
-    if (!root) return;
-    var amountEl = root.querySelector("#depAmount");
-    var senderEl = root.querySelector("#depSender");
-    var refEl = root.querySelector("#depRef");
-    var errEl = root.querySelector("#depErr");
-    var submit = root.querySelector("#depSubmit");
-
-    /* IBAN kopyala */
-    var copyBtn = root.querySelector("#copyIban");
-    if (copyBtn) {
-      copyBtn.addEventListener("click", function () {
-        var done = function () {
-          copyBtn.textContent = "KOPYALANDI ✓";
-          setTimeout(function () { copyBtn.textContent = "KOPYALA"; }, 1800);
-        };
-        if (navigator.clipboard && navigator.clipboard.writeText) {
-          navigator.clipboard.writeText(payee().ibanRaw).then(done).catch(done);
-        } else {
-          var t = document.createElement("textarea");
-          t.value = payee().ibanRaw; document.body.appendChild(t); t.select();
-          try { document.execCommand("copy"); } catch (e) {}
-          document.body.removeChild(t); done();
-        }
-      });
-    }
-
-    function fmtInput() {
-      var d = amountEl.value.replace(/[^\d]/g, "").slice(0, 7);
-      amountEl.value = d ? Number(d).toLocaleString("tr-TR") : "";
-    }
-    function setErr(m) { if (errEl) errEl.textContent = m || ""; }
-
-    root.querySelector("#depQuick").addEventListener("click", function (e) {
-      var b = e.target.closest("[data-amt]");
-      if (!b) return;
-      amountEl.value = Number(b.dataset.amt).toLocaleString("tr-TR");
-      setErr("");
-    });
-
-    amountEl.addEventListener("input", function () { fmtInput(); setErr(""); });
-    senderEl.addEventListener("input", function () { setErr(""); });
-
-    submit.addEventListener("click", function () {
-      var val = parseFloat(String(amountEl.value).replace(/[^\d]/g, "")) || 0;
-      var sender = (senderEl.value || "").trim();
-
-      if (sender.length < 5 || sender.indexOf(" ") === -1) {
-        setErr("Gönderen kişinin adı ve soyadını yaz");
-        senderEl.focus();
-        return;
-      }
-      if (!val) { setErr("Bir tutar gir"); amountEl.focus(); return; }
-      if (val < 50) { setErr("En az " + money(50)); return; }
-      if (val > 100000) { setErr("En fazla " + money(100000)); return; }
-
-      var openReq = requests().filter(function (r) { return r.status === "pending"; });
-      if (openReq.length >= 3) {
-        setErr("Aynı anda en fazla 3 bekleyen bildirim olabilir.");
-        return;
-      }
-
-      submit.disabled = true;
-      submit.textContent = "GÖNDERİLİYOR…";
-
-      var req = createRequest(val, "Havale / EFT", {
-        sender: sender,
-        ref: (refEl.value || "").trim()
-      });
-
-      Promise.all([req._remote || Promise.resolve(null), notifyTelegram(req)])
-        .then(function (out) {
-          submit.disabled = false;
-          submit.textContent = "YATIRIM BİLDİRİMİ GÖNDER";
-          renderWallet();
-          showRequestSent(req, out[0], out[1]);
-        });
-    });
-  }
-
-  function showRequestSent(req, remoteResult, tgResult) {
-    var box = document.getElementById("modalContent");
-    if (!box) return;
-    var okMsg;
-    if (remoteResult && remoteResult.ok && remoteResult.remote) {
-      okMsg = '<p class="dep-ok">✅ Bildirimin yönetime ulaştı. Onaylandığında tutar hesabına eklenir.</p>';
-    } else if (remoteResult && remoteResult.remote) {
-      okMsg = '<p class="dep-warn">⚠️ Sunucuya iletilemedi (' + (remoteResult.error || "bağlantı yok") + '). ' +
-              'Talep bu cihaza kaydedildi; kod: <b>' + req.code + '</b></p>';
-    } else if (tgResult && tgResult.ok) {
-      okMsg = '<p class="dep-ok">✅ Bildirim yönetime ulaştı. Onaylandığında tutar hesabına eklenir.</p>';
-    } else {
-      okMsg = '<p class="dep-ok">✅ Bildirimin kaydedildi. Ödemen kontrol edilip onaylanınca tutar hesabına eklenir.</p>';
-    }
-
-    box.innerHTML =
-      '<div class="dep-sent">' +
-        '<div class="dep-sent-ico">⏳</div>' +
-        '<h3>Talebin alındı</h3>' +
-        '<p>Yatırım talebin onay bekliyor. Bu sırada bakiyen değişmez.</p>' +
-        '<div class="dep-code"><span>TALEP KODU</span><b>' + req.code + '</b></div>' +
-        '<div class="dep-sent-row"><span>Tutar</span><b>' + money(req.amount) + '</b></div>' +
-        '<div class="dep-sent-row"><span>Yöntem</span><b>' + req.method + '</b></div>' +
-        (req.sender ? '<div class="dep-sent-row"><span>Gönderen</span><b>' + req.sender + '</b></div>' : '') +
-        okMsg +
-      '</div>' +
-      '<button class="btn" id="depDone" style="width:100%;height:42px;margin-top:12px">KAPAT</button>';
-    var d = box.querySelector("#depDone");
-    if (d) d.addEventListener("click", function () {
-      var m = document.getElementById("modal");
-      if (m) m.classList.remove("open");
-    });
-  }
-
-  /* ======================================================================
-     ARAYÜZ — cüzdan ve talep listesi
-     ====================================================================== */
-  function renderWallet() {
-    document.querySelectorAll("#walletValue, [data-balance]").forEach(function (el) {
-      el.textContent = money(balance());
-    });
-    var pend = requests().filter(function (r) { return r.status === "pending"; });
-    var host = document.getElementById("pendingBox");
-    if (!host) return;
-    if (!pend.length) { host.innerHTML = ""; host.style.display = "none"; return; }
-    host.style.display = "block";
-    host.innerHTML =
-      '<div class="pend-head">⏳ Onay bekleyen talepler (' + pend.length + ')</div>' +
-      pend.map(function (r) {
-        return '<div class="pend-row">' +
-          '<span class="pend-code">' + r.code + '</span>' +
-          '<span class="pend-amt">' + money(r.amount) + '</span>' +
-          '<span class="pend-m">' + r.method + '</span>' +
-          '<span class="pend-st">ONAY BEKLİYOR</span>' +
-        '</div>';
-      }).join("");
-  }
-
-  function renderRequests() {
-    renderWallet();
-    var host = document.getElementById("txList");
-    if (!host || !document.getElementById("txFromWallet")) return;
-    /* hesap.html'in kendi listesi varsa oraya karışmayız */
-  }
-
-  /* ======================================================================
-     ARAYÜZ — cüzdan ayarları (gönderim adresi)
-     ====================================================================== */
-  function settingsHTML() {
-    var c = cfg();
-    var p = payee();
-    return '' +
-      '<p class="modal-note" style="margin-top:0">Havale ile yatırımda paranın gönderileceği hesap ve Telegram gönderim adresi.</p>' +
-
-      '<div class="modal-label">Hesap sahibi</div>' +
-      '<input class="dep-input" id="walHolder" type="text" placeholder="Ad Soyad" value="' + (p.holder || "") + '">' +
-
-      '<div class="modal-label">Banka</div>' +
-      '<input class="dep-input" id="walBank" type="text" placeholder="Banka adı" value="' + (p.bank || "") + '">' +
-
-      '<div class="modal-label">IBAN</div>' +
-      '<input class="dep-input" id="walIban" type="text" placeholder="TR00 0000 0000 0000 0000 0000 00" value="' + (p.iban || "") + '">' +
-      '<p class="modal-note" style="margin-top:-6px">TR ile başlayan 26 haneli IBAN. Boşluklar otomatik temizlenir.</p>' +
-
-      '<div class="modal-label">Telegram gönderim adresi (HTTPS)</div>' +
-      '<input class="dep-input" id="walEndpoint" type="url" placeholder="https://ornek.workers.dev" value="' + (c.endpoint || "") + '">' +
-
-      '<button class="btn btn-primary" id="walSave" style="width:100%;height:42px;margin-top:6px">KAYDET</button>' +
-      '<a href="api-kurulum.html" class="btn btn-ghost" style="display:flex;width:100%;height:38px;align-items:center;justify-content:center;margin-top:8px;font-size:11.5px">⚙️ Worker nasıl kurulur? (adım adım)</a>' +
-      '<p class="modal-note" style="margin-top:10px">Bu bilgiler yalnızca bu tarayıcıda saklanır.</p>';
-  }
-
-  function bindSettings(root) {
-    if (!root) return;
-    var save = root.querySelector("#walSave");
-    if (!save) return;
-    save.addEventListener("click", function () {
-      var holder = (root.querySelector("#walHolder").value || "").trim();
-      var bank = (root.querySelector("#walBank").value || "").trim();
-      var iban = (root.querySelector("#walIban").value || "").replace(/[^A-Za-z0-9]/g, "").toUpperCase();
-      var ep = (root.querySelector("#walEndpoint").value || "").trim();
-
-      if (iban) {
-        if (!/^TR\d{24}$/.test(iban)) {
-          alert("IBAN geçersiz: TR ile başlamalı ve toplam 26 karakter olmalı (TR + 24 rakam).\n\n" +
-                "Şu an: " + iban + " (" + iban.length + " karakter)");
-          return;
-        }
-      }
-      if (ep && !/^https:\/\/[^\s]+$/i.test(ep)) {
-        alert("Gönderim adresi https:// ile başlamalı.");
-        return;
-      }
-
-      var old = cfg();
-      saveCfg({
-        endpoint: ep,
-        holder: holder,
-        bank: bank,
-        ibanRaw: iban,
-        enabled: old.enabled
-      });
-      alert("Kaydedildi. Havale kartında yeni bilgiler görünecek.");
-    });
-  }
-
-  /* ======================================================================
-     DIŞA AÇILAN API
-     ====================================================================== */
-  window.Wallet = {
-    balance: balance,
-    setBalance: setBalance,
-    money: money,
-    addTx: addTx,
-    txList: function () { return readJSON(KEY_TX, []); },
-    requests: requests,
-    createRequest: createRequest,
-    createWithdraw: createWithdraw,
-    applyDecision: applyDecision,
-    cancelRequest: cancelRequest,
-    pollDecisions: pollDecisions,
-    expireOld: expireOld,
-    depositModalHTML: depositModalHTML,
-    bindDepositModal: bindDepositModal,
-    settingsHTML: settingsHTML,
-    bindSettings: bindSettings,
-    renderWallet: renderWallet,
-    config: cfg,
-    saveConfig: saveCfg
-  };
-
-  document.addEventListener("DOMContentLoaded", function () {
-    expireOld();
-    broadcast();
-    renderWallet();
-    // bekleyen talep varsa 20 saniyede bir sunucuya sor
-    pollDecisions();
-    setInterval(function () {
-      var pend = requests().filter(function (r) { return r.status === "pending"; });
-      if (pend.length) pollDecisions();
-    }, 20000);
-  });
-})();
+/* oynanabilir slot kartı */
+.game-card{cursor:pointer}
+.game-card .gc-oyna{
+  position:absolute;inset:0;display:grid;place-items:center;
+  background:linear-gradient(180deg,rgba(0,0,0,.15),rgba(0,0,0,.72));
+  opacity:0;transition:.18s;
+}
+.game-card:hover .gc-oyna{opacity:1}
+.game-card .gc-oyna span{
+  padding:9px 20px;border-radius:100px;background:var(--brand);color:#fff;
+  font-size:11.5px;font-weight:900;letter-spacing:.08em;
+  box-shadow:0 6px 20px rgba(230,58,67,.5);
+}
+.game-card .gc-rtp{
+  position:absolute;bottom:6px;right:6px;padding:2px 6px;border-radius:5px;
+  background:rgba(0,0,0,.6);color:#8ee6a8;font-size:8px;font-weight:800;letter-spacing:.04em;
+}
