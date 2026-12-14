@@ -1,5 +1,5 @@
 /* ==========================================================================
-   Oyun Portal — Telegram bildirim köprüsü
+   Öz Milli Bet — Telegram bildirim köprüsü
    Ayar ve durum yalnızca bu tarayıcıda (localStorage) tutulur.
    Bot token'ı GÜVENLİK gereği sayfaya yazılmaz: gönderim sunucu tarafında yapılır.
    ========================================================================== */
@@ -63,7 +63,7 @@
     if (d.amount) lines.push("💰 Tutar: " + d.amount);
     lines.push("");
     lines.push("🕒 " + new Date().toLocaleString("tr-TR"));
-    lines.push("_Kaynak: Oyun Portal taslağı_");
+    lines.push("_Kaynak: Öz Milli Bet taslağı_");
     return lines.join("\n");
   }
 
