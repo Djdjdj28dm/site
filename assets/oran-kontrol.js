@@ -1,5 +1,5 @@
 /* ==========================================================================
-   Oyun Portal — kupon oran doğrulayıcı
+   Öz Milli Bet — kupon oran doğrulayıcı
    --------------------------------------------------------------------------
    NE YAPAR
    Kullanıcı bir maça oran eklemek istediğinde, o maçın oranını BAŞKA
