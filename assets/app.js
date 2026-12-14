@@ -165,6 +165,10 @@
     },
     setSlip: function (arr) {
       localStorage.setItem("op_slip", JSON.stringify(arr));
+      // ÖNEMLİ: app.js kendi slipState kopyasını tutuyor.
+      // Dışarıdan (spor.html) setSlip çağrılınca bu kopya eskide kalıyordu
+      // → kupon kutusu boş görünüyordu. Artık senkronlanıyor.
+      try { slipState = JSON.parse(JSON.stringify(arr)) || []; } catch (e) { slipState = []; }
     }
   };
 
@@ -178,6 +182,10 @@
   }
 
   function renderSlip() {
+    // Dışarıdan (spor.html, slot.html) değişmiş olabilir → tazele
+    var diskte = STORE.slip();
+    if (JSON.stringify(diskte) !== JSON.stringify(slipState)) slipState = diskte;
+
     var box = qs("#slipBody");
     var cnt = qs("#slipCount");
     var mini = qs("#slipMini");
@@ -259,11 +267,20 @@
 
   function showSlip() {
     var s = qs("#slip");
-    if (s) s.classList.remove("hidden");
+    if (s) {
+      s.classList.remove("hidden");
+      s.style.display = "";        // mobil/masaüstü CSS'i ezmesin
+      s.setAttribute("aria-hidden", "false");
+    }
+    var mini = qs("#slipMini");
+    if (mini) mini.classList.remove("show");
   }
   function hideSlip() {
     var s = qs("#slip");
-    if (s) s.classList.add("hidden");
+    if (s) {
+      s.classList.add("hidden");
+      s.setAttribute("aria-hidden", "true");
+    }
   }
 
   /* ======================================================================
@@ -492,6 +509,9 @@
 
       // oran seçimi
       var odd = e.target.closest(".odd");
+      // spor.html kendi kupon mantığını yürütüyor → çift eklemeyi önle
+      if (odd && odd._kuponIslendi) return;
+
       if (odd && !odd.disabled) {
         addPick({
           match: odd.dataset.match,
