@@ -178,7 +178,7 @@
   "use strict";
   var D = OP.data, U = OP.ui;
   var params = new URLSearchParams(location.search);
-  var activeSport = params.get("s") || "futbol";
+  var activeSport = params.get("s") || "all";
   var onlyLive = params.get("live") === "1";
   var activeFilter = onlyLive ? "live" : "all";
   var query = "";
@@ -186,7 +186,7 @@
   /* --- canlı oran kaynağı ---
      OP.odds, Worker'daki /oranlar ucundan The Odds API verisini okur.
      Veri gelmezse aşağıdaki demo listesi (D.LEAGUES) gösterilir. */
-  var canli = { maclar: [], durum: "yukleniyor", hata: null, guncelleme: null };
+  var canli = { maclar: [], durum: "yukleniyor", hata: null, guncelleme: null, sporSayilari: {}, gun: 7 };
 
   function trSaat(iso){
     if(!iso) return "--:--";
@@ -226,6 +226,7 @@
       gruplar[key].matches.push({
         time: trSaat(m.baslama),
         day: gunAdi(m.baslama),
+        baslama: m.baslama,
         home: m.ev,
         away: m.dep,
         odds: [fiyat(o.ev), fiyat(o.beraberlik), fiyat(o.dep)],
@@ -263,8 +264,9 @@
     var p = document.getElementById("oranDurum");
     if(!p) return;
     if(canli.durum === "canli" && canli.maclar.length){
-      p.textContent = "CANLI ORAN · " + canli.maclar.length + " MAÇ";
+      p.textContent = "ORAN · " + canli.maclar.length + " MAÇ · " + (canli.gun || 7) + " GÜN";
       p.className = "pill";
+      p.title = canli.guncelleme ? "Son çekim: " + new Date(canli.guncelleme).toLocaleString("tr-TR") : "";
     } else if(canli.durum === "hata"){
       p.textContent = "ORAN KAYNAĞI YOK · DEMO";
       p.className = "pill warn";
@@ -279,22 +281,52 @@
     OP.odds.on(function(st){
       canli = st;
       durumYaz();
+      sekmeCiz();
       if(st.maclar && st.maclar.length) render();
     });
   }
 
-  /* --- spor sekmeleri --- */
-  var tabs = document.getElementById("sportTabs");
-  if(tabs){
+  /* --- spor sekmeleri (rozetler gerçek maç sayısını gösterir) --- */
+  function sekmeCiz(){
+    var tabs = document.getElementById("sportTabs");
+    if(!tabs) return;
+    var sayilar = canli.sporSayilari || {};
+    var toplam = (canli.maclar || []).length;
     tabs.innerHTML =
-      '<button class="sport-tab' + (!activeSport ? " is-active" : "") + '" data-sport="all">🏁 Tümü</button>' +
+      '<button class="sport-tab' + (!activeSport ? " is-active" : "") + '" data-sport="all">🏁 Tümü <b>' + toplam + '</b></button>' +
       D.SPORTS.map(function(s){
+        var n = 0;
+        (SPOR_GRUP_ESLEME[s.key] || []).forEach(function(k){ n += (sayilar[k] || 0); });
         return '<button class="sport-tab' + (s.key === activeSport ? " is-active" : "") + '" data-sport="' + s.key + '">' +
-               s.icon + " " + U.esc(s.name) + " <b>" + s.count + "</b></button>";
+               s.icon + " " + U.esc(s.name) + " <b>" + n + "</b></button>";
       }).join("");
   }
 
   function footballKeys(){ return ["superlig","premier","laliga","seriea"]; }
+
+  /* Lig adından ülke/bölge kısaltması (gün ayırıcı başlığı için) */
+  function gunBasligi(iso){
+    var d = new Date(iso);
+    if(isNaN(d.getTime())) return "Tarih yok";
+    var bugun = new Date(); bugun.setHours(0,0,0,0);
+    var gun = new Date(d); gun.setHours(0,0,0,0);
+    var fark = Math.round((gun - bugun) / 86400000);
+    var ad = d.toLocaleDateString("tr-TR", { day: "numeric", month: "long", weekday: "short" });
+    if(fark === 0) return "Bugün · " + ad;
+    if(fark === 1) return "Yarın · " + ad;
+    return ad;
+  }
+
+  /* --- veri yoksa: sekmede ne yazacak --- */
+  var BOS_MESAJ = {
+    futbol: "Şu anda futbol maçı yok.",
+    basketbol: "Şu anda basketbol maçı yok. NBA / EuroLeague akşam saatlerinde dolar.",
+    tenis: "Şu anda tenis maçı yok.",
+    voleybol: "Şu anda voleybol maçı yok.",
+    hokey: "Şu anda buz hokeyi maçı yok.",
+    masatenisi: "Şu anda masa tenisi maçı yok.",
+    espor: "Şu anda eSpor maçı yok.",
+  };
 
   function render(){
     var box = document.getElementById("allMatches");
@@ -303,6 +335,7 @@
 
     var html = "";
     var shown = 0;
+    var sonGun = "";
 
     aktifLigler().forEach(function(l){
       var matches = l.matches.filter(function(m){
@@ -322,6 +355,13 @@
       });
       if(!matches.length) return;
       shown += matches.length;
+
+      // Tarih ayırıcı başlığı (Bugün / Yarın / 17 Aralık Çar)
+      var gb = gunBasligi(matches[0].baslama);
+      if(gb !== sonGun){
+        sonGun = gb;
+        html += '<div class="day-head">' + U.esc(gb) + '</div>';
+      }
       html +=
         '<section class="match-list">' +
           '<div class="league-head"><span class="flag">' + l.icon + '</span><span>' + U.esc(l.name) + '</span>' +
@@ -331,7 +371,19 @@
     });
 
     box.innerHTML = html;
-    if(empty) empty.classList.toggle("hidden", shown > 0);
+    if(empty){
+      empty.classList.toggle("hidden", shown > 0);
+      if(!shown){
+        var mesaj = (canli.durum === "hata")
+          ? "Oran kaynağına ulaşılamadı. " + (canli.hata || "")
+          : (canli.durum === "yukleniyor")
+            ? "Oranlar yükleniyor…"
+            : (BOS_MESAJ[activeSport] || "Bu filtreye uyan maç yok.") +
+              " (Son çekim: " + (canli.guncelleme ? new Date(canli.guncelleme).toLocaleTimeString("tr-TR",{hour:"2-digit",minute:"2-digit"}) : "—") +
+              " · toplam " + (canli.maclar || []).length + " maç)";
+        empty.innerHTML = "<b>" + U.esc(mesaj) + "</b>";
+      }
+    }
     U.renderSlip();
   }
 
@@ -365,6 +417,7 @@
 
   render();
   durumYaz();
+  sekmeCiz();
   if(window.OP && OP.odds) OP.odds.start();
 
   /* --- oran ekleme: önce diğer sitelerle karşılaştır ---
