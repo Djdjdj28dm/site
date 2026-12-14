@@ -1,5 +1,5 @@
 /* ==========================================================================
-   Oyun Portal — canlı oran motoru (The Odds API · Worker üzerinden)
+   Öz Milli Bet — canlı oran motoru (The Odds API · Worker üzerinden)
    --------------------------------------------------------------------------
    Neden Worker üzerinden?
      API anahtarı tarayıcıya konursa herkes görür ve kotanı bitirir.
