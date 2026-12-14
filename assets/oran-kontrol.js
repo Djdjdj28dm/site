@@ -40,12 +40,19 @@
     return null;
   }
 
+  /* Açıklamalı etiket → hangi piyasa alanıyla karşılaştırılacak */
+  function marketAlani(label) {
+    var l = String(label || "");
+    if (l === "1" || l === "X" || l === "2") return alanAdi(l);
+    return null;   // Alt/Üst, KG, İY, Handikap → piyasa verisi yok, sadece ekle
+  }
+
   function ac(secim) {
     var macAdi = String(secim.mac || "");
     var parcalar = macAdi.split("—").map(function (s) { return s.trim(); });
     var ev = parcalar[0] || "";
     var dep = parcalar[1] || "";
-    var alan = alanAdi(secim.label);
+    var alan = marketAlani(secim.label);
     var siteOran = parseFloat(String(secim.odds).replace(",", "."));
     var site = secim.site || "Sitemiz";
 
@@ -140,6 +147,32 @@
     setTimeout(function () { if (kutu.parentNode) kutu.remove(); }, 20000);
   }
 
+  /* --- sessiz bilgi notu: kupon satirinin altinda kucuk yazi ---
+     Onay penceresi cikarmaz. Sadece "bu oran piyasada su kadar" der. */
+  function notYaz(sonuc, label) {
+    var eski = document.getElementById("oranNot");
+    if (eski) eski.remove();
+    if (!sonuc || !sonuc.mac) return;
+    if (sonuc.durum === "veri-yok") return;
+
+    var renk = sonuc.durum === "dusuk" ? "#c0392b"
+             : sonuc.durum === "yuksek" ? "#1e7a5f" : "#2f5fbd";
+    var metin;
+    if (sonuc.durum === "yuksek") metin = "En iyi oran (" + sonuc.enIyi.toFixed(2) + ")";
+    else if (sonuc.durum === "uygun") metin = "Piyasa ortalamasi " + sonuc.ortalama.toFixed(2) + " — uygun";
+    else metin = "Dusuk: piyasa " + sonuc.ortalama.toFixed(2) + " (en iyi " + (sonuc.enIyi || 0).toFixed(2) + ")";
+
+    var n = document.createElement("div");
+    n.id = "oranNot";
+    n.style.cssText = "position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:9998;" +
+      "background:#15181d;border:1px solid " + renk + ";border-left:4px solid " + renk + ";" +
+      "color:#e8eaed;border-radius:10px;padding:9px 14px;font-size:12px;" +
+      "box-shadow:0 10px 30px rgba(0,0,0,.5);max-width:calc(100vw - 32px)";
+    n.innerHTML = '<b style="color:' + renk + '">' + (label || "") + " eklendi</b> · " + metin;
+    document.body.appendChild(n);
+    setTimeout(function () { if (n.parentNode) n.remove(); }, 4000);
+  }
+
   /* --- stiller --- */
   var stil = document.createElement("style");
   stil.textContent =
@@ -156,5 +189,5 @@
   document.head.appendChild(stil);
 
   window.OP = window.OP || {};
-  window.OP.oranKontrol = { ac: ac, macBul: macBul, kutuGoster: kutuGoster };
+  window.OP.oranKontrol = { ac: ac, macBul: macBul, kutuGoster: kutuGoster, notYaz: notYaz };
 })();
