@@ -95,9 +95,9 @@
       <div class="page-head">
         <div>
           <h1 id="pageTitle">Spor Bahisleri</h1>
-          <p id="pageSub">Tüm ligler, maç öncesi ve canlı oranlar · örnek veri</p>
+          <p id="pageSub">Tüm ligler, maç öncesi ve canlı oranlar</p>
         </div>
-        <span class="pill warn" style="margin-left:auto">ÖRNEK VERİ</span>
+        <span class="pill warn" id="oranDurum" style="margin-left:auto">ORANLAR YÜKLENİYOR</span>
       </div>
 
       <div class="sport-tabs" id="sportTabs"></div>
@@ -171,6 +171,7 @@
 
 <script src="assets/app.js"></script>
 <script src="assets/wallet.js"></script>
+<script src="assets/canli-oranlar.js"></script>
 <script>
 (function(){
   "use strict";
@@ -180,6 +181,76 @@
   var onlyLive = params.get("live") === "1";
   var activeFilter = onlyLive ? "live" : "all";
   var query = "";
+
+  /* --- canlı oran kaynağı ---
+     OP.odds, Worker'daki /oranlar ucundan The Odds API verisini okur.
+     Veri gelmezse aşağıdaki demo listesi (D.LEAGUES) gösterilir. */
+  var canli = { maclar: [], durum: "yukleniyor", hata: null, guncelleme: null };
+
+  function trSaat(iso){
+    if(!iso) return "--:--";
+    var d = new Date(iso);
+    if(isNaN(d.getTime())) return "--:--";
+    return U.esc(d.toLocaleTimeString("tr-TR", { hour: "2-digit", minute: "2-digit" }));
+  }
+  function gunAdi(iso){
+    if(!iso) return "Bugün";
+    var d = new Date(iso);
+    if(isNaN(d.getTime())) return "Bugün";
+    var bugun = new Date();
+    var fark = Math.floor((d.setHours(0,0,0,0) - bugun.setHours(0,0,0,0)) / 86400000);
+    return fark === 0 ? "Bugün" : fark === 1 ? "Yarın" : d.toLocaleDateString("tr-TR", { day: "2-digit", month: "short" });
+  }
+  function fiyat(v){ return typeof v === "number" ? v.toFixed(2) : "—"; }
+
+  /* The Odds API maçlarını sitenin maç satırı biçimine çevir */
+  function canliLigler(){
+    var gruplar = {};
+    (canli.maclar || []).forEach(function(m){
+      var o = m.enIyi || {};
+      var key = m.lig || "Diğer";
+      if(!gruplar[key]) gruplar[key] = { id: key.toLowerCase().replace(/\s+/g, "-"), name: key, icon: "⚽", matches: [] };
+      gruplar[key].matches.push({
+        time: trSaat(m.baslama),
+        day: gunAdi(m.baslama),
+        home: m.ev,
+        away: m.dep,
+        odds: [fiyat(o.ev), fiyat(o.beraberlik), fiyat(o.dep)],
+        siteSayisi: (m.bahisler || []).length,
+        live: new Date(m.baslama).getTime() <= Date.now()
+      });
+    });
+    return Object.keys(gruplar).map(function(k){ return gruplar[k]; });
+  }
+
+  function aktifLigler(){
+    var l = canliLigler();
+    return l.length ? l : D.LEAGUES;
+  }
+
+  function durumYaz(){
+    var p = document.getElementById("oranDurum");
+    if(!p) return;
+    if(canli.durum === "canli" && canli.maclar.length){
+      p.textContent = "CANLI ORAN · " + canli.maclar.length + " MAÇ";
+      p.className = "pill";
+    } else if(canli.durum === "hata"){
+      p.textContent = "ORAN KAYNAĞI YOK · DEMO";
+      p.className = "pill warn";
+      p.title = canli.hata || "";
+    } else {
+      p.textContent = "ORANLAR YÜKLENİYOR";
+      p.className = "pill warn";
+    }
+  }
+
+  if(window.OP && OP.odds){
+    OP.odds.on(function(st){
+      canli = st;
+      durumYaz();
+      if(st.maclar && st.maclar.length) render();
+    });
+  }
 
   /* --- spor sekmeleri --- */
   var tabs = document.getElementById("sportTabs");
@@ -202,7 +273,7 @@
     var html = "";
     var shown = 0;
 
-    D.LEAGUES.forEach(function(l){
+    aktifLigler().forEach(function(l){
       var matches = l.matches.filter(function(m){
         // canlı filtresi
         if(activeFilter === "live" && !m.live) return false;
@@ -260,6 +331,8 @@
   }
 
   render();
+  durumYaz();
+  if(window.OP && OP.odds) OP.odds.start();
 })();
 </script>
 </body>
