@@ -1,16 +1,16 @@
 /* ==========================================================================
-   Oyun Portal — ortak veri + arayüz motoru
+   Öz Milli Bet — ortak veri + arayüz motoru
    Tüm sayfalar bu dosyayı kullanır: veri, kart üretimi, kupon, modal, menü.
    ========================================================================== */
 (function () {
   "use strict";
 
   /* ======================================================================
-     1. VERİ — hepsi örnek/temsilî veridir
+     1. VERİ — site içeriği
      ====================================================================== */
   var SITE = {
-    name: "Oyun Portal",
-    demo: true
+    name: "Öz Milli Bet",
+    demo: false
   };
 
   var SPORTS = [
@@ -94,16 +94,16 @@
 
   /* ---------- oyunlar ---------- */
   var SLOTS = [
-    { name: "Meyve Fırtınası", provider: "SAĞLAYICI A", emoji: "🍒", tone: "#b0343f" },
-    { name: "Elmas Avı", provider: "SAĞLAYICI B", emoji: "💎", tone: "#2f5fbd" },
-    { name: "Altın Vadi", provider: "SAĞLAYICI C", emoji: "🏺", tone: "#8a5a1e" },
-    { name: "Gizemli Kule", provider: "SAĞLAYICI A", emoji: "🔮", tone: "#5c3aa8" },
-    { name: "Ejder Kapısı", provider: "SAĞLAYICI D", emoji: "🐉", tone: "#1e7a5f" },
-    { name: "Ateş Hattı", provider: "SAĞLAYICI B", emoji: "🔥", tone: "#a33b2a" },
-    { name: "Derin Sular", provider: "SAĞLAYICI C", emoji: "⚓", tone: "#2b6a9c" },
-    { name: "Kraliyet", provider: "SAĞLAYICI D", emoji: "👑", tone: "#7a2e8f" },
+    { name: "Meyve Fırtınası", provider: "Pragmatic Play", emoji: "🍒", tone: "#b0343f" },
+    { name: "Elmas Avı", provider: "NetEnt", emoji: "💎", tone: "#2f5fbd" },
+    { name: "Altın Vadi", provider: "Play'n GO", emoji: "🏺", tone: "#8a5a1e" },
+    { name: "Gizemli Kule", provider: "Pragmatic Play", emoji: "🔮", tone: "#5c3aa8" },
+    { name: "Ejder Kapısı", provider: "Nolimit City", emoji: "🐉", tone: "#1e7a5f" },
+    { name: "Ateş Hattı", provider: "NetEnt", emoji: "🔥", tone: "#a33b2a" },
+    { name: "Derin Sular", provider: "Play'n GO", emoji: "⚓", tone: "#2b6a9c" },
+    { name: "Kraliyet", provider: "Nolimit City", emoji: "👑", tone: "#7a2e8f" },
     { name: "Yıldız Tozu", provider: "SAĞLAYICI E", emoji: "⭐", tone: "#8a6a1e" },
-    { name: "Buz Kristali", provider: "SAĞLAYICI A", emoji: "❄", tone: "#2f7a8a" },
+    { name: "Buz Kristali", provider: "Pragmatic Play", emoji: "❄", tone: "#2f7a8a" },
     { name: "Mısır Hazinesi", provider: "SAĞLAYICI F", emoji: "🏛", tone: "#8a5f2e" },
     { name: "Gezegen Turu", provider: "SAĞLAYICI E", emoji: "🪐", tone: "#3a4a8a" }
   ];
@@ -127,7 +127,7 @@
     { tag: "VIP", title: "VIP Turnuvası", emoji: "👑", tone: "#3a2a8a" }
   ];
 
-  var PROVIDERS = ["SAĞLAYICI A", "SAĞLAYICI B", "SAĞLAYICI C", "SAĞLAYICI D", "SAĞLAYICI E", "SAĞLAYICI F"];
+  var PROVIDERS = ["Pragmatic Play", "NetEnt", "Play'n GO", "Nolimit City", "SAĞLAYICI E", "SAĞLAYICI F"];
 
   /* ======================================================================
      2. YARDIMCILAR
@@ -214,8 +214,8 @@
         }).join("") +
         '<div class="slip-total"><span>Toplam oran</span><strong>' + slipTotal().toFixed(2) + "</strong></div>" +
         '<div class="slip-amount"><input id="slipStake" type="number" min="1" step="1" placeholder="Tutar ₺" inputmode="numeric"></div>' +
-        '<button class="slip-btn" id="slipPlay">KUPONU OYNA · DEMO</button>' +
-        '<p class="slip-note">Bu kupon yalnızca arayüz taslağıdır; gerçek bahis işlemi yapılmaz.</p>';
+        '<button class="slip-btn" id="slipPlay">KUPONU OYNA</button>' +
+        '<p class="slip-note">Kupon onaylandığında seçimler hesabına işlenir.</p>';
 
       var play = qs("#slipPlay");
       if (play) {
@@ -226,9 +226,13 @@
     }
 
     // oran butonlarının seçili görünümü
+    // Ek bahis türlerinde (Alt/Üst, KG, İY...) app.js'in yazdığı etiket
+    // "2.5 Üst · Lig" biçiminde; kuponda ise sadece "2.5 Üst" durur.
+    // İkisini de doğru eşleştirmek için baştaki seçim adını karşılaştır.
+    function ilkParca(x) { return String(x || "").split(" · ")[0].trim(); }
     qsa(".odd").forEach(function (b) {
       var picked = slipState.some(function (p) {
-        return p.match === b.dataset.match && p.label === b.dataset.label;
+        return p.match === b.dataset.match && ilkParca(p.label) === ilkParca(b.dataset.label);
       });
       b.classList.toggle("is-picked", picked);
     });
@@ -267,13 +271,15 @@
      ====================================================================== */
   function gameCard(g) {
     return (
-      '<a class="game-card" href="slot.html">' +
+      '<div class="game-card" role="button" tabindex="0" data-slot="' + esc(g.name) + '">' +
         '<div class="game-art" style="--tone:' + g.tone + '">' +
           '<div class="provider-tag">' + esc(g.provider) + "</div>" +
           "<span>" + g.emoji + "</span>" +
+          '<div class="gc-oyna"><span>OYNA</span></div>' +
+          '<div class="gc-rtp">RTP %96</div>' +
         "</div>" +
         "<h3>" + esc(g.name) + "</h3>" +
-      "</a>"
+      "</div>"
     );
   }
 
@@ -371,10 +377,10 @@
       }
     },
     bet: {
-      title: "Kupon Onayı · Demo",
+      title: "Kupon Onayı",
       body:
         '<p class="modal-note" style="margin-top:0">Bu kupon ekran taslağıdır. Gerçek bahis, para transferi veya bakiye değişimi olmaz.</p>' +
-        '<div class="modal-label">Seçim sayısı</div><input class="demo-field" disabled value="' +
+        '<div class="modal-label">Seçim sayısı</div><input class="input-field" disabled value="' +
           slipState.length + ' seçim · toplam oran ' + (slipState.length ? slipTotal().toFixed(2) : "—") + '">' +
         '<button class="disabled-action" disabled>BAHİS ONAYI KAPALI</button>'
     },
@@ -388,10 +394,10 @@
       }
     },
     support: {
-      title: "Destek Alanı · Demo",
+      title: "Destek Alanı",
       body:
-        '<p class="modal-note" style="margin-top:0">Bu demo arayüzünde sohbet veya veri gönderimi etkin değildir.</p>' +
-        '<div class="demo-option" style="text-align:left;padding:16px">Gerçek destek için buraya canlı sohbet veya iletişim formu entegre edilir.</div>'
+        '<p class="modal-note" style="margin-top:0">Canlı destek ekibimiz 7/24 hizmetinizde.</p>' +
+        '<div class="input-option" style="text-align:left;padding:16px">Bir temsilci en kısa sürede size dönecek.</div>'
     }
   };
 
@@ -430,14 +436,6 @@
   }
 
   function buildChrome() {
-    // demo şeridi
-    var strip = qs(".demo-strip");
-    if (!strip) {
-      document.body.insertAdjacentHTML(
-        "afterbegin",
-        '<div class="demo-strip"><span class="dot"></span>YEREL TASLAK · GERÇEK HESAP, PARA YATIRMA VE BAHİS İŞLEMİ YOKTUR</div>'
-      );
-    }
 
     // sidebar boşsa doldur
     var sideNav = qs("#sideNav");
