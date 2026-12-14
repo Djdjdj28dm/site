@@ -964,20 +964,37 @@ p{margin:0}
   50%{box-shadow:0 0 0 3px rgba(255,209,102,1),0 0 38px rgba(255,209,102,.9)}
 }
 
-/* dönme animasyonu */
+/* dönme animasyonu — gerçekçi makara (hızlı döner, yavaşlar, durur) */
+.sm-makara-kolon{position:relative}
 .sm-makara-kolon.sm-donuyor{
-  animation:smDon linear 1;
+  animation-name:smDon;
+  animation-timing-function:cubic-bezier(.18,.62,.22,1);
+  animation-iteration-count:1;
+  animation-fill-mode:forwards;
 }
+/* 3 sembol yüksekliğinde kayma → hızlı akan makara görüntüsü */
 @keyframes smDon{
-  0%{transform:translateY(0)}
-  100%{transform:translateY(-8%)}
+  0%{transform:translateY(0);filter:blur(0)}
+  8%{filter:blur(2.2px)}
+  85%{filter:blur(2px)}
+  100%{transform:translateY(-300%);filter:blur(0)}
 }
-.sm-makara-kolon.sm-donuyor .sm-sembol{animation:smBulanik .09s linear infinite}
+.sm-makara-kolon.sm-donuyor .sm-sembol{
+  animation:smBulanik .08s linear infinite;
+}
 @keyframes smBulanik{
-  0%{filter:blur(0)}
-  50%{filter:blur(1.6px)}
-  100%{filter:blur(0)}
+  0%{filter:blur(.4px)}
+  50%{filter:blur(2.4px)}
+  100%{filter:blur(.4px)}
 }
+/* makara durunca küçük "tık" zıplaması */
+.sm-makara-kolon.sm-tik{animation:smTik .22s ease-out}
+@keyframes smTik{
+  0%{transform:translateY(-9%)}
+  55%{transform:translateY(2.5%)}
+  100%{transform:translateY(0)}
+}
+.sm-makara-kolon.sm-durdu{filter:none}
 
 /* kazanan hat çizgisi */
 .sm-hat-cizgi{
@@ -1022,7 +1039,8 @@ p{margin:0}
 }
 .sm-cevir:hover:not(:disabled){transform:translateY(-1px);box-shadow:0 7px 22px rgba(230,58,67,.6)}
 .sm-cevir:active:not(:disabled){transform:translateY(1px) scale(.99)}
-.sm-cevir:disabled{opacity:.6;cursor:default}
+.sm-cevir:disabled{opacity:.75;cursor:progress;animation:smCevirNabiz 1s ease-in-out infinite}
+@keyframes smCevirNabiz{0%,100%{opacity:.65}50%{opacity:1}}
 .sm-oto{
   width:52px;height:44px;border-radius:var(--r-sm);cursor:pointer;
   background:rgba(255,255,255,.06);border:1px solid var(--sm-line);
