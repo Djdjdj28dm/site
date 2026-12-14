@@ -51,7 +51,7 @@
     state.durum = state.maclar.length ? "canli" : "yukleniyor";
     yayinla();
 
-    var url = apiAdresi() + "/oranlar?spor=futbol";
+    var url = apiAdresi() + "/oranlar?spor=all&gun=7";
     var ctrl = typeof AbortController !== "undefined" ? new AbortController() : null;
     var zaman = setTimeout(function () { if (ctrl) ctrl.abort(); }, 15000);
 
@@ -65,6 +65,9 @@
           state.durum = "canli";
           state.hata = null;
           state.maclar = j.maclar || [];
+          state.sporSayilari = j.sporSayilari || {};
+          state.gun = j.gun || 7;
+          state.toplam = j.toplam || state.maclar.length;
           state.guncelleme = j.cekilme || Date.now();
           state.kota = j.kalanKota || null;
         }
