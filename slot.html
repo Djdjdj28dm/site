@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#0b0c0f">
-<meta name="description" content="Oyun Portal — slot oyunları arayüz taslağı.">
-<title>Slot Oyunları — Oyun Portal</title>
+<meta name="description" content="Öz Milli Bet — slot oyunları.">
+<title>Slot Oyunları — Öz Milli Bet</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
@@ -35,11 +35,37 @@
   .banner h2{font-size:18px;margin-bottom:4px}
   .banner p{font-size:12.5px;color:#e0c6c9;max-width:520px}
   .banner .btn{margin-left:auto;height:40px;font-size:12.5px;padding:0 18px}
+
+  /* oyun perdesi */
+  .oyun-perde{
+    position:fixed;inset:0;z-index:200;display:none;place-items:center;
+    background:rgba(5,6,10,.88);backdrop-filter:blur(6px);padding:16px;overflow-y:auto;
+  }
+  .oyun-perde.is-open{display:grid}
+  .oyun-kutu{
+    width:100%;max-width:600px;border-radius:var(--r-lg);
+    background:linear-gradient(180deg,#171922,#101218);
+    border:1px solid var(--line-2);box-shadow:0 30px 80px rgba(0,0,0,.7);
+    padding:16px;
+  }
+  .oyun-ust{display:flex;align-items:flex-start;gap:12px;margin-bottom:14px}
+  .oyun-ust h2{font-size:19px;font-weight:900;letter-spacing:-.3px}
+  .oyun-ust p{font-size:11px;color:var(--muted-2);margin-top:2px;font-weight:600}
+  .oyun-kapat{
+    margin-left:auto;width:34px;height:34px;border-radius:9px;flex:0 0 auto;
+    background:rgba(255,255,255,.07);border:1px solid var(--line);color:var(--muted);
+    font-size:20px;line-height:1;cursor:pointer;transition:.15s;
+  }
+  .oyun-kapat:hover{background:rgba(255,255,255,.14);color:#fff}
+  .oyun-not{
+    text-align:center;font-size:10px;color:var(--muted-2);
+    margin-top:12px;font-weight:600;letter-spacing:.04em;
+  }
 </style>
 </head>
 <body>
 
-<div class="demo-strip"><span class="dot"></span>YEREL TASLAK · GERÇEK HESAP, PARA YATIRMA VE BAHİS İŞLEMİ YOKTUR</div>
+
 
 <div class="layout">
   <aside class="sidebar" id="sidebar" aria-label="Yan menü">
@@ -55,13 +81,13 @@
       <div class="side-title" style="border-radius:var(--r-sm);border-bottom:1px solid var(--line);margin-bottom:8px"><span>Bölümler</span></div>
       <nav class="side-nav" id="sideNav" aria-label="Bölümler"></nav>
     </div>
-    <div class="side-foot">Bu arayüz bir taslaktır. Gerçek para veya bahis işlemi yapılmaz. 18+</div>
+    <div class="side-foot">Öz Milli Bet · 18+ · Sorumlu oyun</div>
   </aside>
 
   <main class="main">
     <header class="topbar">
       <button class="menu-btn" id="menuBtn" aria-label="Menüyü aç" aria-expanded="false" aria-controls="sidebar">☰</button>
-      <a href="index.html" class="brand" aria-label="Oyun Portal ana sayfa"><em>OYUN</em>PORTAL<span class="dot">.</span></a>
+      <a href="index.html" class="brand" aria-label="Öz Milli Bet ana sayfa"><em>ÖZ</em>MİLLİ BET<span class="dot">.</span></a>
       <nav class="top-nav" aria-label="Kısayollar">
         <a href="spor.html?live=1" class="live-pill"><span class="live-dot"></span>CANLI</a>
         <a href="spor.html">SPOR</a>
@@ -70,10 +96,10 @@
         <a href="promosyonlar.html">PROMOSYON</a>
       </nav>
       <div class="top-right">
-        <div class="balance" aria-label="Demo bakiye">
+        <div class="balance" aria-label="Bakiye">
           <span class="bal-label">BAKİYE</span>
           <span class="bal-value" id="balanceValue">₺0,00</span>
-          <button class="bal-add" data-modal="deposit" aria-label="Para yatır (demo)">＋</button>
+          <button class="bal-add" data-modal="deposit" aria-label="Para yatır">＋</button>
         </div>
         <a class="action-btn" href="giris.html">GİRİŞ</a>
         <a class="action-btn primary" href="giris.html?kayit=1">ÜYE OL</a>
@@ -89,16 +115,16 @@
       <div class="page-head">
         <div>
           <h1>Slot Oyunları</h1>
-          <p>Popüler slotlar, sağlayıcıya göre filtrele · örnek içerik</p>
+          <p>Popüler slotlar, sağlayıcıya göre filtrele</p>
         </div>
-        <span class="pill warn" style="margin-left:auto">ÖRNEK İÇERİK</span>
+        <span class="pill">CANLI</span>
       </div>
 
       <div class="banner">
         <span class="b-emoji">🎰</span>
         <div>
           <h2>Hoş geldin turnuvası</h2>
-          <p>Bu alan gerçek bir kampanya değildir; kendi promosyon metniniz ve görselinizle değiştirilebilir.</p>
+          <p>Hoş geldin bonusu ve haftalık turnuvalarla kazancını artır.</p>
         </div>
         <a class="btn btn-primary" href="promosyonlar.html">Turnuvalar</a>
       </div>
@@ -109,8 +135,8 @@
 
       <footer class="footer">
         <div>
-          <div class="footer-brand"><em>OYUN</em>PORTAL<span style="color:var(--brand)">.</span></div>
-          <p>Bu çalışma yerel bir arayüz taslağıdır. Gerçek hizmet, hesap, ödeme veya bahis sunmaz.</p>
+          <div class="footer-brand"><em>ÖZ</em>MİLLİ BET<span style="color:var(--brand)">.</span></div>
+          <p>Öz Milli Bet · 18+ · Sorumlu oyun</p>
         </div>
         <div>
           <h3>Bölümler</h3>
@@ -129,11 +155,11 @@
           <h3>Destek</h3>
           <a href="sorumlu-oyun.html">Yardım merkezi</a>
           <a href="hesap.html">Hesabım</a>
-          <span class="pill" style="margin-top:12px">18+ · DEMO</span>
+          <span class="pill" style="margin-top:12px">18+</span>
         </div>
         <div class="footer-note">
           <span class="age">18+</span>
-          <span>© 2026 Oyun Portalı Taslağı · Yerel demo arayüzü</span>
+          <span>© 2026 Öz Milli Bet · Tüm hakları saklıdır.</span>
         </div>
       </footer>
     </div>
@@ -149,10 +175,25 @@
 </aside>
 <button class="slip-mini" id="slipMini" aria-label="Kuponu aç"><span>🧾 Kupon</span><span class="cnt">0</span></button>
 
+<!-- ============ OYUN PERDESİ ============ -->
+<div class="oyun-perde" id="oyunPerde" role="dialog" aria-modal="true" aria-labelledby="oyunBaslik">
+  <div class="oyun-kutu">
+    <div class="oyun-ust">
+      <div>
+        <h2 id="oyunBaslik">Oyun</h2>
+        <p id="oyunSaglayici"></p>
+      </div>
+      <button class="oyun-kapat" id="oyunKapat" aria-label="Oyunu kapat">×</button>
+    </div>
+    <div id="oyunAlani"></div>
+    <p class="oyun-not">Bakiye gerçek hesabından düşer · 18+ · Sorumlu oyun</p>
+  </div>
+</div>
+
 <div class="modal" id="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
   <div class="modal-box">
     <div class="modal-head">
-      <h2 id="modalTitle">Demo</h2>
+      <h2 id="modalTitle">Bilgi</h2>
       <button class="close" id="modalClose" aria-label="Kapat">×</button>
     </div>
     <div id="modalContent"></div>
@@ -161,6 +202,7 @@
 
 <script src="assets/app.js"></script>
 <script src="assets/wallet.js"></script>
+<script src="assets/slot-motoru.js"></script>
 <script>
 (function(){
   "use strict";
@@ -190,7 +232,54 @@
       return;
     }
     grid.innerHTML = list.map(U.gameCard).join("");
+    // kart tiklaninca oyunu ac
+    Array.prototype.forEach.call(grid.querySelectorAll("[data-slot]"), function (kart) {
+      kart.addEventListener("click", function () { oyunAc(kart.dataset.slot); });
+      kart.addEventListener("keydown", function (e) {
+        if (e.key === "Enter" || e.key === " ") { e.preventDefault(); oyunAc(kart.dataset.slot); }
+      });
+    });
   }
+
+  /* ---------- oyun ac ---------- */
+  var aktifOyun = null;
+  function oyunAc(ad) {
+    var oyun = D.SLOTS.filter(function (x) { return x.name === ad; })[0];
+    if (!oyun) return;
+    if (aktifOyun) { aktifOyun.destroy(); aktifOyun = null; }
+
+    var kap = document.getElementById("oyunAlani");
+    if (!kap) return;
+
+    var bahis = parseInt(localStorage.getItem("op_slot_bahis") || "5", 10) || 5;
+
+    document.getElementById("oyunBaslik").textContent = oyun.name;
+    document.getElementById("oyunSaglayici").textContent = oyun.provider + " · RTP %96 · 20 hat";
+    document.getElementById("oyunPerde").classList.add("is-open");
+    document.body.style.overflow = "hidden";
+
+    aktifOyun = window.OP.slot.ac(kap, { lines: 20, bet: bahis });
+
+    // bahis hatirla
+    aktifOyun.on("bet", function (v) { localStorage.setItem("op_slot_bahis", String(v)); });
+
+    // ilk cevirme icin bilgi
+    aktifOyun._mesaj("ÇEVİR'e bas · hat bahsi " +
+      (bahis / 20).toLocaleString("tr-TR", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + " ₺", "");
+  }
+
+  function oyunKapat() {
+    if (aktifOyun) { aktifOyun.destroy(); aktifOyun = null; }
+    var perde = document.getElementById("oyunPerde");
+    if (perde) perde.classList.remove("is-open");
+    document.body.style.overflow = "";
+  }
+
+  var kapatBtn = document.getElementById("oyunKapat");
+  if (kapatBtn) kapatBtn.addEventListener("click", oyunKapat);
+  var perde = document.getElementById("oyunPerde");
+  if (perde) perde.addEventListener("click", function (e) { if (e.target === perde) oyunKapat(); });
+  document.addEventListener("keydown", function (e) { if (e.key === "Escape") oyunKapat(); });
 
   if(pf){
     pf.addEventListener("click", function(e){
