@@ -872,3 +872,28 @@ p{margin:0}
   border-top:1px solid rgba(255,255,255,.06);
 }
 .day-head:first-child{border-top:0;margin-top:0;padding-top:2px}
+
+/* --- ek bahis türleri (Alt/Üst, KG, İY, Handikap...) --- */
+.mk{margin:0 0 10px}
+.mk>summary{
+  list-style:none;cursor:pointer;display:flex;align-items:center;justify-content:space-between;gap:10px;
+  padding:8px 12px;border-radius:10px;background:rgba(255,255,255,.04);
+  border:1px dashed rgba(255,255,255,.12);font-size:12px;font-weight:700;color:#a8b0c0;
+}
+.mk>summary::-webkit-details-marker{display:none}
+.mk>summary:hover{background:rgba(255,255,255,.07);color:#e8eaed}
+.mk>summary small{font-weight:500;color:#6f7787;font-size:10.5px}
+.mk[open]>summary{border-style:solid;border-color:rgba(255,255,255,.18);color:#e8eaed}
+.mk-govde{padding:8px 0 2px;display:grid;gap:10px}
+.mk-tur{display:grid;gap:6px}
+.mk-ad{font-size:10.5px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:#6f7787;padding-left:2px}
+.mk-secim{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:6px}
+.odd-alt{
+  display:flex;flex-direction:column;align-items:center;gap:2px;
+  padding:7px 6px;border-radius:9px;border:1px solid rgba(255,255,255,.10);
+  background:rgba(255,255,255,.03);cursor:pointer;transition:.12s;
+}
+.odd-alt:hover{background:rgba(255,255,255,.09);border-color:rgba(255,255,255,.22)}
+.odd-alt small{font-size:10px;color:#8b94a3;line-height:1.2;text-align:center}
+.odd-alt b{font-size:13px;color:#e8eaed}
+.odd-alt.is-picked{background:rgba(47,95,189,.30);border-color:#2f5fbd}
