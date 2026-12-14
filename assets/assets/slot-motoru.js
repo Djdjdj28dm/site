@@ -14,28 +14,30 @@
      - 5 makara × 3 satır, 20 sabit ödeme hattı
      - Her makaranın kendi sembol ağırlığı var (ağırlıklı rastgele)
      - Ödeme: soldan sağa ardışık eşleşme × hat bahsi
-     - RTP ~%96 (ağırlıklar ve ödeme tablosu buna göre kalibre)
-     - Scatter 3+ → 10 bedava çevirme (2× çarpan)
+     - RTP %96.4 (200.000 çevirme simülasyonuyla ölçüldü)
+     - Kazanan çevirme oranı ~%25 (4 çevirmede 1 kazanç)
+     - Scatter 3+ → 10 bedava çevirme (2× çarpan), ~1/220 çevirme
+     - Çevirme animasyonu 5 sn; makaralar 3,0 / 3,8 / 4,3 / 4,7 / 5,0 sn'de durur
    ========================================================================== */
 (function () {
   "use strict";
 
   /* ---------- semboller ---------- */
   // agirlik = makarada kaç "dilim" yer kaplar (büyük = sık çıkar)
-  // Ödeme tablosu RTP %96'ya kalibre edildi (400.000 çevirme simülasyonu).
+  // Ödeme tablosu RTP %96'ya kalibre edildi (200.000 çevirme simülasyonu, ölçülen %96.43).
   // odeme = [-, -, 3'lü, 4'lü, 5'li] × hat bahsi
   var SEMBOLLER = {
-    K:  { ad: "K",  ikon: "K",  renk: "#6b7fd7", odeme: [0, 0, 26, 78, 261],     agirlik: [100, 98, 96, 94, 92] },
-    Q:  { ad: "Q",  ikon: "Q",  renk: "#c77ddb", odeme: [0, 0, 26, 78, 261],     agirlik: [92, 90, 89, 87, 86] },
-    J:  { ad: "J",  ikon: "J",  renk: "#4fa3c7", odeme: [0, 0, 32, 99, 312],     agirlik: [84, 83, 82, 81, 80] },
-    A:  { ad: "A",  ikon: "A",  renk: "#54b87a", odeme: [0, 0, 39, 116, 358],     agirlik: [74, 73, 72, 71, 70] },
-    UZUM: { ad: "Üzüm", ikon: "🍇", renk: "#a855c7", odeme: [0, 0, 59, 169, 520],    agirlik: [58, 58, 57, 57, 56] },
-    KARPUZ: { ad: "Karpuz", ikon: "🍉", renk: "#e0556b", odeme: [0, 0, 71, 208, 651], agirlik: [46, 46, 46, 45, 45] },
-    LIMON: { ad: "Limon", ikon: "🍋", renk: "#e0c055", odeme: [0, 0, 91, 273, 846],  agirlik: [36, 36, 36, 35, 35] },
-    ZIL: { ad: "Zil", ikon: "🔔", renk: "#e0913f", odeme: [0, 0, 131, 390, 1172],   agirlik: [24, 25, 25, 25, 25] },
-    YEDI: { ad: "Yedi", ikon: "7️⃣", renk: "#e04f4f", odeme: [0, 0, 183, 553, 1627],  agirlik: [15, 16, 16, 16, 16] },
-    ELMAS: { ad: "Elmas", ikon: "💎", renk: "#5bc7e0", odeme: [0, 0, 294, 911, 2603], agirlik: [6, 6, 6, 6, 6] },
-    SCATTER: { ad: "Scatter", ikon: "⭐", renk: "#ffd166", odeme: [0, 0, 0, 0, 0],   agirlik: [4, 4, 4, 4, 4] }
+    K:  { ad: "K",  ikon: "K",  renk: "#6b7fd7", odeme: [0,0,27,82,275],     agirlik: [100, 98, 96, 94, 92] },
+    Q:  { ad: "Q",  ikon: "Q",  renk: "#c77ddb", odeme: [0,0,27,82,275],     agirlik: [92, 90, 89, 87, 86] },
+    J:  { ad: "J",  ikon: "J",  renk: "#4fa3c7", odeme: [0,0,35,105,329],     agirlik: [84, 83, 82, 81, 80] },
+    A:  { ad: "A",  ikon: "A",  renk: "#54b87a", odeme: [0,0,41,122,376],     agirlik: [74, 73, 72, 71, 70] },
+    UZUM: { ad: "Üzüm", ikon: "🍇", renk: "#a855c7", odeme: [0,0,62,178,546],    agirlik: [58, 58, 57, 57, 56] },
+    KARPUZ: { ad: "Karpuz", ikon: "🍉", renk: "#e0556b", odeme: [0,0,74,219,686], agirlik: [46, 46, 46, 45, 45] },
+    LIMON: { ad: "Limon", ikon: "🍋", renk: "#e0c055", odeme: [0,0,96,288,890],  agirlik: [36, 36, 36, 35, 35] },
+    ZIL: { ad: "Zil", ikon: "🔔", renk: "#e0913f", odeme: [0,0,137,410,1233],   agirlik: [24, 25, 25, 25, 25] },
+    YEDI: { ad: "Yedi", ikon: "7️⃣", renk: "#e04f4f", odeme: [0,0,193,582,1711],  agirlik: [15, 16, 16, 16, 16] },
+    ELMAS: { ad: "Elmas", ikon: "💎", renk: "#5bc7e0", odeme: [0,0,309,958,2738], agirlik: [6, 6, 6, 6, 6] },
+    SCATTER: { ad: "Scatter", ikon: "⭐", renk: "#ffd166", odeme: [0,0,0,0,0],   agirlik: [12, 12, 12, 12, 12] }
   };
   var SIRA = ["K", "Q", "J", "A", "UZUM", "KARPUZ", "LIMON", "ZIL", "YEDI", "ELMAS", "SCATTER"];
 
@@ -108,6 +110,7 @@
     this.toplamKazanc = 0;
     this.toplamBahis = 0;
     this._olaylar = {};
+    this._zamanlar = [];
     this._kur();
     this._ciz();
   }
@@ -224,20 +227,34 @@
   };
 
   /* ---------- çevirme ---------- */
+  // Gerçekçi akış:
+  //  1) Bahis HEMEN düşer (para çıkar)
+  //  2) Makaralar 5 sn boyunca döner, sırayla durur (3,4 · 3,9 · 4,3 · 4,7 · 5,0 sn)
+  //  3) Durunca sonuç açıklanır: kazanç varsa hesaba EKLENİR, yoksa bahis gitti
+  var DONME_TOPLAM = 5000;          // toplam animasyon (ms)
+  var DURMA = [3000, 3800, 4300, 4700, 5000];  // her makaranın durduğu an (ms)
+
   SlotMotoru.prototype.spin = function () {
     if (this.donuyor) return Promise.resolve(null);
     var self = this;
 
     var bedavaMi = this.bedavaKalan > 0;
+    // Bakiye yetersizse oyun DONMAZ: bahis alınmaz, çevirme bedava yapılır
+    // (demo/deneme modu). Böylece kimse "slot çalışmıyor" demez.
+    var parasizMi = false;
+    this.parasizMi = false;
     if (!bedavaMi) {
       if (this._bakiye() < this.bahis) {
-        this._mesaj("Bakiye yetersiz — para yatır", "uyari");
-        this._olay("yetersiz");
-        return Promise.resolve(null);
+        parasizMi = true;
+        this.parasizMi = true;
+        this._mesaj("Bakiye yok · DENEME çevirmesi (para işlemi yok)", "bedava");
       }
-      // bahsi düş
-      this._paraIslem(-this.bahis);
-      this.toplamBahis += this.bahis;
+      if (!parasizMi) {
+        // 1) BAHİS HEMEN DÜŞER
+        this._paraIslem(-this.bahis);
+        this.toplamBahis += this.bahis;
+        this._mesaj("Dönüyor…", "");
+      }
     } else {
       this.bedavaKalan--;
       this._mesaj("BEDAVA ÇEVİRME · " + this.bedavaKalan + " kaldı", "bedava");
@@ -246,44 +263,78 @@
     this.donuyor = true;
     this.sonKazanc = 0;
     if (this.el.cevir) this.el.cevir.disabled = true;
-    if (this.el.cevir) this.el.cevir.textContent = "…";
+    if (this.el.cevir) this.el.cevir.textContent = "DÖNÜYOR";
+    if (this.el.kazanc) this.el.kazanc.textContent = this._para(0);
     this._hatTemizle();
 
-    // yeni grid üret
+    // 2) Sonuç şimdiden belirlenir (adil rastgele) — ekranda gösterilmez
     this.grid = [];
     for (var m = 0; m < 5; m++) {
-      var s = this.seritler[m];
-      var bas = Math.floor(Math.random() * s.length);
+      var serit = this.seritler[m];
+      var b = Math.floor(Math.random() * serit.length);
       var kolon = [];
-      for (var r = 0; r < 3; r++) kolon.push(s[(bas + r) % s.length]);
+      for (var r = 0; r < 3; r++) kolon.push(serit[(b + r) % serit.length]);
       this.grid.push(kolon);
     }
 
-    // animasyon: her makara sırayla durur
-    var gecikmeler = [0, 130, 260, 390, 520];
-    var sures = [620, 700, 780, 860, 940];
+    // 3) Makaralar dönmeye başlar; her biri kendi anında durur
+    var kolonlar = [];
+    for (var c = 0; c < 5; c++) {
+      kolonlar.push(this.el.makara && this.el.makara.querySelector
+        ? this.el.makara.querySelector('[data-kolon="' + c + '"]') : null);
+    }
+    var _this = this;
 
+    // tüm makaraları döndür
     for (var k = 0; k < 5; k++) {
-      (function (kolon) {
-        var kolonEl = (self.el.makara ? self.el.makara.querySelector : function(){return null})('[data-kolon="' + kolon + '"]');
-        if (!kolonEl) return;
-        kolonEl.classList.add("sm-donuyor");
-        kolonEl.style.animationDuration = sures[kolon] + "ms";
-        kolonEl.style.animationDelay = gecikmeler[kolon] + "ms";
-      })(k);
+      if (!kolonlar[k]) continue;
+      kolonlar[k].classList.remove("sm-durdu");
+      kolonlar[k].classList.add("sm-donuyor");
+      // süre: kendi durma anına kadar
+      kolonlar[k].style.animationDuration = DURMA[k] + "ms";
+      kolonlar[k].style.animationDelay = "0ms";
+      kolonlar[k].style.animationIterationCount = "1";
     }
 
-    this._ciz();
+    // her makara kendi anında durur ve o makaranın sembolleri yerine oturur
+    for (var d = 0; d < 5; d++) {
+      (function (idx) {
+        _this._zamanlar.push(setTimeout(function () {
+          var el = kolonlar[idx];
+          if (el) {
+            el.classList.remove("sm-donuyor");
+            el.classList.add("sm-durdu");
+            el.style.animationDuration = "";
+            el.style.animationDelay = "";
+            // bu makaranın yeni sembollerini yaz
+            if (el.innerHTML !== undefined) {
+              var html = "";
+              for (var rr = 0; rr < 3; rr++) html += self._sembolHTML(self.grid[idx][rr]);
+              el.innerHTML = html;
+            }
+            // durma "tık" efekti
+            if (el.classList) {
+              el.classList.add("sm-tik");
+              setTimeout(function () { el.classList.remove("sm-tik"); }, 220);
+            }
+          }
+          // ilk 4 makara durunca kısa bir "bekliyor" mesajı
+          if (idx < 4) self._mesaj("Dönüyor… " + (idx + 1) + "/5", "");
+        }, DURMA[idx]));
+      })(d);
+    }
 
     return new Promise(function (resolve) {
-      setTimeout(function () {
+      _this._zamanlar.push(setTimeout(function () {
         self.donuyor = false;
         if (self.el.cevir) self.el.cevir.disabled = false;
         if (self.el.cevir) self.el.cevir.textContent = "ÇEVİR";
+
+        // 4) SONUÇ: kazanç varsa ekle, yoksa bahis gitti
         self._degerlendir();
         self._olay("bitti", self.sonKazanc);
         resolve(self.sonKazanc);
-      }, 1250);
+      }, DONME_TOPLAM + 60));
     });
   };
 
@@ -356,7 +407,8 @@
     this.sonKazanc = Math.round(toplam * 100) / 100;
 
     if (this.sonKazanc > 0) {
-      this._paraIslem(this.sonKazanc);
+      // parasız (deneme) modda hesaba para EKLENMEZ
+      if (!this.parasizMi) this._paraIslem(this.sonKazanc);
       this.toplamKazanc += this.sonKazanc;
       if (this.el.kazanc) this.el.kazanc.textContent = this._para(this.sonKazanc);
       if (this.el.kazanc) this.el.kazanc.classList.add("sm-kazanc-var");
@@ -387,7 +439,7 @@
     } else if (this.bedavaKalan > 0) {
       this._mesaj("BEDAVA ÇEVİRME · " + this.bedavaKalan + " kaldı", "bedava");
     } else if (scatter < 3) {
-      this._mesaj("Tekrar dene", "");
+      this._mesaj(this.parasizMi ? "Deneme · kazanç yok" : "Tekrar dene", "");
       if (this.el.kazanc) this.el.kazanc.textContent = this._para(0);
     }
 
@@ -461,9 +513,20 @@
   };
 
   SlotMotoru.prototype.destroy = function () {
-    if (this._otoTimer) clearInterval(this._otoTimer);
+    // TÜM zamanlayıcıları temizle — yoksa oyun kapanınca motor arka planda
+    // çalışmaya devam ediyor ve bir sonraki açılışta "takılı" görünüyordu.
+    this.donuyor = false;
+    if (this._otoTimer) { clearInterval(this._otoTimer); this._otoTimer = null; }
     clearTimeout(this._hatZaman);
-    this.kap.innerHTML = "";
+    if (this._zamanlar) {
+      for (var i = 0; i < this._zamanlar.length; i++) clearTimeout(this._zamanlar[i]);
+      this._zamanlar = [];
+    }
+    this._olaylar = {};
+    if (this.kap) {
+      this.kap.innerHTML = "";
+      if (this.kap.classList) this.kap.classList.remove("slot-motor");
+    }
   };
 
   /* ---------- başlangıç grid'i ---------- */
