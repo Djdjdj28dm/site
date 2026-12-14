@@ -1,7 +1,7 @@
 /* ==========================================================================
-   Oyun Portal — canlı skor motoru
+   Öz Milli Bet — canlı skor motoru
    Kaynak: TheSportsDB (https://www.thesportsdb.com) — ücretsiz, API anahtarı gerekmez.
-   Veri 30 saniyede bir yenilenir. Kaynak erişilemezse örnek veriye düşer.
+   Veri 30 saniyede bir yenilenir.
    ========================================================================== */
 (function () {
   "use strict";
