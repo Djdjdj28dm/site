@@ -138,6 +138,12 @@
             </div>
           </div>
 
+          <!-- kuponlar: bekleyen / kazanan / kaybeden -->
+          <div class="panel">
+            <h2 class="panel-title">Kuponlarım</h2>
+            <div id="kuponlarKutu"></div>
+          </div>
+
           <!-- onay bekleyen talepler -->
           <div id="pendingBox" style="display:none"></div>
 
@@ -253,6 +259,7 @@
 <script src="assets/app.js"></script>
 <script src="assets/telegram.js"></script>
 <script src="assets/wallet.js"></script>
+<script src="assets/kuponlar.js"></script>
 <script>
 (function(){
   "use strict";
@@ -420,6 +427,10 @@
     });
   }
 })();
+
+  /* kuponlar: bekleyen / kazanan / kaybeden */
+  var kuponKutu = document.getElementById("kuponlarKutu");
+  if (kuponKutu && window.OP && OP.kuponlar) OP.kuponlar.bagla(kuponKutu);
 </script>
 </body>
 </html>
