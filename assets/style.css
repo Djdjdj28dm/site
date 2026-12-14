@@ -897,3 +897,172 @@ p{margin:0}
 .odd-alt small{font-size:10px;color:#8b94a3;line-height:1.2;text-align:center}
 .odd-alt b{font-size:13px;color:#e8eaed}
 .odd-alt.is-picked{background:rgba(47,95,189,.30);border-color:#2f5fbd}
+
+/* ==========================================================================
+   SLOT MOTORU
+   ========================================================================== */
+.slot-motor{
+  --sm-bg:#12131a;--sm-cell:#1b1d26;--sm-line:#2e3140;
+  border-radius:var(--r-lg);overflow:hidden;
+  background:linear-gradient(160deg,#1a1226,#101218 55%,#141a26);
+  border:1px solid var(--line-2);
+  box-shadow:0 24px 60px rgba(0,0,0,.55), inset 0 1px 0 rgba(255,255,255,.05);
+  max-width:560px;margin:0 auto;
+}
+.sm-cerceve{padding:14px}
+
+/* üst bilgi */
+.sm-ust{
+  display:flex;gap:8px;margin-bottom:12px;
+}
+.sm-ust>div{
+  flex:1;background:rgba(0,0,0,.35);border:1px solid var(--sm-line);
+  border-radius:var(--r-sm);padding:8px 12px;text-align:center;
+}
+.sm-ust span{display:block;font-size:9.5px;font-weight:800;letter-spacing:.1em;color:var(--muted-2);margin-bottom:2px}
+.sm-ust b{font-size:16px;font-weight:900;color:#fff;font-variant-numeric:tabular-nums}
+.sm-kazanc b{color:#ffd166;transition:transform .2s}
+.sm-kazanc-var{transform:scale(1.18);text-shadow:0 0 18px rgba(255,209,102,.8)}
+
+/* makaralar */
+.sm-makara{
+  position:relative;display:grid;grid-template-columns:repeat(5,1fr);gap:5px;
+  background:linear-gradient(180deg,#0a0b10,#151822);
+  border:2px solid var(--sm-line);border-radius:var(--r);padding:5px;
+  box-shadow:inset 0 0 40px rgba(0,0,0,.7);
+}
+.sm-makara-kolon{
+  display:grid;grid-template-rows:repeat(3,1fr);gap:5px;overflow:hidden;
+  border-radius:var(--r-sm);
+}
+.sm-sembol{
+  position:relative;display:flex;flex-direction:column;
+  align-items:center;justify-content:center;gap:1px;
+  min-height:66px;border-radius:var(--r-sm);
+  background:radial-gradient(circle at 50% 30%, var(--sm-cell), #101218 80%);
+  border:1px solid rgba(255,255,255,.06);
+  transition:transform .15s, box-shadow .2s, border-color .2s;
+}
+.sm-ikon{
+  font-size:26px;font-weight:900;line-height:1;color:var(--renk);
+  text-shadow:0 2px 10px rgba(0,0,0,.6);
+}
+.sm-ad{font-size:7.5px;font-weight:700;letter-spacing:.04em;color:var(--muted-2);text-transform:uppercase}
+.sm-sembol[data-sym="ELMAS"] .sm-ikon,
+.sm-sembol[data-sym="SCATTER"] .sm-ikon{font-size:29px}
+
+/* kazanan hücre */
+.sm-sembol.sm-kazandi{
+  border-color:#ffd166;
+  box-shadow:0 0 0 2px rgba(255,209,102,.7), 0 0 24px rgba(255,209,102,.55);
+  transform:scale(1.05);
+  z-index:2;
+  animation:smNabiz .55s ease-in-out 3;
+}
+@keyframes smNabiz{
+  0%,100%{box-shadow:0 0 0 2px rgba(255,209,102,.7),0 0 24px rgba(255,209,102,.55)}
+  50%{box-shadow:0 0 0 3px rgba(255,209,102,1),0 0 38px rgba(255,209,102,.9)}
+}
+
+/* dönme animasyonu */
+.sm-makara-kolon.sm-donuyor{
+  animation:smDon linear 1;
+}
+@keyframes smDon{
+  0%{transform:translateY(0)}
+  100%{transform:translateY(-8%)}
+}
+.sm-makara-kolon.sm-donuyor .sm-sembol{animation:smBulanik .09s linear infinite}
+@keyframes smBulanik{
+  0%{filter:blur(0)}
+  50%{filter:blur(1.6px)}
+  100%{filter:blur(0)}
+}
+
+/* kazanan hat çizgisi */
+.sm-hat-cizgi{
+  position:absolute;inset:0;pointer-events:none;opacity:0;transition:opacity .25s;
+}
+.sm-hat-cizgi.sm-goster{opacity:1}
+.sm-hat-cizgi svg{width:100%;height:100%}
+
+/* mesaj */
+.sm-mesaj{
+  min-height:22px;margin:10px 0 8px;text-align:center;
+  font-size:12.5px;font-weight:700;color:var(--muted);letter-spacing:.01em;
+}
+.sm-mesaj.sm-kazanc{color:#ffd166;font-size:14px;text-shadow:0 0 20px rgba(255,209,102,.5)}
+.sm-mesaj.sm-bedava{color:#5bc7e0;animation:smBedava 1s ease-in-out infinite}
+.sm-mesaj.sm-uyari{color:#e0556b}
+@keyframes smBedava{0%,100%{opacity:1}50%{opacity:.55}}
+
+/* alt bar */
+.sm-alt{display:flex;gap:7px;align-items:stretch}
+.sm-bahis{
+  display:flex;align-items:center;gap:0;
+  background:rgba(0,0,0,.4);border:1px solid var(--sm-line);border-radius:var(--r-sm);
+  overflow:hidden;flex:0 0 auto;
+}
+.sm-bahis button{
+  width:34px;height:44px;background:transparent;border:0;color:var(--muted);
+  font-size:17px;font-weight:800;cursor:pointer;transition:.12s;
+}
+.sm-bahis button:hover{background:rgba(255,255,255,.08);color:#fff}
+.sm-bahis button:active{transform:scale(.92)}
+.sm-bahis b{
+  min-width:70px;text-align:center;font-size:13.5px;font-weight:900;color:#fff;
+  font-variant-numeric:tabular-nums;
+}
+.sm-cevir{
+  flex:1;height:44px;border:0;border-radius:var(--r-sm);cursor:pointer;
+  background:linear-gradient(180deg,#f0444d,#c41f2b);
+  color:#fff;font-size:14px;font-weight:900;letter-spacing:.08em;
+  box-shadow:0 4px 16px rgba(230,58,67,.45), inset 0 1px 0 rgba(255,255,255,.25);
+  transition:.15s;
+}
+.sm-cevir:hover:not(:disabled){transform:translateY(-1px);box-shadow:0 7px 22px rgba(230,58,67,.6)}
+.sm-cevir:active:not(:disabled){transform:translateY(1px) scale(.99)}
+.sm-cevir:disabled{opacity:.6;cursor:default}
+.sm-oto{
+  width:52px;height:44px;border-radius:var(--r-sm);cursor:pointer;
+  background:rgba(255,255,255,.06);border:1px solid var(--sm-line);
+  color:var(--muted);font-size:11px;font-weight:800;letter-spacing:.05em;transition:.15s;
+}
+.sm-oto:hover{background:rgba(255,255,255,.12);color:#fff}
+.sm-oto.sm-aktif{background:#1fbf74;border-color:#1fbf74;color:#fff;box-shadow:0 0 18px rgba(31,191,116,.6)}
+
+.sm-bilgi{
+  margin-top:8px;text-align:center;font-size:10px;font-weight:600;
+  letter-spacing:.05em;color:var(--muted-2);text-transform:uppercase;
+}
+
+/* mobil */
+@media (max-width:640px){
+  .sm-cerceve{padding:10px}
+  .sm-sembol{min-height:54px}
+  .sm-ikon{font-size:21px}
+  .sm-ad{font-size:6.5px}
+  .sm-ust b{font-size:14px}
+  .sm-cevir{font-size:12.5px;height:42px}
+  .sm-bahis button{width:30px;height:42px}
+  .sm-bahis b{min-width:60px;font-size:12.5px}
+  .sm-oto{width:46px;height:42px}
+}
+
+/* oynanabilir slot kartı */
+.game-card{cursor:pointer}
+.game-card .gc-oyna{
+  position:absolute;inset:0;display:grid;place-items:center;
+  background:linear-gradient(180deg,rgba(0,0,0,.15),rgba(0,0,0,.72));
+  opacity:0;transition:.18s;
+}
+.game-card:hover .gc-oyna{opacity:1}
+.game-card .gc-oyna span{
+  padding:9px 20px;border-radius:100px;background:var(--brand);color:#fff;
+  font-size:11.5px;font-weight:900;letter-spacing:.08em;
+  box-shadow:0 6px 20px rgba(230,58,67,.5);
+}
+.game-card .gc-rtp{
+  position:absolute;bottom:6px;right:6px;padding:2px 6px;border-radius:5px;
+  background:rgba(0,0,0,.6);color:#8ee6a8;font-size:8px;font-weight:800;letter-spacing:.04em;
+}
