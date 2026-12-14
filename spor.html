@@ -172,6 +172,7 @@
 <script src="assets/app.js"></script>
 <script src="assets/wallet.js"></script>
 <script src="assets/canli-oranlar.js"></script>
+<script src="assets/oran-kontrol.js"></script>
 <script>
 (function(){
   "use strict";
@@ -333,6 +334,28 @@
   render();
   durumYaz();
   if(window.OP && OP.odds) OP.odds.start();
+
+  /* --- oran ekleme: önce diğer sitelerle karşılaştır ---
+     Kupon seçimine basıldığında OP.oranKontrol devreye girer:
+     maçın oranı piyasa ortalamasından %3+ düşükse uyarır,
+     kullanıcı "KUPONA EKLE" derse eklenir. Maç başlamamış olsa da eklenir. */
+  document.addEventListener("click", function(e){
+    var odd = e.target.closest && e.target.closest(".odd");
+    if(!odd || odd.disabled) return;
+    if(!window.OP || !OP.oranKontrol) return;
+    // app.js'in kendi ekleyicisini durdur, biz ekleyeceğiz
+    e.stopPropagation();
+    e.preventDefault();
+
+    var macAdi = odd.dataset.match || "";
+    var label = (odd.dataset.label || "").split(" · ")[0];
+    OP.oranKontrol.ac({ mac: macAdi, label: label, odds: odd.dataset.odds }).then(function(sonuc){
+      OP.oranKontrol.kutuGoster(sonuc, function(){
+        // app.js'in kendi tıklama işleyicisini tetikle: seçimi kupona ekler
+        odd.click();
+      });
+    });
+  }, true);
 })();
 </script>
 </body>
