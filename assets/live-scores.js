@@ -69,11 +69,22 @@
   }
 
   /* ---------- veriyi normalize et ---------- */
+  /* "Takım A", "Takım B", "Team A", "TBD" gibi isimler gerçek değil → at */
+  function sahteIsim(ad) {
+    var a = String(ad || "").trim();
+    if (!a) return true;
+    if (/^(tak[ıi]m|team)\s*[a-h]$/i.test(a)) return true;
+    if (/^(tbd|tba|bilinmiyor|unknown)$/i.test(a)) return true;
+    return false;
+  }
+
   function normalize(row, sport) {
     return {
       id: row.idLiveScore || (row.strHomeTeam + "-" + row.strAwayTeam),
       sport: sport,
       league: row.strLeague || "Bilinmeyen lig",
+      idLeague: row.idLeague || "",
+      sportKey: sport,
       home: row.strHomeTeam || "Ev",
       away: row.strAwayTeam || "Deplasman",
       homeBadge: row.strHomeTeamBadge || "",
@@ -109,21 +120,11 @@
     } catch (e) { return null; }
   }
 
-  /* ---------- yedek veri (API çökerse) ---------- */
-  var FALLBACK = [
-    { sport: "Soccer", league: "Süper Lig", home: "Takım A", away: "Takım B", homeScore: "1", awayScore: "0", status: "2H", progress: "63", time: "20:45" },
-    { sport: "Soccer", league: "Premier Lig", home: "Takım C", away: "Takım D", homeScore: "2", awayScore: "2", status: "1H", progress: "38", time: "20:00" },
-    { sport: "Basketball", league: "EuroLeague", home: "Takım E", away: "Takım F", homeScore: "54", awayScore: "51", status: "Q3", progress: "04:12", time: "21:15" },
-    { sport: "Soccer", league: "La Liga", home: "Takım G", away: "Takım H", homeScore: "0", awayScore: "0", status: "HT", progress: "", time: "21:00" }
-  ].map(function (r) {
-    return normalize({
-      strLeague: r.league, strHomeTeam: r.home, strAwayTeam: r.away,
-      intHomeScore: r.homeScore, intAwayScore: r.awayScore,
-      strStatus: r.status, strProgress: r.progress,
-      strTimestamp: null, dateEvent: null, strEventTime: r.time,
-      updated: null
-    }, r.sport);
-  });
+  /* ---------- yedek veri ----------
+     YOK. Kaynak çökerse uydurma maç gösterilmez; ekranda açıkça
+     "skor kaynağına ulaşılamadı" yazar. Sahte takım adı göstermek
+     gerçek bahis sitesinde kabul edilemez. */
+  var FALLBACK = [];
 
   /* ---------- istek ---------- */
   function fetchSport(sport) {
@@ -144,14 +145,20 @@
   }
 
   function refresh() {
-    var sports = ["Soccer", "Basketball"];
+    var sports = ["Soccer", "Basketball", "Tennis", "Volleyball", "Ice_Hockey"];
     return Promise.all(sports.map(function (s) {
       return fetchSport(s).catch(function (e) {
         console.warn("[canlı skor] " + s + " alınamadı:", e.message);
         return [];
       });
     })).then(function (lists) {
-      var all = lists[0].concat(lists[1]);
+      var all = [];
+      lists.forEach(function (l) { all = all.concat(l); });
+
+      // uydurma/boş takım adlarını at
+      all = all.filter(function (m) {
+        return !sahteIsim(m.home) && !sahteIsim(m.away);
+      });
 
       // aynı maçı iki kez göstermeyelim
       var seen = {};
