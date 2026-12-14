@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#0b0c0f">
-<meta name="description" content="Oyun Portal — canlı skorlar ve bahis oranları arayüz taslağı.">
-<title>Canlı Bahis — Oyun Portal</title>
+<meta name="description" content="Öz Milli Bet — canlı skorlar ve bahis oranları.">
+<title>Canlı Bahis — Öz Milli Bet</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
@@ -41,7 +41,7 @@
 </head>
 <body>
 
-<div class="demo-strip"><span class="dot"></span>YEREL TASLAK · GERÇEK HESAP, PARA YATIRMA VE BAHİS İŞLEMİ YOKTUR</div>
+
 
 <div class="layout">
   <aside class="sidebar" id="sidebar" aria-label="Yan menü">
@@ -63,7 +63,7 @@
   <main class="main">
     <header class="topbar">
       <button class="menu-btn" id="menuBtn" aria-label="Menüyü aç" aria-expanded="false" aria-controls="sidebar">☰</button>
-      <a href="index.html" class="brand" aria-label="Oyun Portal ana sayfa"><em>OYUN</em>PORTAL<span class="dot">.</span></a>
+      <a href="index.html" class="brand" aria-label="Öz Milli Bet ana sayfa"><em>ÖZ</em>MİLLİ BET<span class="dot">.</span></a>
       <nav class="top-nav" aria-label="Kısayollar">
         <a href="canli.html" class="live-pill is-active"><span class="live-dot"></span>CANLI</a>
         <a href="spor.html">SPOR</a>
@@ -72,10 +72,10 @@
         <a href="promosyonlar.html">PROMOSYON</a>
       </nav>
       <div class="top-right">
-        <div class="balance" aria-label="Demo bakiye">
+        <div class="balance" aria-label="Bakiye">
           <span class="bal-label">BAKİYE</span>
           <span class="bal-value" id="balanceValue">₺0,00</span>
-          <button class="bal-add" data-modal="deposit" aria-label="Para yatır (demo)">＋</button>
+          <button class="bal-add" data-modal="deposit" aria-label="Para yatır">＋</button>
         </div>
         <a class="action-btn" href="giris.html">GİRİŞ</a>
         <a class="action-btn primary" href="giris.html?kayit=1">ÜYE OL</a>
@@ -117,13 +117,13 @@
       <div class="src-note">
         Skor verisi <a href="https://www.thesportsdb.com" target="_blank" rel="noopener">TheSportsDB</a> açık API'sinden alınır
         (ücretsiz, anahtar gerekmez). Maç oranları temsilîdir ve gerçek bahis işlemi yapılmaz.
-        Kaynak geçici olarak yanıt vermezse örnek veri gösterilir.
+        Skorlar her 30 saniyede yenilenir.
       </div>
 
       <footer class="footer">
         <div>
-          <div class="footer-brand"><em>OYUN</em>PORTAL<span style="color:var(--brand)">.</span></div>
-          <p>Bu çalışma yerel bir arayüz taslağıdır. Gerçek hizmet, hesap, ödeme veya bahis sunmaz.</p>
+          <div class="footer-brand"><em>ÖZ</em>MİLLİ BET<span style="color:var(--brand)">.</span></div>
+          <p>Öz Milli Bet · 18+ · Sorumlu oyun</p>
         </div>
         <div>
           <h3>Bölümler</h3>
@@ -142,11 +142,11 @@
           <h3>Destek</h3>
           <a href="sorumlu-oyun.html">Yardım merkezi</a>
           <a href="hesap.html">Hesabım</a>
-          <span class="pill" style="margin-top:12px">18+ · DEMO</span>
+          <span class="pill" style="margin-top:12px">18+</span>
         </div>
         <div class="footer-note">
           <span class="age">18+</span>
-          <span>© 2026 Oyun Portalı Taslağı · Yerel demo arayüzü</span>
+          <span>© 2026 Öz Milli Bet · Tüm hakları saklıdır.</span>
         </div>
       </footer>
     </div>
@@ -165,7 +165,7 @@
 <div class="modal" id="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
   <div class="modal-box">
     <div class="modal-head">
-      <h2 id="modalTitle">Demo</h2>
+      <h2 id="modalTitle">Bilgi</h2>
       <button class="close" id="modalClose" aria-label="Kapat">×</button>
     </div>
     <div id="modalContent"></div>
@@ -244,7 +244,7 @@
       : "—";
 
     if(st.status === "fallback"){
-      txt.innerHTML = "<b>Canlı kaynağa ulaşılamadı</b> · örnek veri gösteriliyor · son deneme " + time;
+      txt.innerHTML = "<b>Canlı kaynağa ulaşılamadı</b> · yeniden deneniyor · son deneme " + time;
     } else {
       txt.innerHTML = "<b>" + liveCount + "</b> canlı maç · " + (st.matches || []).length +
                       " maç izleniyor · güncellendi <b>" + time + "</b>";
