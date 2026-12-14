@@ -4,43 +4,63 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#0b0c0f">
-<meta name="description" content="Öz Milli Bet — spor bahisleri ve canlı oranlar.">
-<title>Spor Bahisleri — Öz Milli Bet</title>
+<meta name="description" content="Öz Milli Bet — slot oyunları.">
+<title>Slot Oyunları — Öz Milli Bet</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="assets/style.css">
 <link rel="stylesheet" href="assets/mobile.css">
 <style>
-  .sport-tabs{display:flex;gap:7px;overflow-x:auto;padding-bottom:4px;scrollbar-width:none}
-  .sport-tabs::-webkit-scrollbar{display:none}
-  .sport-tab{
-    flex:0 0 auto;display:flex;align-items:center;gap:7px;padding:9px 15px;
-    background:var(--panel);border:1px solid var(--line);border-radius:100px;
-    font-weight:700;font-size:12.5px;color:var(--muted);transition:.15s;
-  }
-  .sport-tab:hover{background:var(--panel-2);color:#fff}
-  .sport-tab.is-active{background:var(--brand-soft);border-color:var(--brand-line);color:#fff}
-  .sport-tab b{font-size:10px;color:var(--muted-2);font-weight:800}
-  .filter-bar{
-    display:flex;align-items:center;gap:8px;flex-wrap:wrap;
-    padding:12px 14px;background:var(--panel);border:1px solid var(--line);border-radius:var(--r);
-  }
-  .filter-bar .f-label{font-size:11px;font-weight:800;color:var(--muted-2);letter-spacing:.05em}
-  .chip{
-    padding:6px 12px;border-radius:100px;background:var(--panel-2);border:1px solid transparent;
-    font-size:11.5px;font-weight:700;color:var(--muted);transition:.15s;
-  }
-  .chip:hover{background:var(--panel-3);color:#fff}
-  .chip.is-on{background:var(--brand);border-color:var(--brand);color:#fff}
   .page-head{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
   .page-head h1{font-size:24px}
   .page-head p{color:var(--muted);font-size:13px;margin-top:3px}
-  .empty-state{
-    padding:40px 20px;text-align:center;background:var(--panel);
-    border:1px dashed var(--line-2);border-radius:var(--r);color:var(--muted);
+  .slot-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(158px,1fr));gap:12px}
+  .slot-grid .game-card .game-art{height:138px}
+  .slot-grid .game-card h3{font-size:12px}
+  .prov-filter{display:flex;gap:7px;overflow-x:auto;padding-bottom:4px;scrollbar-width:none}
+  .prov-filter::-webkit-scrollbar{display:none}
+  .prov-filter button{
+    flex:0 0 auto;padding:9px 15px;border-radius:100px;background:var(--panel);
+    border:1px solid var(--line);font-weight:700;font-size:12px;color:var(--muted);transition:.15s;
   }
-  .empty-state b{display:block;color:#fff;font-size:15px;margin-bottom:6px}
+  .prov-filter button:hover{background:var(--panel-2);color:#fff}
+  .prov-filter button.is-active{background:var(--brand-soft);border-color:var(--brand-line);color:#fff}
+  .banner{
+    display:flex;align-items:center;gap:16px;padding:20px 24px;border-radius:var(--r);
+    background:linear-gradient(120deg,#8a1f3c,#2a1a20 70%);border:1px solid var(--brand-line);
+    flex-wrap:wrap;
+  }
+  .banner .b-emoji{font-size:38px}
+  .banner h2{font-size:18px;margin-bottom:4px}
+  .banner p{font-size:12.5px;color:#e0c6c9;max-width:520px}
+  .banner .btn{margin-left:auto;height:40px;font-size:12.5px;padding:0 18px}
+
+  /* oyun perdesi */
+  .oyun-perde{
+    position:fixed;inset:0;z-index:200;display:none;place-items:center;
+    background:rgba(5,6,10,.88);backdrop-filter:blur(6px);padding:16px;overflow-y:auto;
+  }
+  .oyun-perde.is-open{display:grid}
+  .oyun-kutu{
+    width:100%;max-width:600px;border-radius:var(--r-lg);
+    background:linear-gradient(180deg,#171922,#101218);
+    border:1px solid var(--line-2);box-shadow:0 30px 80px rgba(0,0,0,.7);
+    padding:16px;
+  }
+  .oyun-ust{display:flex;align-items:flex-start;gap:12px;margin-bottom:14px}
+  .oyun-ust h2{font-size:19px;font-weight:900;letter-spacing:-.3px}
+  .oyun-ust p{font-size:11px;color:var(--muted-2);margin-top:2px;font-weight:600}
+  .oyun-kapat{
+    margin-left:auto;width:34px;height:34px;border-radius:9px;flex:0 0 auto;
+    background:rgba(255,255,255,.07);border:1px solid var(--line);color:var(--muted);
+    font-size:20px;line-height:1;cursor:pointer;transition:.15s;
+  }
+  .oyun-kapat:hover{background:rgba(255,255,255,.14);color:#fff}
+  .oyun-not{
+    text-align:center;font-size:10px;color:var(--muted-2);
+    margin-top:12px;font-weight:600;letter-spacing:.04em;
+  }
 </style>
 </head>
 <body>
@@ -52,9 +72,9 @@
     <div class="side-section">
       <label class="search" style="display:flex;align-items:center;gap:10px;padding:0 13px;height:42px;color:var(--muted-2);border:1px solid var(--line);background:#17181d;border-radius:var(--r-sm);margin-bottom:16px">
         <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
-        <input type="search" id="siteSearch" placeholder="Takım veya lig ara" aria-label="Sitede ara" style="background:none;border:0;outline:0;color:var(--text);width:100%;min-width:0;font-size:13px">
+        <input type="search" id="siteSearch" placeholder="Oyun ara" aria-label="Oyun ara" style="background:none;border:0;outline:0;color:var(--text);width:100%;min-width:0;font-size:13px">
       </label>
-      <div class="side-title"><span>Spor Dalları</span><a href="spor.html" style="font-size:11px;color:var(--brand);font-weight:700">Tümü</a></div>
+      <div class="side-title"><span>Popüler Oyunlar</span><a href="slot.html" style="font-size:11px;color:var(--brand);font-weight:700">Tümü</a></div>
       <div class="sports-grid" id="sportsGrid"></div>
     </div>
     <div class="side-section">
@@ -70,9 +90,9 @@
       <a href="index.html" class="brand" aria-label="Öz Milli Bet ana sayfa"><em>ÖZ</em>MİLLİ BET<span class="dot">.</span></a>
       <nav class="top-nav" aria-label="Kısayollar">
         <a href="spor.html?live=1" class="live-pill"><span class="live-dot"></span>CANLI</a>
-        <a href="spor.html" class="is-active">SPOR</a>
+        <a href="spor.html">SPOR</a>
         <a href="casino.html">CASINO</a>
-        <a href="slot.html">SLOT</a>
+        <a href="slot.html" class="is-active">SLOT</a>
         <a href="promosyonlar.html">PROMOSYON</a>
       </nav>
       <div class="top-right">
@@ -89,33 +109,29 @@
       </div>
     </header>
 
-    <div class="category-bar" id="categoryBar" aria-label="Spor kategorileri"></div>
+    <div class="category-bar" id="categoryBar" aria-label="Kategoriler"></div>
 
     <div class="content">
       <div class="page-head">
         <div>
-          <h1 id="pageTitle">Spor Bahisleri</h1>
-          <p id="pageSub">Tüm ligler, maç öncesi ve canlı oranlar</p>
+          <h1>Slot Oyunları</h1>
+          <p>Popüler slotlar, sağlayıcıya göre filtrele</p>
         </div>
-        <span class="pill warn" id="oranDurum" style="margin-left:auto">ORANLAR YÜKLENİYOR</span>
+        <span class="pill">CANLI</span>
       </div>
 
-      <div class="sport-tabs" id="sportTabs"></div>
-
-      <div class="filter-bar">
-        <span class="f-label">FİLTRE</span>
-        <button class="chip is-on" data-filter="all">Tümü</button>
-        <button class="chip" data-filter="live">Canlı</button>
-        <button class="chip" data-filter="today">Bugün</button>
-        <button class="chip" data-filter="football">Futbol</button>
-        <button class="chip" data-filter="other">Diğer</button>
+      <div class="banner">
+        <span class="b-emoji">🎰</span>
+        <div>
+          <h2>Hoş geldin turnuvası</h2>
+          <p>Hoş geldin bonusu ve haftalık turnuvalarla kazancını artır.</p>
+        </div>
+        <a class="btn btn-primary" href="promosyonlar.html">Turnuvalar</a>
       </div>
 
-      <div style="display:grid;gap:12px" id="allMatches"></div>
-      <div class="empty-state hidden" id="emptyState">
-        <b>Sonuç bulunamadı</b>
-        Arama veya filtreyi değiştirmeyi dene.
-      </div>
+      <div class="prov-filter" id="provFilter"></div>
+
+      <div class="slot-grid" id="slotGrid"></div>
 
       <footer class="footer">
         <div>
@@ -159,6 +175,21 @@
 </aside>
 <button class="slip-mini" id="slipMini" aria-label="Kuponu aç"><span>🧾 Kupon</span><span class="cnt">0</span></button>
 
+<!-- ============ OYUN PERDESİ ============ -->
+<div class="oyun-perde" id="oyunPerde" role="dialog" aria-modal="true" aria-labelledby="oyunBaslik">
+  <div class="oyun-kutu">
+    <div class="oyun-ust">
+      <div>
+        <h2 id="oyunBaslik">Oyun</h2>
+        <p id="oyunSaglayici"></p>
+      </div>
+      <button class="oyun-kapat" id="oyunKapat" aria-label="Oyunu kapat">×</button>
+    </div>
+    <div id="oyunAlani"></div>
+    <p class="oyun-not">Bakiye gerçek hesabından düşer · 18+ · Sorumlu oyun</p>
+  </div>
+</div>
+
 <div class="modal" id="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
   <div class="modal-box">
     <div class="modal-head">
@@ -169,251 +200,98 @@
   </div>
 </div>
 
-<script src="assets/app.js"></script>
+<script src="assets/app.js?v=2026-03-kupon2"></script>
 <script src="assets/wallet.js"></script>
-<script src="assets/canli-oranlar.js"></script>
-<script src="assets/oran-kontrol.js"></script>
-<script src="assets/marketler.js"></script>
+<script src="assets/slot-motoru.js"></script>
 <script>
 (function(){
   "use strict";
   var D = OP.data, U = OP.ui;
-  var params = new URLSearchParams(location.search);
-  var activeSport = params.get("s") || "all";
-  var onlyLive = params.get("live") === "1";
-  var activeFilter = onlyLive ? "live" : "all";
+  var activeProv = "all";
   var query = "";
 
-  /* --- canlı oran kaynağı ---
-     OP.odds, Worker'daki /oranlar ucundan The Odds API verisini okur.
-     Veri gelmezse uyarı gösterilir. */
-  var canli = { maclar: [], durum: "yukleniyor", hata: null, guncelleme: null, sporSayilari: {}, gun: 7 };
-
-  function trSaat(iso){
-    if(!iso) return "--:--";
-    var d = new Date(iso);
-    if(isNaN(d.getTime())) return "--:--";
-    return U.esc(d.toLocaleTimeString("tr-TR", { hour: "2-digit", minute: "2-digit" }));
+  var provs = ["all"].concat(D.PROVIDERS);
+  var pf = document.getElementById("provFilter");
+  if(pf){
+    pf.innerHTML = provs.map(function(p){
+      var label = p === "all" ? "Tüm sağlayıcılar" : p;
+      return '<button class="' + (p === "all" ? "is-active" : "") + '" data-prov="' + U.esc(p) + '">' + U.esc(label) + "</button>";
+    }).join("");
   }
-  function gunAdi(iso){
-    if(!iso) return "Bugün";
-    var d = new Date(iso);
-    if(isNaN(d.getTime())) return "Bugün";
-    var bugun = new Date();
-    var fark = Math.floor((d.setHours(0,0,0,0) - bugun.setHours(0,0,0,0)) / 86400000);
-    return fark === 0 ? "Bugün" : fark === 1 ? "Yarın" : d.toLocaleDateString("tr-TR", { day: "2-digit", month: "short" });
-  }
-  function fiyat(v){ return typeof v === "number" ? v.toFixed(2) : "—"; }
-
-  /* Spor anahtarından emoji (lig adı yerine spor türüne göre) */
-  var SPOR_IKON = {
-    soccer: "⚽", basketball: "🏀", tennis: "🎾", volleyball: "🏐",
-    icehockey: "🏒", tabletennis: "🏓", esports: "🎮", americanfootball: "🏈",
-    baseball: "⚾", boxing: "🥊", mma: "🥋", rugby: "🏉", aussierules: "🏉",
-    darts: "🎯", cricket: "🏏", lacrosse: "🥍", golf: "⛳",
-  };
-  function sporIkonu(m){
-    var k = String(m.sporAdi || m.spor || "").toLowerCase();
-    return SPOR_IKON[k] || "⚽";
-  }
-
-  /* The Odds API maçlarını sitenin maç satırı biçimine çevir */
-  function canliLigler(){
-    var gruplar = {};
-    (canli.maclar || []).forEach(function(m){
-      var o = m.enIyi || {};
-      var key = m.lig || "Diğer";
-      if(!gruplar[key]) gruplar[key] = { id: key.toLowerCase().replace(/\s+/g, "-"), name: key, icon: sporIkonu(m), matches: [] };
-      gruplar[key].matches.push({
-        time: trSaat(m.baslama),
-        day: gunAdi(m.baslama),
-        baslama: m.baslama,
-        home: m.ev,
-        away: m.dep,
-        odds: [fiyat(o.ev), fiyat(o.beraberlik), fiyat(o.dep)],
-        enIyi: o,
-        siteSayisi: (m.bahisler || []).length,
-        sporAdi: String(m.sporAdi || m.spor || "").toLowerCase(),
-        live: new Date(m.baslama).getTime() <= Date.now()
-      });
-    });
-    return Object.keys(gruplar).map(function(k){ return gruplar[k]; });
-  }
-
-  /* Sekmedeki spor anahtarı ile maçın sporu eşleşiyor mu? */
-  var SPOR_GRUP_ESLEME = {
-    futbol: ["soccer"],
-    basketbol: ["basketball"],
-    tenis: ["tennis"],
-    voleybol: ["volleyball"],
-    hokey: ["icehockey"],
-    masatenisi: ["tabletennis"],
-    espor: ["esports"],
-  };
-  function sporaUygun(sporAdi, sekme){
-    if(!sekme || sekme === "all") return true;
-    var liste = SPOR_GRUP_ESLEME[sekme];
-    if(!liste) return true;
-    return liste.indexOf(sporAdi) > -1;
-  }
-
-  function aktifLigler(){
-    var l = canliLigler();
-    return l.length ? l : D.LEAGUES;
-  }
-
-  function durumYaz(){
-    var p = document.getElementById("oranDurum");
-    if(!p) return;
-    if(canli.durum === "canli" && canli.maclar.length){
-      p.textContent = "ORAN · " + canli.maclar.length + " MAÇ · " + (canli.gun || 7) + " GÜN";
-      p.className = "pill";
-      p.title = canli.guncelleme ? "Son çekim: " + new Date(canli.guncelleme).toLocaleString("tr-TR") : "";
-    } else if(canli.durum === "hata"){
-      p.textContent = "ORAN KAYNAĞINA ULAŞILAMIYOR";
-      p.className = "pill warn";
-      p.title = canli.hata || "";
-    } else {
-      p.textContent = "ORANLAR YÜKLENİYOR";
-      p.className = "pill warn";
-    }
-  }
-
-  if(window.OP && OP.odds){
-    OP.odds.on(function(st){
-      canli = st;
-      durumYaz();
-      sekmeCiz();
-      if(st.maclar && st.maclar.length) render();
-    });
-  }
-
-  /* --- spor sekmeleri (rozetler gerçek maç sayısını gösterir) --- */
-  function sekmeCiz(){
-    var tabs = document.getElementById("sportTabs");
-    if(!tabs) return;
-    var sayilar = canli.sporSayilari || {};
-    var toplam = (canli.maclar || []).length;
-    tabs.innerHTML =
-      '<button class="sport-tab' + (!activeSport ? " is-active" : "") + '" data-sport="all">🏁 Tümü <b>' + toplam + '</b></button>' +
-      D.SPORTS.map(function(s){
-        var n = 0;
-        (SPOR_GRUP_ESLEME[s.key] || []).forEach(function(k){ n += (sayilar[k] || 0); });
-        return '<button class="sport-tab' + (s.key === activeSport ? " is-active" : "") + '" data-sport="' + s.key + '">' +
-               s.icon + " " + U.esc(s.name) + " <b>" + n + "</b></button>";
-      }).join("");
-  }
-
-  function footballKeys(){ return ["superlig","premier","laliga","seriea"]; }
-
-  /* Lig adından ülke/bölge kısaltması (gün ayırıcı başlığı için) */
-  function gunBasligi(iso){
-    var d = new Date(iso);
-    if(isNaN(d.getTime())) return "Tarih yok";
-    var bugun = new Date(); bugun.setHours(0,0,0,0);
-    var gun = new Date(d); gun.setHours(0,0,0,0);
-    var fark = Math.round((gun - bugun) / 86400000);
-    var ad = d.toLocaleDateString("tr-TR", { day: "numeric", month: "long", weekday: "short" });
-    if(fark === 0) return "Bugün · " + ad;
-    if(fark === 1) return "Yarın · " + ad;
-    return ad;
-  }
-
-  /* --- veri yoksa: sekmede ne yazacak --- */
-  var BOS_MESAJ = {
-    futbol: "Şu anda futbol maçı yok.",
-    basketbol: "Şu anda basketbol maçı yok. NBA / EuroLeague akşam saatlerinde dolar.",
-    tenis: "Şu anda tenis maçı yok.",
-    voleybol: "Şu anda voleybol maçı yok.",
-    hokey: "Şu anda buz hokeyi maçı yok.",
-    masatenisi: "Şu anda masa tenisi maçı yok.",
-    espor: "Şu anda eSpor maçı yok.",
-  };
 
   function render(){
-    var box = document.getElementById("allMatches");
-    var empty = document.getElementById("emptyState");
-    if(!box) return;
-
-    var html = "";
-    var shown = 0;
-    var sonGun = "";
-
-    aktifLigler().forEach(function(l){
-      var matches = l.matches.filter(function(m){
-        // sekmedeki spora göre süz (Basketbol, Tenis, Voleybol, Hokey, Masa Tenisi, eSpor)
-        if(l.matches[0] && l.matches[0].sporAdi && !sporaUygun(l.matches[0].sporAdi, activeSport)) return false;
-        // canlı filtresi
-        if(activeFilter === "live" && !m.live) return false;
-        // futbol / diğer
-        if(activeFilter === "football" && footballKeys().indexOf(l.id) === -1) return false;
-        if(activeFilter === "other" && footballKeys().indexOf(l.id) !== -1) return false;
-        // arama
-        if(query){
-          var hay = (l.name + " " + m.home + " " + m.away).toLowerCase();
-          if(hay.indexOf(query) === -1) return false;
-        }
-        return true;
-      });
-      if(!matches.length) return;
-      shown += matches.length;
-
-      // Tarih ayırıcı başlığı (Bugün / Yarın / 17 Aralık Çar)
-      var gb = gunBasligi(matches[0].baslama);
-      if(gb !== sonGun){
-        sonGun = gb;
-        html += '<div class="day-head">' + U.esc(gb) + '</div>';
-      }
-      html +=
-        '<section class="match-list">' +
-          '<div class="league-head"><span class="flag">' + l.icon + '</span><span>' + U.esc(l.name) + '</span>' +
-          '<span class="count">' + matches.length + ' maç</span><span class="chev">⌄</span></div>' +
-          matches.map(function(m){ return U.matchRow(m, l.name) + (window.OP && OP.marketler ? OP.marketler.html(m, l.name) : ""); }).join("") +
-        "</section>";
+    var grid = document.getElementById("slotGrid");
+    if(!grid) return;
+    var list = D.SLOTS.filter(function(s){
+      if(activeProv !== "all" && s.provider !== activeProv) return false;
+      if(query && s.name.toLowerCase().indexOf(query) === -1) return false;
+      return true;
     });
-
-    box.innerHTML = html;
-    if(empty){
-      empty.classList.toggle("hidden", shown > 0);
-      if(!shown){
-        var mesaj = (canli.durum === "hata")
-          ? "Oran kaynağına ulaşılamadı. " + (canli.hata || "")
-          : (canli.durum === "yukleniyor")
-            ? "Oranlar yükleniyor…"
-            : (BOS_MESAJ[activeSport] || "Bu filtreye uyan maç yok.") +
-              " (Son çekim: " + (canli.guncelleme ? new Date(canli.guncelleme).toLocaleTimeString("tr-TR",{hour:"2-digit",minute:"2-digit"}) : "—") +
-              " · toplam " + (canli.maclar || []).length + " maç)";
-        empty.innerHTML = "<b>" + U.esc(mesaj) + "</b>";
-      }
-    }
-    U.renderSlip();
-  }
-
-  /* --- sekmeler --- */
-  // app.js'in yardımcıları (kupon çizimi bunlarla yapılıyor)
-  var U = (window.OP && OP.ui) ? OP.ui : null;
-  function esc(x){ return String(x == null ? "" : x).replace(/[&<>"]/g, function(c){
-    return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]; }); }
-
-  document.addEventListener("click", function(e){
-    var t = e.target.closest("[data-sport]");
-    if(t){
-      activeSport = t.dataset.sport;
-      document.querySelectorAll("[data-sport]").forEach(function(b){ b.classList.remove("is-active"); });
-      t.classList.add("is-active");
-      render();
+    if(!list.length){
+      grid.innerHTML = '<div class="card" style="grid-column:1/-1;text-align:center;color:var(--muted)">Oyun bulunamadı.</div>';
       return;
     }
-    var f = e.target.closest("[data-filter]");
-    if(f){
-      activeFilter = f.dataset.filter;
-      document.querySelectorAll("[data-filter]").forEach(function(b){ b.classList.remove("is-on"); });
-      f.classList.add("is-on");
-      render();
-    }
-  });
+    grid.innerHTML = list.map(U.gameCard).join("");
+    // kart tiklaninca oyunu ac
+    Array.prototype.forEach.call(grid.querySelectorAll("[data-slot]"), function (kart) {
+      kart.addEventListener("click", function () { oyunAc(kart.dataset.slot); });
+      kart.addEventListener("keydown", function (e) {
+        if (e.key === "Enter" || e.key === " ") { e.preventDefault(); oyunAc(kart.dataset.slot); }
+      });
+    });
+  }
 
-  /* --- arama --- */
+  /* ---------- oyun ac ---------- */
+  var aktifOyun = null;
+  function oyunAc(ad) {
+    var oyun = D.SLOTS.filter(function (x) { return x.name === ad; })[0];
+    if (!oyun) return;
+    if (aktifOyun) { aktifOyun.destroy(); aktifOyun = null; }
+
+    var kap = document.getElementById("oyunAlani");
+    if (!kap) return;
+
+    var bahis = parseInt(localStorage.getItem("op_slot_bahis") || "5", 10) || 5;
+
+    document.getElementById("oyunBaslik").textContent = oyun.name;
+    document.getElementById("oyunSaglayici").textContent = oyun.provider + " · RTP %96 · 20 hat";
+    document.getElementById("oyunPerde").classList.add("is-open");
+    document.body.style.overflow = "hidden";
+
+    aktifOyun = window.OP.slot.ac(kap, { lines: 20, bet: bahis });
+
+    // bahis hatirla
+    aktifOyun.on("bet", function (v) { localStorage.setItem("op_slot_bahis", String(v)); });
+
+    // ilk cevirme icin bilgi
+    aktifOyun._mesaj("ÇEVİR'e bas · hat bahsi " +
+      (bahis / 20).toLocaleString("tr-TR", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + " ₺", "");
+  }
+
+  function oyunKapat() {
+    if (aktifOyun) { aktifOyun.destroy(); aktifOyun = null; }
+    var perde = document.getElementById("oyunPerde");
+    if (perde) perde.classList.remove("is-open");
+    document.body.style.overflow = "";
+  }
+
+  var kapatBtn = document.getElementById("oyunKapat");
+  if (kapatBtn) kapatBtn.addEventListener("click", oyunKapat);
+  var perde = document.getElementById("oyunPerde");
+  if (perde) perde.addEventListener("click", function (e) { if (e.target === perde) oyunKapat(); });
+  document.addEventListener("keydown", function (e) { if (e.key === "Escape") oyunKapat(); });
+
+  if(pf){
+    pf.addEventListener("click", function(e){
+      var b = e.target.closest("[data-prov]");
+      if(!b) return;
+      activeProv = b.dataset.prov;
+      Array.prototype.forEach.call(this.children, function(x){ x.classList.remove("is-active"); });
+      b.classList.add("is-active");
+      render();
+    });
+  }
+
   var search = document.getElementById("siteSearch");
   if(search){
     search.addEventListener("input", function(){
@@ -423,94 +301,6 @@
   }
 
   render();
-  durumYaz();
-  sekmeCiz();
-  if(window.OP && OP.odds) OP.odds.start();
-
-  /* --- oran ekleme: DİREKT ekle, onay penceresi çıkmasın ---
-     Seçim kupona hemen girer. Karşılaştırma bilgisi (piyasa ortalaması,
-     düşük oran uyarısı) kupon satırının altında küçük bir not olarak durur. */
-  document.addEventListener("click", function(e){
-    var odd = e.target.closest && e.target.closest(".odd");
-    if(!odd || odd.disabled) return;
-    // ÖNEMLİ: oranKontrol yüklenmediyse bile kupon çalışsın.
-    // (Eskiden burada erken return vardı; dosya yüklenmezse hiç eklemiyordu.)
-    if(!window.OP) return;
-
-    // Tarayıcıda tek tıklama iki kez işlenebiliyor (iki handler / dokunmatik
-    // çift olay). 250 ms içindeki ikinci tıklamayı yut → kupon silinmesin.
-    var simdi = Date.now();
-    if (odd._sonTik && simdi - odd._sonTik < 250) { e.stopPropagation(); e.preventDefault(); return; }
-    odd._sonTik = simdi;
-
-    e.stopPropagation();
-    e.preventDefault();
-
-    var macAdi = odd.dataset.match || "";
-    var label = (odd.dataset.label || "").split(" · ")[0];
-
-    // 1) Önce ekle (anında) — tek yol: OP.store
-    // Kupon kuralı: bir maçtan tek seçim. Aynı seçime tekrar basınca çıkar.
-    if (window.OP && OP.store && OP.store.setSlip) {
-      var onceki = OP.store.slip() || [];
-
-      // NOT: fonksiyon adı benzersiz olsun — aynı kapsamda başka bir
-      // "ilkParca" tanımı varsa fonksiyon hoisting yüzünden YANLIŞ olan çalışır
-      // ve hep aynı seçim sanılır (kupon sürekli silinirdi).
-      function secimAdi(x){ return String(x == null ? "" : x).split(" · ")[0].trim(); }
-
-      // Bu maçta ZATEN duran seçim (varsa)
-      var duran = null, i;
-      for (i = 0; i < onceki.length; i++) {
-        if (onceki[i] && onceki[i].match === macAdi) { duran = onceki[i]; break; }
-      }
-
-      // "Geri al" yalnızca seçim ZATEN duruyorsa ve aynısına basıldıysa olur.
-      // Aksi halde bu bir DEĞİŞTİRME tıklamasıdır.
-      var ayniSecim = !!(duran && secimAdi(duran.label) === label);
-
-      var yeni = [], j;
-      for (j = 0; j < onceki.length; j++) {
-        if (onceki[j] && onceki[j].match !== macAdi) yeni.push(onceki[j]);
-      }
-
-      if (!ayniSecim) {
-        yeni.push({
-          match: macAdi,
-          label: label + (odd.dataset.league ? " · " + odd.dataset.league : ""),
-          odds: odd.dataset.odds,
-          league: odd.dataset.league || ""
-        });
-      }
-      if (yeni.length > 12) yeni.shift();
-      OP.store.setSlip(yeni);
-
-      // kuponu HEMEN çiz ve göster
-      if (U && U.renderSlip) U.renderSlip();
-      if (!ayniSecim && U && U.showSlip) U.showSlip();
-
-      // seçili görünüm (mavi çerçeve)
-      var guncel = OP.store.slip() || [];
-      var hepsi = document.querySelectorAll(".odd");
-      for (i = 0; i < hepsi.length; i++) {
-        var b = hepsi[i];
-        var varMi = false;
-        for (var j = 0; j < guncel.length; j++) {
-          if (guncel[j].match === b.dataset.match &&
-              secimAdi(guncel[j].label) === secimAdi(b.dataset.label)) { varMi = true; break; }
-        }
-        if (varMi) b.classList.add("is-picked");
-        else b.classList.remove("is-picked");
-      }
-    }
-
-    // 2) Sonra arka planda karşılaştır (bilgi notu için) — varsa
-    if(OP.oranKontrol && OP.oranKontrol.ac){
-      OP.oranKontrol.ac({ mac: macAdi, label: label, odds: odd.dataset.odds }).then(function(sonuc){
-        if(OP.oranKontrol.notYaz) OP.oranKontrol.notYaz(sonuc, label);
-      }).catch(function(){});
-    }
-  }, true);
 })();
 </script>
 </body>
