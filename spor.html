@@ -204,13 +204,25 @@
   }
   function fiyat(v){ return typeof v === "number" ? v.toFixed(2) : "—"; }
 
+  /* Spor anahtarından emoji (lig adı yerine spor türüne göre) */
+  var SPOR_IKON = {
+    soccer: "⚽", basketball: "🏀", tennis: "🎾", volleyball: "🏐",
+    icehockey: "🏒", tabletennis: "🏓", esports: "🎮", americanfootball: "🏈",
+    baseball: "⚾", boxing: "🥊", mma: "🥋", rugby: "🏉", aussierules: "🏉",
+    darts: "🎯", cricket: "🏏", lacrosse: "🥍", golf: "⛳",
+  };
+  function sporIkonu(m){
+    var k = String(m.sporAdi || m.spor || "").toLowerCase();
+    return SPOR_IKON[k] || "⚽";
+  }
+
   /* The Odds API maçlarını sitenin maç satırı biçimine çevir */
   function canliLigler(){
     var gruplar = {};
     (canli.maclar || []).forEach(function(m){
       var o = m.enIyi || {};
       var key = m.lig || "Diğer";
-      if(!gruplar[key]) gruplar[key] = { id: key.toLowerCase().replace(/\s+/g, "-"), name: key, icon: "⚽", matches: [] };
+      if(!gruplar[key]) gruplar[key] = { id: key.toLowerCase().replace(/\s+/g, "-"), name: key, icon: sporIkonu(m), matches: [] };
       gruplar[key].matches.push({
         time: trSaat(m.baslama),
         day: gunAdi(m.baslama),
@@ -218,10 +230,28 @@
         away: m.dep,
         odds: [fiyat(o.ev), fiyat(o.beraberlik), fiyat(o.dep)],
         siteSayisi: (m.bahisler || []).length,
+        sporAdi: String(m.sporAdi || m.spor || "").toLowerCase(),
         live: new Date(m.baslama).getTime() <= Date.now()
       });
     });
     return Object.keys(gruplar).map(function(k){ return gruplar[k]; });
+  }
+
+  /* Sekmedeki spor anahtarı ile maçın sporu eşleşiyor mu? */
+  var SPOR_GRUP_ESLEME = {
+    futbol: ["soccer"],
+    basketbol: ["basketball"],
+    tenis: ["tennis"],
+    voleybol: ["volleyball"],
+    hokey: ["icehockey"],
+    masatenisi: ["tabletennis"],
+    espor: ["esports"],
+  };
+  function sporaUygun(sporAdi, sekme){
+    if(!sekme || sekme === "all") return true;
+    var liste = SPOR_GRUP_ESLEME[sekme];
+    if(!liste) return true;
+    return liste.indexOf(sporAdi) > -1;
   }
 
   function aktifLigler(){
@@ -276,6 +306,8 @@
 
     aktifLigler().forEach(function(l){
       var matches = l.matches.filter(function(m){
+        // sekmedeki spora göre süz (Basketbol, Tenis, Voleybol, Hokey, Masa Tenisi, eSpor)
+        if(l.matches[0] && l.matches[0].sporAdi && !sporaUygun(l.matches[0].sporAdi, activeSport)) return false;
         // canlı filtresi
         if(activeFilter === "live" && !m.live) return false;
         // futbol / diğer
