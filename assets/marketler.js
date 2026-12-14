@@ -1,306 +1,624 @@
 /* ==========================================================================
-   Oyun Portal — bahis türleri (market) üreticisi
+   Öz Milli Bet — Cüzdan / Yatırım talebi akışı
    --------------------------------------------------------------------------
-   NE YAPAR
-   Bir maçın 1/X/2 oranlarından, bahis sitelerinin sunduğu diğer türleri
-   TÜRETİR. Bunlar gerçek bahisçi oranları değil, 1X2 oranlarından matematikle
-   hesaplanmış "makul" oranlardır (Poisson modeli). Amaç: kupon doldurulabilir
-   olsun, her maçta onlarca seçenek çıksın.
+   MANTIK (gerçek sitelerdeki gibi):
+   1) Kullanıcı tutar + yöntem seçer, "Yatırım Talebi Gönder" der
+   2) Talep "BEKLİYOR" durumunda oluşur — bakiye DEĞİŞMEZ
+   3) Telegram'a onay bildirimi gider
+   4) Onaylanınca tutar bakiyeye eklenir, işlem geçmişine düşer
 
-   TÜRLER
-     • Maç Sonucu       : 1 / X / 2
-     • Çifte Şans       : 1X / 12 / X2
-     • Alt/Üst          : 0.5 / 1.5 / 2.5 / 3.5 / 4.5 gol
-     • KG (Karşılıklı Gol): Var / Yok
-     • İlk Yarı         : 1 / X / 2  ve  İY 0.5 / 1.5 Üst
-     • Handikap         : -1, -2, +1, +2
-     • Toplam Gol Aralığı: 0-1, 2-3, 4+
-     • Her iki yarıda gol : Var / Yok
-
-   KULLANIM
-     OP.marketler.uret(mac)            → [{tur, secimler:[{label, oran}]}]
-     OP.marketler.html(mac, ligAdi)    → açılır-kapanır HTML
+   ÖNEMLİ — GÜVENLİK:
+   Onay kararı ASLA tarayıcıda verilmez. Site statik olduğu için onay
+   sunucu tarafında (Cloudflare Worker) yapılır: Telegram'dan gelen
+   /onayla <kod> komutunu Worker doğrular, sonucu siteye yazar.
+   Tarayıcıya "onayla" yetkisi verilirse herkes konsoldan bakiye basar.
    ========================================================================== */
 (function () {
   "use strict";
 
-  /* ---- Poisson yardımcıları ---- */
-  function fakt(n) { var r = 1; for (var i = 2; i <= n; i++) r *= i; return r; }
-  function poisson(k, lam) { return Math.exp(-lam) * Math.pow(lam, k) / fakt(k); }
-  // P(X = k)
-  function pK(k, lam) { return k < 0 ? 0 : poisson(k, lam); }
-  // P(X <= k)
-  function pAlt(k, lam) { var s = 0; for (var i = 0; i <= k; i++) s += poisson(i, lam); return s; }
-  // P(X >= k)
-  function pUst(k, lam) { return 1 - pAlt(k - 1, lam); }
+  var KEY_BAL = "op_balance";
+  var KEY_TX = "op_tx";
+  var KEY_REQ = "op_requests";     // bekleyen + tamamlanan talepler
+  var KEY_CFG = "op_wallet_cfg";   // { endpoint, remote, holder, bank, ibanRaw }
 
-  /* 1X2 oranlarından takım gol beklentilerini (lambda) çıkar.
-     Marjı temizle, olasılığa çevir, toplam gol beklentisini lig
-     ortalamasından (futbol ~2.6) al ve güç farkına böl. */
-  function lambdaHesap(o) {
-    var ev = o.ev, ber = o.beraberlik, dep = o.dep;
-    if (!(ev > 1) || !(dep > 1)) return null;
+  /* ==========================================================================
+     ORTAK VERİ KATMANI
+     remote tanımlıysa talep SUNUCUYA yazılır → her cihaz aynı listeyi görür.
+     remote yoksa localStorage'a yazılır (tek cihaz).
+     Müşteri hiçbir şey kurmaz, ekstra bilgi girmez — sadece formu doldurur.
+     ========================================================================== */
+  /* Sunucu adresi — her müşteride hazır, ayar gerekmez */
+  var VARSAYILAN_API = "https://melos-telegram.ut380806.workers.dev";
 
-    // Marjı temizle → gerçek olasılık
-    var inv = 1 / ev + 1 / dep + (ber > 1 ? 1 / ber : 0);
-    var pEv = (1 / ev) / inv;
-    var pDep = (1 / dep) / inv;
-
-    // Beraberlik yoksa (basketbol/tenis) toplam gol beklentisi daha yüksek
-    var toplamGol = ber > 1 ? 2.65 : 0;
-
-    // Güç oranı: pEv / pDep
-    var oran = Math.max(0.25, Math.min(4, pEv / Math.max(0.01, pDep)));
-
-    if (!toplamGol) {
-      // Beraberliksiz spor: sadece 1/2 ve toplam sayı üst/alt üretilecek
-      return { beraberliksiz: true, pEv: pEv, pDep: pDep, oran: oran };
-    }
-
-    // Ev sahibi avantajı: toplam golün %54'ü ev sahibinde
-    var lamEv = toplamGol * (oran / (1 + oran));
-    var lamDep = toplamGol - lamEv;
-    lamEv = Math.max(0.15, Math.min(4.5, lamEv));
-    lamDep = Math.max(0.15, Math.min(4.5, lamDep));
-    return { beraberliksiz: false, lamEv: lamEv, lamDep: lamDep, toplam: lamEv + lamDep };
+  function remote() {
+    var c = readJSON(KEY_CFG, {});
+    return (c.remote || VARSAYILAN_API).replace(/\/$/, "");
   }
 
-  /* Olasılık → oran (pay = %5) */
-  function ora(p, pay) {
-    if (!(p > 0.001)) return null;
-    var o = 1 / (p * (1 + (pay === undefined ? 0.05 : pay)));
-    if (!isFinite(o) || o < 1.01) return null;
-    if (o > 60) o = 60;
-    return Math.round(o * 100) / 100;
+  function postRequest(req) {
+    var base = remote();
+    if (!base) return Promise.resolve({ ok: false, local: true });
+    return fetch(base + "/talep", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(req)
+    })
+      .then(function (r) { return r.json().catch(function () { return {}; }); })
+      .then(function (j) { return { ok: true, remote: true, json: j }; })
+      .catch(function (e) { return { ok: false, error: e.message }; });
   }
 
-  /* Tek maçın tüm bahis türleri */
-  function uret(m) {
-    var en = (m && m.enIyi) || {};
-    var L = lambdaHesap(en);
-    if (!L) return [];
-    var turler = [];
+  /* talebin sunucudaki durumunu sor */
+  function fetchStatus(code) {
+    var base = remote();
+    if (!base) return Promise.resolve(null);
+    return fetch(base + "/talep/" + encodeURIComponent(code))
+      .then(function (r) { return r.json(); })
+      .then(function (j) { return j && j.talep ? j.talep : null; })
+      .catch(function () { return null; });
+  }
 
-    /* --- 1. MAÇ SONUCU --- */
-    var ms = [];
-    if (en.ev > 1) ms.push({ label: "1", oran: en.ev });
-    if (en.beraberlik > 1) ms.push({ label: "X", oran: en.beraberlik });
-    if (en.dep > 1) ms.push({ label: "2", oran: en.dep });
-    if (ms.length) turler.push({ tur: "Maç Sonucu", kod: "ms", secimler: ms });
+  /* ==========================================================================
+     HAVALE HESABI — buradan değiştirilir
+     ibanRaw: TR + 24 hane (toplam 26 karakter, TR IBAN standardı)
+     ========================================================================== */
+  var DEFAULT_PAYEE = {
+    holder: "Umut Turan",
+    bank: "Yapı Kredi",
+    ibanRaw: "TR1213123131313131"
+  };
 
-    /* --- 2. ÇİFTE ŞANS (sadece beraberlik varsa) --- */
-    if (!L.beraberliksiz) {
-      var inv = 1 / en.ev + 1 / en.dep + 1 / en.beraberlik;
-      var pEv = (1 / en.ev) / inv, pDep = (1 / en.dep) / inv, pBer = (1 / en.beraberlik) / inv;
-      var cs = [
-        { label: "1X", oran: ora(pEv + pBer, 0.03) },
-        { label: "12", oran: ora(pEv + pDep, 0.03) },
-        { label: "X2", oran: ora(pBer + pDep, 0.03) },
-      ].filter(function (x) { return x.oran; });
-      if (cs.length) turler.push({ tur: "Çifte Şans", kod: "cs", secimler: cs });
+  /* ibanRaw -> "TR12 1312 3131 3131 31" biçimi */
+  function fmtIban(raw) {
+    var r = String(raw || "").replace(/\s+/g, "").toUpperCase();
+    return r.replace(/(.{4})/g, "$1 ").trim();
+  }
+
+  function payee() {
+    var c = readJSON(KEY_CFG, {});
+    return {
+      holder: c.holder || DEFAULT_PAYEE.holder,
+      bank: c.bank || DEFAULT_PAYEE.bank,
+      ibanRaw: c.ibanRaw || DEFAULT_PAYEE.ibanRaw,
+      iban: fmtIban(c.ibanRaw || DEFAULT_PAYEE.ibanRaw)
+    };
+  }
+
+  /* ---------- yardımcılar ---------- */
+  function money(n) {
+    return "₺" + Number(n || 0).toLocaleString("tr-TR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  }
+  function readJSON(k, fb) {
+    try { var v = JSON.parse(localStorage.getItem(k) || "null"); return v === null ? fb : v; }
+    catch (e) { return fb; }
+  }
+  function writeJSON(k, v) {
+    try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {}
+  }
+
+  function balance() {
+    var v = localStorage.getItem(KEY_BAL);
+    return v === null ? 0 : parseFloat(v) || 0;
+  }
+  function setBalance(v) {
+    localStorage.setItem(KEY_BAL, String(Math.round(v * 100) / 100));
+    broadcast();
+  }
+  function addTx(tx) {
+    var list = readJSON(KEY_TX, []);
+    list.unshift(tx);
+    if (list.length > 200) list.length = 200;
+    writeJSON(KEY_TX, list);
+  }
+  function requests() { return readJSON(KEY_REQ, []); }
+  function saveRequests(r) { writeJSON(KEY_REQ, r); }
+
+  /* sayfalar arası bakiye güncellemesi */
+  function broadcast() {
+    try {
+      window.dispatchEvent(new CustomEvent("op:balance"));
+    } catch (e) {}
+    document.querySelectorAll("#balanceValue, #walletValue, [data-balance]").forEach(function (el) {
+      el.textContent = money(balance());
+    });
+  }
+
+  function cfg() { return readJSON(KEY_CFG, { endpoint: "" }); }
+  function saveCfg(c) { writeJSON(KEY_CFG, c); }
+
+  /* 6 haneli talep kodu */
+  function requestCode() {
+    var n = String(Math.floor(100000 + Math.random() * 900000));
+    return n.slice(0, 3) + "-" + n.slice(3);
+  }
+
+  /* ---------- yatırım talebi ---------- */
+  function createRequest(amount, method, extra, tur) {
+    extra = extra || {};
+    var req = {
+      tur: tur === "cek" ? "cek" : "yatirim",
+      code: requestCode(),
+      amount: Math.round(amount * 100) / 100,
+      method: method,
+      sender: extra.sender || "",
+      iban: extra.iban || "",
+      ref: extra.ref || "",
+      status: "pending",       // pending | approved | rejected
+      createdAt: Date.now(),
+      user: (function () {
+        try {
+          var u = JSON.parse(localStorage.getItem("op_user") || "null");
+          return u ? { name: u.name, email: u.email, phone: u.phone } : null;
+        } catch (e) { return null; }
+      })()
+    };
+    var all = requests();
+    all.unshift(req);
+    if (all.length > 100) all.length = 100;
+    saveRequests(all);
+    req._remote = postRequest(req);   // sunucuya yolla (varsa)
+    return req;
+  }
+
+  /* Telegram'a onay bildirimi */
+  function notifyTelegram(req) {
+    var c = cfg();
+    var u = req.user || {};
+    var text =
+      "💰 *YATIRIM BİLDİRİMİ*\n" +
+      "━━━━━━━━━━━━━━━━\n" +
+      "*Gönderen:* " + (req.sender || u.name || "—") + "\n" +
+      "*Tutar:* " + money(req.amount) + "\n" +
+      "*Yöntem:* " + req.method + "\n" +
+      (req.ref ? "*Referans:* " + req.ref + "\n" : "") +
+      "━━━━━━━━━━━━━━━━\n" +
+      "*Giden hesap:*\n" +
+      payee().holder + "\n" +
+      payee().bank + "\n" +
+      "`" + payee().ibanRaw + "`\n" +
+      "━━━━━━━━━━━━━━━━\n" +
+      (u.email ? "Üye: " + u.email + "\n" : "") +
+      (u.phone ? "Tel: +90 " + u.phone + "\n" : "") +
+      "\n*Talep kodu:* `" + req.code + "`\n\n" +
+      "Parayı kontrol ettiysen:\n" +
+      "✅ `/onayla " + req.code + "`\n" +
+      "❌ `/reddet " + req.code + "`";
+
+    // Talep zaten yönetim paneline düştü (localStorage). Telegram opsiyonel.
+    if (!c.endpoint) {
+      console.info("[cüzdan] talep panele kaydedildi; Telegram kapalı");
+      return Promise.resolve({ ok: false, skipped: true, text: text });
+    }
+    return fetch(c.endpoint, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ kind: "deposit", data: req, code: req.code, text: text })
+    })
+      .then(function (r) { return r.json().catch(function () { return {}; }); })
+      .then(function (j) { return j.ok === false ? { ok: false, error: j.error } : { ok: true }; })
+      .catch(function (e) { return { ok: false, error: e.message }; });
+  }
+
+  /* ---------- onay işleme (sunucudan gelen) ---------- */
+  var EXPIRY_MS = 15 * 60 * 1000;   // talep 15 dakika geçerli
+
+  function applyDecision(code, approved) {
+    var all = requests();
+    var i = all.findIndex(function (r) { return r.code === code; });
+    if (i === -1) return { ok: false, error: "Talep bulunamadı" };
+    if (all[i].status !== "pending") return { ok: false, error: "Bu talep zaten işlenmiş" };
+    if (Date.now() - all[i].createdAt > EXPIRY_MS) {
+      all[i].status = "expired";
+      saveRequests(all);
+      return { ok: false, error: "Talebin süresi doldu" };
     }
 
-    /* --- 3. ALT / ÜST (gol) --- */
-    if (!L.beraberliksiz) {
-      var cizgiler = [0.5, 1.5, 2.5, 3.5, 4.5];
-      cizgiler.forEach(function (c) {
-        var pAlt = pAltDahil(c, L);
-        var secimler = [
-          { label: c.toFixed(1) + " Alt", oran: ora(pAlt, 0.05) },
-          { label: c.toFixed(1) + " Üst", oran: ora(1 - pAlt, 0.05) },
-        ].filter(function (x) { return x.oran; });
-        if (secimler.length === 2) turler.push({ tur: "Gol Alt/Üst " + c.toFixed(1), kod: "au" + c, secimler: secimler });
+    all[i].status = approved ? "approved" : "rejected";
+    all[i].decidedAt = Date.now();
+    saveRequests(all);
+
+    var cekimMi = all[i].tur === "cek";
+
+    if (approved) {
+      if (cekimMi) {
+        // çekim onaylandı: bakiye zaten düşülmüştü, sadece geçmişi işaretle
+        addTx({
+          type: "withdraw",
+          ico: "⇪",
+          name: "Çekim · " + (all[i].method || "Havale"),
+          date: new Date().toLocaleString("tr-TR"),
+          amount: "−" + money(all[i].amount),
+          status: "TAMAMLANDI"
+        });
+      } else {
+        setBalance(balance() + all[i].amount);
+        addTx({
+          type: "deposit",
+          ico: "▣",
+          name: "Yatırım · " + all[i].method,
+          date: new Date().toLocaleString("tr-TR"),
+          amount: "+" + money(all[i].amount),
+          status: "TAMAMLANDI"
+        });
+      }
+    } else if (cekimMi) {
+      // çekim reddedildi: tutarı bakiyeye geri ver
+      setBalance(balance() + all[i].amount);
+      addTx({
+        type: "deposit",
+        ico: "↩",
+        name: "Çekim reddi · iade",
+        date: new Date().toLocaleString("tr-TR"),
+        amount: "+" + money(all[i].amount),
+        status: "İADE"
+      });
+    }
+    renderWallet();
+    return { ok: true, status: all[i].status };
+  }
+
+  /* ---------- bekleyen talebi iptal et ---------- */
+  function cancelRequest(code) {
+    var all = requests();
+    var i = all.findIndex(function (r) { return r.code === code; });
+    if (i === -1) return { ok: false, error: "Talep bulunamadı" };
+    if (all[i].status !== "pending") return { ok: false, error: "Bu talep zaten işlenmiş" };
+    all[i].status = "cancelled";
+    all[i].decidedAt = Date.now();
+    saveRequests(all);
+    renderWallet();
+    return { ok: true };
+  }
+
+  /* ---------- çekim talebi (bakiyeden düşer, sunucuya gider) ---------- */
+  function createWithdraw(amount, method, extra) {
+    amount = Math.round(Number(amount) * 100) / 100;
+    if (!amount || amount < 1) return { ok: false, error: "Geçersiz tutar" };
+    if (amount > balance()) return { ok: false, error: "Bakiyenden fazla çekemezsin" };
+
+    var req = createRequest(amount, method || "Havale / EFT", extra || {}, "cek");
+    setBalance(balance() - amount);          // önce düş
+    addTx({
+      type: "withdraw",
+      ico: "⇪",
+      name: "Çekim talebi · onay bekliyor",
+      date: new Date().toLocaleString("tr-TR"),
+      amount: "−" + money(amount),
+      status: "BEKLİYOR"
+    });
+    renderWallet();
+    return { ok: true, req: req };
+  }
+
+  /* ---------- süresi dolan talepleri temizle ---------- */
+  function expireOld() {
+    var all = requests(), changed = false;
+    all.forEach(function (r) {
+      if (r.status === "pending" && Date.now() - r.createdAt > EXPIRY_MS) {
+        r.status = "expired"; changed = true;
+      }
+    });
+    if (changed) saveRequests(all);
+  }
+
+  /* ---------- sunucudaki kararı çek ---------- */
+  function pollDecisions() {
+    var base = remote();          // varsayılan API dahil
+    if (!base) return Promise.resolve({ checked: 0 });
+    var pend = requests().filter(function (r) { return r.status === "pending"; });
+    if (!pend.length) return Promise.resolve({ checked: 0 });
+    var jobs = pend.map(function (r) {
+      return fetch(base + "/durum?kod=" + encodeURIComponent(r.code), { method: "GET" })
+        .then(function (res) { return res.json(); })
+        .then(function (j) {
+          if (j && j.ok && j.decided && j.decision) {
+            applyDecision(r.code, !!j.decision.approved);
+            return true;
+          }
+          return false;
+        })
+        .catch(function () { return false; });
+    });
+    return Promise.all(jobs).then(function (arr) {
+      return { checked: arr.length, applied: arr.filter(Boolean).length };
+    });
+  }
+
+  /* ======================================================================
+     ARAYÜZ — yatırım modalı
+     ====================================================================== */
+  var METHODS = [
+    { id: "kart", label: "Kredi / Banka Kartı", ico: "▣", min: 50, max: 20000 },
+    { id: "havale", label: "Havale / EFT", ico: "↔", min: 100, max: 50000 },
+    { id: "kripto", label: "Dijital Varlık", ico: "◉", min: 200, max: 100000 }
+  ];
+  var QUICK = [100, 250, 500, 1000, 2500, 5000];
+
+  function depositModalHTML() {
+    var pending = requests().filter(function (r) { return r.status === "pending"; });
+    var pendNote = pending.length
+      ? '<div class="dep-pending">⏳ Onay bekleyen ' + pending.length + ' talebin var. Yeni talep göndermeden önce onaylanmasını bekle.</div>'
+      : "";
+
+    return '' +
+    '<p class="modal-note" style="margin-top:0">Aşağıdaki hesaba havale/EFT yap, sonra formu doldur. ' +
+      'Ödeme hesabımıza ulaştığında kontrol edilip bakiyene eklenir.</p>' +
+    pendNote +
+    '<div class="dep-bal"><span>Mevcut bakiye</span><b data-balance>' + money(balance()) + '</b></div>' +
+
+    /* --- havale bilgi kartı --- */
+    '<div class="pay-box">' +
+      '<div class="pay-head">💳 Havale / EFT ile yatır</div>' +
+      '<div class="pay-row"><span>Hesap sahibi</span><b>' + payee().holder + '</b></div>' +
+      '<div class="pay-row"><span>Banka</span><b>' + payee().bank + '</b></div>' +
+      '<div class="pay-row iban"><span>IBAN</span>' +
+        '<b id="payIban">' + payee().iban + '</b>' +
+        '<button type="button" class="pay-copy" id="copyIban">KOPYALA</button>' +
+      '</div>' +
+      '<p class="pay-note">⚠️ Açıklama alanına <b>kullanıcı adını / e-postanı</b> yaz, eşleştirme buna göre yapılır.</p>' +
+    '</div>' +
+
+    '<div class="modal-label">Gönderen kişinin adı soyadı</div>' +
+    '<input class="dep-input" id="depSender" type="text" placeholder="Örn: Umut Turan" autocomplete="name">' +
+
+    '<div class="modal-label">Tutar</div>' +
+    '<div class="dep-quick" id="depQuick">' +
+      QUICK.map(function (v) { return '<button type="button" data-amt="' + v + '">' + v.toLocaleString("tr-TR") + '</button>'; }).join("") +
+    '</div>' +
+    '<div class="dep-amount">' +
+      '<span>₺</span>' +
+      '<input id="depAmount" type="text" inputmode="numeric" placeholder="0" autocomplete="off">' +
+    '</div>' +
+
+    '<div class="modal-label">Dekont / işlem referansı <small style="font-weight:600;color:var(--muted-2)">(isteğe bağlı)</small></div>' +
+    '<input class="dep-input" id="depRef" type="text" placeholder="Örn: 1234567890" autocomplete="off">' +
+
+    '<div class="field-err" id="depErr"></div>' +
+
+    '<button class="btn btn-primary" id="depSubmit" style="width:100%;height:46px;margin-top:14px">YATIRIM BİLDİRİMİ GÖNDER</button>' +
+    '<p class="modal-note" style="margin-top:10px">Bildirim gönderince bakiyen değişmez. Ödemeni kontrol edip onayladığımızda tutar hesabına eklenir.</p>';
+  }
+
+  function bindDepositModal(root) {
+    if (!root) return;
+    var amountEl = root.querySelector("#depAmount");
+    var senderEl = root.querySelector("#depSender");
+    var refEl = root.querySelector("#depRef");
+    var errEl = root.querySelector("#depErr");
+    var submit = root.querySelector("#depSubmit");
+
+    /* IBAN kopyala */
+    var copyBtn = root.querySelector("#copyIban");
+    if (copyBtn) {
+      copyBtn.addEventListener("click", function () {
+        var done = function () {
+          copyBtn.textContent = "KOPYALANDI ✓";
+          setTimeout(function () { copyBtn.textContent = "KOPYALA"; }, 1800);
+        };
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(payee().ibanRaw).then(done).catch(done);
+        } else {
+          var t = document.createElement("textarea");
+          t.value = payee().ibanRaw; document.body.appendChild(t); t.select();
+          try { document.execCommand("copy"); } catch (e) {}
+          document.body.removeChild(t); done();
+        }
+      });
+    }
+
+    function fmtInput() {
+      var d = amountEl.value.replace(/[^\d]/g, "").slice(0, 7);
+      amountEl.value = d ? Number(d).toLocaleString("tr-TR") : "";
+    }
+    function setErr(m) { if (errEl) errEl.textContent = m || ""; }
+
+    root.querySelector("#depQuick").addEventListener("click", function (e) {
+      var b = e.target.closest("[data-amt]");
+      if (!b) return;
+      amountEl.value = Number(b.dataset.amt).toLocaleString("tr-TR");
+      setErr("");
+    });
+
+    amountEl.addEventListener("input", function () { fmtInput(); setErr(""); });
+    senderEl.addEventListener("input", function () { setErr(""); });
+
+    submit.addEventListener("click", function () {
+      var val = parseFloat(String(amountEl.value).replace(/[^\d]/g, "")) || 0;
+      var sender = (senderEl.value || "").trim();
+
+      if (sender.length < 5 || sender.indexOf(" ") === -1) {
+        setErr("Gönderen kişinin adı ve soyadını yaz");
+        senderEl.focus();
+        return;
+      }
+      if (!val) { setErr("Bir tutar gir"); amountEl.focus(); return; }
+      if (val < 50) { setErr("En az " + money(50)); return; }
+      if (val > 100000) { setErr("En fazla " + money(100000)); return; }
+
+      var openReq = requests().filter(function (r) { return r.status === "pending"; });
+      if (openReq.length >= 3) {
+        setErr("Aynı anda en fazla 3 bekleyen bildirim olabilir.");
+        return;
+      }
+
+      submit.disabled = true;
+      submit.textContent = "GÖNDERİLİYOR…";
+
+      var req = createRequest(val, "Havale / EFT", {
+        sender: sender,
+        ref: (refEl.value || "").trim()
       });
 
-      /* --- 4. KARŞILIKLI GOL (KG) --- */
-      var pEvGol = 1 - poisson(0, L.lamEv);
-      var pDepGol = 1 - poisson(0, L.lamDep);
-      var pKG = pEvGol * pDepGol;
-      var kg = [
-        { label: "KG Var", oran: ora(pKG, 0.06) },
-        { label: "KG Yok", oran: ora(1 - pKG, 0.06) },
-      ].filter(function (x) { return x.oran; });
-      if (kg.length === 2) turler.push({ tur: "Karşılıklı Gol", kod: "kg", secimler: kg });
+      Promise.all([req._remote || Promise.resolve(null), notifyTelegram(req)])
+        .then(function (out) {
+          submit.disabled = false;
+          submit.textContent = "YATIRIM BİLDİRİMİ GÖNDER";
+          renderWallet();
+          showRequestSent(req, out[0], out[1]);
+        });
+    });
+  }
 
-      /* --- 5. İLK YARI --- */
-      var lamEvIy = L.lamEv * 0.44, lamDepIy = L.lamDep * 0.44;
-      var iyEv = 0, iyBer = 0, iyDep = 0;
-      for (var a = 0; a <= 6; a++) {
-        for (var b = 0; b <= 6; b++) {
-          var p = poisson(a, lamEvIy) * poisson(b, lamDepIy);
-          if (a > b) iyEv += p; else if (a === b) iyBer += p; else iyDep += p;
+  function showRequestSent(req, remoteResult, tgResult) {
+    var box = document.getElementById("modalContent");
+    if (!box) return;
+    var okMsg;
+    if (remoteResult && remoteResult.ok && remoteResult.remote) {
+      okMsg = '<p class="dep-ok">✅ Bildirimin yönetime ulaştı. Onaylandığında tutar hesabına eklenir.</p>';
+    } else if (remoteResult && remoteResult.remote) {
+      okMsg = '<p class="dep-warn">⚠️ Sunucuya iletilemedi (' + (remoteResult.error || "bağlantı yok") + '). ' +
+              'Talep bu cihaza kaydedildi; kod: <b>' + req.code + '</b></p>';
+    } else if (tgResult && tgResult.ok) {
+      okMsg = '<p class="dep-ok">✅ Bildirim yönetime ulaştı. Onaylandığında tutar hesabına eklenir.</p>';
+    } else {
+      okMsg = '<p class="dep-ok">✅ Bildirimin kaydedildi. Ödemen kontrol edilip onaylanınca tutar hesabına eklenir.</p>';
+    }
+
+    box.innerHTML =
+      '<div class="dep-sent">' +
+        '<div class="dep-sent-ico">⏳</div>' +
+        '<h3>Talebin alındı</h3>' +
+        '<p>Yatırım talebin onay bekliyor. Bu sırada bakiyen değişmez.</p>' +
+        '<div class="dep-code"><span>TALEP KODU</span><b>' + req.code + '</b></div>' +
+        '<div class="dep-sent-row"><span>Tutar</span><b>' + money(req.amount) + '</b></div>' +
+        '<div class="dep-sent-row"><span>Yöntem</span><b>' + req.method + '</b></div>' +
+        (req.sender ? '<div class="dep-sent-row"><span>Gönderen</span><b>' + req.sender + '</b></div>' : '') +
+        okMsg +
+      '</div>' +
+      '<button class="btn" id="depDone" style="width:100%;height:42px;margin-top:12px">KAPAT</button>';
+    var d = box.querySelector("#depDone");
+    if (d) d.addEventListener("click", function () {
+      var m = document.getElementById("modal");
+      if (m) m.classList.remove("open");
+    });
+  }
+
+  /* ======================================================================
+     ARAYÜZ — cüzdan ve talep listesi
+     ====================================================================== */
+  function renderWallet() {
+    document.querySelectorAll("#walletValue, [data-balance]").forEach(function (el) {
+      el.textContent = money(balance());
+    });
+    var pend = requests().filter(function (r) { return r.status === "pending"; });
+    var host = document.getElementById("pendingBox");
+    if (!host) return;
+    if (!pend.length) { host.innerHTML = ""; host.style.display = "none"; return; }
+    host.style.display = "block";
+    host.innerHTML =
+      '<div class="pend-head">⏳ Onay bekleyen talepler (' + pend.length + ')</div>' +
+      pend.map(function (r) {
+        return '<div class="pend-row">' +
+          '<span class="pend-code">' + r.code + '</span>' +
+          '<span class="pend-amt">' + money(r.amount) + '</span>' +
+          '<span class="pend-m">' + r.method + '</span>' +
+          '<span class="pend-st">ONAY BEKLİYOR</span>' +
+        '</div>';
+      }).join("");
+  }
+
+  function renderRequests() {
+    renderWallet();
+    var host = document.getElementById("txList");
+    if (!host || !document.getElementById("txFromWallet")) return;
+    /* hesap.html'in kendi listesi varsa oraya karışmayız */
+  }
+
+  /* ======================================================================
+     ARAYÜZ — cüzdan ayarları (gönderim adresi)
+     ====================================================================== */
+  function settingsHTML() {
+    var c = cfg();
+    var p = payee();
+    return '' +
+      '<p class="modal-note" style="margin-top:0">Havale ile yatırımda paranın gönderileceği hesap ve Telegram gönderim adresi.</p>' +
+
+      '<div class="modal-label">Hesap sahibi</div>' +
+      '<input class="dep-input" id="walHolder" type="text" placeholder="Ad Soyad" value="' + (p.holder || "") + '">' +
+
+      '<div class="modal-label">Banka</div>' +
+      '<input class="dep-input" id="walBank" type="text" placeholder="Banka adı" value="' + (p.bank || "") + '">' +
+
+      '<div class="modal-label">IBAN</div>' +
+      '<input class="dep-input" id="walIban" type="text" placeholder="TR00 0000 0000 0000 0000 0000 00" value="' + (p.iban || "") + '">' +
+      '<p class="modal-note" style="margin-top:-6px">TR ile başlayan 26 haneli IBAN. Boşluklar otomatik temizlenir.</p>' +
+
+      '<div class="modal-label">Telegram gönderim adresi (HTTPS)</div>' +
+      '<input class="dep-input" id="walEndpoint" type="url" placeholder="https://ornek.workers.dev" value="' + (c.endpoint || "") + '">' +
+
+      '<button class="btn btn-primary" id="walSave" style="width:100%;height:42px;margin-top:6px">KAYDET</button>' +
+      '<a href="api-kurulum.html" class="btn btn-ghost" style="display:flex;width:100%;height:38px;align-items:center;justify-content:center;margin-top:8px;font-size:11.5px">⚙️ Worker nasıl kurulur? (adım adım)</a>' +
+      '<p class="modal-note" style="margin-top:10px">Bu bilgiler yalnızca bu tarayıcıda saklanır.</p>';
+  }
+
+  function bindSettings(root) {
+    if (!root) return;
+    var save = root.querySelector("#walSave");
+    if (!save) return;
+    save.addEventListener("click", function () {
+      var holder = (root.querySelector("#walHolder").value || "").trim();
+      var bank = (root.querySelector("#walBank").value || "").trim();
+      var iban = (root.querySelector("#walIban").value || "").replace(/[^A-Za-z0-9]/g, "").toUpperCase();
+      var ep = (root.querySelector("#walEndpoint").value || "").trim();
+
+      if (iban) {
+        if (!/^TR\d{24}$/.test(iban)) {
+          alert("IBAN geçersiz: TR ile başlamalı ve toplam 26 karakter olmalı (TR + 24 rakam).\n\n" +
+                "Şu an: " + iban + " (" + iban.length + " karakter)");
+          return;
         }
       }
-      var iy = [
-        { label: "İY 1", oran: ora(iyEv, 0.06) },
-        { label: "İY X", oran: ora(iyBer, 0.06) },
-        { label: "İY 2", oran: ora(iyDep, 0.06) },
-      ].filter(function (x) { return x.oran; });
-      if (iy.length === 3) turler.push({ tur: "İlk Yarı Sonucu", kod: "iy", secimler: iy });
-
-      var iyToplam = lamEvIy + lamDepIy;
-      var iyAu = [
-        { label: "İY 0.5 Üst", oran: ora(pUst(1, iyToplam), 0.06) },
-        { label: "İY 1.5 Üst", oran: ora(pUst(2, iyToplam), 0.06) },
-      ].filter(function (x) { return x.oran; });
-      if (iyAu.length) turler.push({ tur: "İlk Yarı Gol", kod: "iyau", secimler: iyAu });
-
-      /* --- 6. HANDİKAP --- */
-      // Handikap çizgileri, maçın gol beklentisine göre seçilir:
-      //   zayıf takıma +, güçlüye −. Çizgi beklentiden çok uzaksa atlanır.
-      var hc = [];
-      var favoriEv = L.lamEv >= L.lamDep;
-      var fark = Math.abs(L.lamEv - L.lamDep);
-      var cizgiler;                       // ev sahibine uygulanacak handikaplar
-      if (fark < 0.35) cizgiler = [0, 1, -1];
-      else if (fark < 0.85) cizgiler = favoriEv ? [0, -1, 1] : [0, 1, -1];
-      else if (fark < 1.6) cizgiler = favoriEv ? [-1, -2, 1] : [1, 2, -1];
-      else cizgiler = favoriEv ? [-1, -2] : [1, 2];
-
-      cizgiler.forEach(function (h) {
-        var pEvH = handikapOlasilik(L.lamEv, L.lamDep, h, true);
-        var pDepH = 1 - pEvH;
-        // 1.10 altı / 25 üstü oran kupon için anlamsız → atla
-        var evO = ora(pEvH, 0.05), depO = ora(pDepH, 0.05);
-        if (evO && evO >= 1.15 && evO <= 20) hc.push({ label: "Ev " + (h > 0 ? "+" + h : h === 0 ? "0" : h), oran: evO });
-        if (depO && depO >= 1.15 && depO <= 20) hc.push({ label: "Dep " + (h > 0 ? "+" + h : h === 0 ? "0" : h), oran: depO });
-      });
-      if (hc.length) turler.push({ tur: "Handikap", kod: "hc", secimler: hc });
-
-      /* --- 7. TOPLAM GOL ARALIĞI --- */
-      var toplam = L.toplam;
-      var p01 = pAltDahil(1, L), p23 = pAltDahil(3, L) - pAltDahil(1, L);
-      var aralik = [
-        { label: "0-1 Gol", oran: ora(p01, 0.07) },
-        { label: "2-3 Gol", oran: ora(p23, 0.07) },
-        { label: "4+ Gol", oran: ora(1 - pAltDahil(3, L), 0.07) },
-      ].filter(function (x) { return x.oran; });
-      if (aralik.length === 3) turler.push({ tur: "Toplam Gol Aralığı", kod: "aralik", secimler: aralik });
-
-      /* --- 8. HER İKİ YARIDA GOL --- */
-      var pHerIki = pEvGol * pDepGol * (1 - poisson(0, lamEvIy)) * (1 - poisson(0, lamDepIy)) * 4;
-      pHerIki = Math.min(0.85, pHerIki);
-      var hiy = [
-        { label: "Her İki Yarıda Gol Var", oran: ora(pHerIki, 0.07) },
-        { label: "Her İki Yarıda Gol Yok", oran: ora(1 - pHerIki, 0.07) },
-      ].filter(function (x) { return x.oran; });
-      if (hiy.length === 2) turler.push({ tur: "Her İki Yarıda Gol", kod: "hiy", secimler: hiy });
-
-      /* --- 9. TAKIM GOL SAYISI --- */
-      var tg = [];
-      [
-        ["Ev 0.5 Üst", 1 - poisson(0, L.lamEv)],
-        ["Ev 1.5 Üst", 1 - pAltTek(1, L.lamEv)],
-        ["Dep 0.5 Üst", 1 - poisson(0, L.lamDep)],
-        ["Dep 1.5 Üst", 1 - pAltTek(1, L.lamDep)],
-        ["Ev 1.5 Alt", pAltTek(1, L.lamEv)],
-        ["Dep 1.5 Alt", pAltTek(1, L.lamDep)],
-      ].forEach(function (x) {
-        var o = ora(x[1], 0.07);
-        if (o && o >= 1.15) tg.push({ label: x[0], oran: o });
-      });
-      if (tg.length) turler.push({ tur: "Takım Gol Sayısı", kod: "tg", secimler: tg });
-
-      /* --- 10. SONUÇ + ALT/ÜST (kombine) --- */
-      var komb = [];
-      [["1 & 2.5 Üst", true, 2.5], ["1 & 2.5 Alt", true, -2.5],
-       ["2 & 2.5 Üst", false, 2.5], ["2 & 2.5 Alt", false, -2.5]].forEach(function (k) {
-        var p = kombineOlasilik(L, k[1], k[2]);
-        var o = ora(p, 0.07);
-        if (o) komb.push({ label: k[0], oran: o });
-      });
-      if (komb.length) turler.push({ tur: "Sonuç + Alt/Üst", kod: "komb", secimler: komb });
-    } else {
-      /* --- BERABERLİKSİZ SPOR (basketbol/tenis): toplam sayı --- */
-      var pEvB = L.pEv, pDepB = L.pDep;
-      var cs2 = [{ label: "1 veya 2", oran: null }];
-      var handi = [];
-      [3.5, 5.5, 7.5, 10.5].forEach(function (h) {
-        var pE = pEvB - (h / 100);          // kaba yaklaşım
-        pE = Math.max(0.08, Math.min(0.92, pE));
-        handi.push({ label: "Ev +" + h, oran: ora(pE, 0.05) });
-        handi.push({ label: "Dep +" + h, oran: ora(1 - pE, 0.05) });
-      });
-      handi = handi.filter(function (x) { return x.oran; });
-      if (handi.length) turler.push({ tur: "Handikap (sayı)", kod: "hcb", secimler: handi });
-    }
-
-    return turler;
-  }
-
-  /* P(X <= k) tek takım için */
-  function pAltTek(k, lam) {
-    var s = 0;
-    for (var i = 0; i <= k; i++) s += poisson(i, lam);
-    return Math.min(1, s);
-  }
-
-  /* P(toplam gol <= c) */
-  function pAltDahil(c, L) {
-    var lamEv = L.lamEv === undefined ? L.lamEv : L.lamEv;
-    var le = L.lamEv || 0, ld = L.lamDep || 0;
-    var n = Math.floor(c);
-    var s = 0;
-    for (var a = 0; a <= n; a++) {
-      for (var b = 0; b <= n - a; b++) {
-        s += poisson(a, le) * poisson(b, ld);
+      if (ep && !/^https:\/\/[^\s]+$/i.test(ep)) {
+        alert("Gönderim adresi https:// ile başlamalı.");
+        return;
       }
-    }
-    return Math.min(1, s);
+
+      var old = cfg();
+      saveCfg({
+        endpoint: ep,
+        holder: holder,
+        bank: bank,
+        ibanRaw: iban,
+        enabled: old.enabled
+      });
+      alert("Kaydedildi. Havale kartında yeni bilgiler görünecek.");
+    });
   }
 
-  /* Handikap: ev sahibine h ekle (h negatifse ev -1 gibi) */
-  function handikapOlasilik(lamEv, lamDep, h, evIcin) {
-    var s = 0;
-    for (var a = 0; a <= 12; a++) {
-      for (var b = 0; b <= 12; b++) {
-        var p = poisson(a, lamEv) * poisson(b, lamDep);
-        var fark = (a + h) - b;
-        if (evIcin ? fark > 0 : fark < 0) s += p;
-      }
-    }
-    return Math.max(0.02, Math.min(0.98, s));
-  }
+  /* ======================================================================
+     DIŞA AÇILAN API
+     ====================================================================== */
+  window.Wallet = {
+    balance: balance,
+    setBalance: setBalance,
+    money: money,
+    addTx: addTx,
+    txList: function () { return readJSON(KEY_TX, []); },
+    requests: requests,
+    createRequest: createRequest,
+    createWithdraw: createWithdraw,
+    applyDecision: applyDecision,
+    cancelRequest: cancelRequest,
+    pollDecisions: pollDecisions,
+    expireOld: expireOld,
+    depositModalHTML: depositModalHTML,
+    bindDepositModal: bindDepositModal,
+    settingsHTML: settingsHTML,
+    bindSettings: bindSettings,
+    renderWallet: renderWallet,
+    config: cfg,
+    saveConfig: saveCfg
+  };
 
-  /* Sonuç + Alt/Üst kombine olasılığı */
-  function kombineOlasilik(L, evKazanir, cizgi) {
-    var s = 0;
-    for (var a = 0; a <= 12; a++) {
-      for (var b = 0; b <= 12; b++) {
-        var p = poisson(a, L.lamEv) * poisson(b, L.lamDep);
-        var sonucOk = evKazanir ? a > b : b > a;
-        var toplamOk = cizgi > 0 ? (a + b) > cizgi : (a + b) < -cizgi;
-        if (sonucOk && toplamOk) s += p;
-      }
-    }
-    return Math.max(0.01, Math.min(0.99, s));
-  }
-
-  /* ---- HTML ---- */
-  function html(m, ligAdi) {
-    var turler = uret(m);
-    if (!turler.length) return "";
-    var macAdi = m.home + " — " + m.away;
-    var id = "mk_" + (ligAdi + m.home + m.away).replace(/[^a-zA-Z0-9]/g, "").slice(0, 40);
-
-    var govde = turler.map(function (t) {
-      var btn = t.secimler.map(function (s) {
-        return '<button class="odd odd-alt" type="button"' +
-          ' data-match="' + macAdi.replace(/"/g, "&quot;") + '"' +
-          ' data-league="' + String(ligAdi).replace(/"/g, "&quot;") + '"' +
-          ' data-label="' + String(s.label).replace(/"/g, "&quot;") + '"' +
-          ' data-odds="' + s.oran + '">' +
-          "<small>" + s.label + "</small><b>" + s.oran.toFixed(2) + "</b></button>";
-      }).join("");
-      return '<div class="mk-tur"><span class="mk-ad">' + t.tur + '</span><div class="mk-secim">' + btn + "</div></div>";
-    }).join("");
-
-    return '<details class="mk" data-mk="' + id + '">' +
-      '<summary><span>+ ' + turler.length + ' bahis türü</span><small>Alt/Üst · KG · İY · Handikap · Çifte Şans</small></summary>' +
-      '<div class="mk-govde">' + govde + "</div>" +
-      "</details>";
-  }
-
-  window.OP = window.OP || {};
-  window.OP.marketler = { uret: uret, html: html, lambdaHesap: lambdaHesap };
+  document.addEventListener("DOMContentLoaded", function () {
+    expireOld();
+    broadcast();
+    renderWallet();
+    // bekleyen talep varsa 20 saniyede bir sunucuya sor
+    pollDecisions();
+    setInterval(function () {
+      var pend = requests().filter(function (r) { return r.status === "pending"; });
+      if (pend.length) pollDecisions();
+    }, 20000);
+  });
 })();
