@@ -102,10 +102,10 @@
     { name: "Ateş Hattı", provider: "NetEnt", emoji: "🔥", tone: "#a33b2a" },
     { name: "Derin Sular", provider: "Play'n GO", emoji: "⚓", tone: "#2b6a9c" },
     { name: "Kraliyet", provider: "Nolimit City", emoji: "👑", tone: "#7a2e8f" },
-    { name: "Yıldız Tozu", provider: "SAĞLAYICI E", emoji: "⭐", tone: "#8a6a1e" },
+    { name: "Yıldız Tozu", provider: "Pragmatic Play", emoji: "⭐", tone: "#8a6a1e" },
     { name: "Buz Kristali", provider: "Pragmatic Play", emoji: "❄", tone: "#2f7a8a" },
-    { name: "Mısır Hazinesi", provider: "SAĞLAYICI F", emoji: "🏛", tone: "#8a5f2e" },
-    { name: "Gezegen Turu", provider: "SAĞLAYICI E", emoji: "🪐", tone: "#3a4a8a" }
+    { name: "Mısır Hazinesi", provider: "NetEnt", emoji: "🏛", tone: "#8a5f2e" },
+    { name: "Gezegen Turu", provider: "Pragmatic Play", emoji: "🪐", tone: "#3a4a8a" }
   ];
 
   var LIVE_GAMES = [
@@ -127,7 +127,7 @@
     { tag: "VIP", title: "VIP Turnuvası", emoji: "👑", tone: "#3a2a8a" }
   ];
 
-  var PROVIDERS = ["Pragmatic Play", "NetEnt", "Play'n GO", "Nolimit City", "SAĞLAYICI E", "SAĞLAYICI F"];
+  var PROVIDERS = ["Pragmatic Play", "NetEnt", "Play'n GO", "Nolimit City"];
 
   /* ======================================================================
      2. YARDIMCILAR
