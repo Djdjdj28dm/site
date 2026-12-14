@@ -137,6 +137,23 @@
     t.innerHTML = html.trim();
     return t.content.firstElementChild;
   }
+  /* küçük bildirim balonu */
+  function toast(mesaj, tur) {
+    var t = document.getElementById("opToast");
+    if (!t) {
+      t = document.createElement("div");
+      t.id = "opToast";
+      t.className = "op-toast";
+      document.body.appendChild(t);
+    }
+    t.textContent = mesaj || "";
+    t.className = "op-toast is-on" + (tur ? " is-" + tur : "");
+    clearTimeout(t._zaman);
+    t._zaman = setTimeout(function () {
+      t.className = "op-toast";
+    }, 2800);
+  }
+
   function esc(s) {
     return String(s).replace(/[&<>"']/g, function (c) {
       return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
@@ -394,12 +411,70 @@
       }
     },
     bet: {
-      title: "Kupon Onayı",
+      title: "Kuponu Oyna",
       body:
-        '<p class="modal-note" style="margin-top:0">Bu kupon ekran taslağıdır. Gerçek bahis, para transferi veya bakiye değişimi olmaz.</p>' +
-        '<div class="modal-label">Seçim sayısı</div><input class="input-field" disabled value="' +
-          slipState.length + ' seçim · toplam oran ' + (slipState.length ? slipTotal().toFixed(2) : "—") + '">' +
-        '<button class="disabled-action" disabled>BAHİS ONAYI KAPALI</button>'
+        '<div class="bet-ozet">' +
+          '<div class="bet-satir"><span>Seçim</span><b>' + slipState.length + '</b></div>' +
+          '<div class="bet-satir"><span>Toplam oran</span><b>' + (slipState.length ? slipTotal().toFixed(2) : "—") + '</b></div>' +
+          '<div class="bet-satir"><span>Bakiye</span><b id="betBakiye">' + money(STORE.balance()) + '</b></div>' +
+        '</div>' +
+        '<div class="modal-label">Bahis tutarı (₺)</div>' +
+        '<input class="input-field" id="betTutar" type="number" min="1" step="1" inputmode="numeric" placeholder="Örn. 50">' +
+        '<div class="bet-hizli">' +
+          '<button class="bet-chip" data-bet="10">10 ₺</button>' +
+          '<button class="bet-chip" data-bet="25">25 ₺</button>' +
+          '<button class="bet-chip" data-bet="50">50 ₺</button>' +
+          '<button class="bet-chip" data-bet="100">100 ₺</button>' +
+          '<button class="bet-chip" data-bet="250">250 ₺</button>' +
+        '</div>' +
+        '<div class="bet-satir bet-kazanc"><span>Mümkün kazanç</span><b id="betKazanc">—</b></div>' +
+        '<p class="bet-hata" id="betHata"></p>' +
+        '<button class="slip-btn" id="betOnayla">KUPONU OYNA</button>',
+      after: function (box) {
+        var tutarEl = box.querySelector("#betTutar");
+        var kazancEl = box.querySelector("#betKazanc");
+        var hataEl = box.querySelector("#betHata");
+        var oran = slipTotal();
+
+        function kazancYaz() {
+          var t = parseFloat(tutarEl && tutarEl.value) || 0;
+          if (kazancEl) kazancEl.textContent = t > 0 ? money(t * oran) : "—";
+        }
+        if (tutarEl) {
+          tutarEl.addEventListener("input", kazancYaz);
+          setTimeout(function () { tutarEl.focus(); }, 60);
+        }
+        box.querySelectorAll("[data-bet]").forEach(function (b) {
+          b.addEventListener("click", function () {
+            if (tutarEl) tutarEl.value = b.dataset.bet;
+            kazancYaz();
+          });
+        });
+
+        var onay = box.querySelector("#betOnayla");
+        if (onay) {
+          onay.addEventListener("click", function () {
+            var tutar = parseFloat(tutarEl && tutarEl.value) || 0;
+            if (hataEl) hataEl.textContent = "";
+
+            if (!window.OP || !OP.kuponlar) {
+              if (hataEl) hataEl.textContent = "Kupon modülü yüklenmedi (assets/kuponlar.js).";
+              return;
+            }
+            var r = OP.kuponlar.oyna(slipState, tutar);
+            if (!r.ok) {
+              if (hataEl) hataEl.textContent = r.hata;
+              return;
+            }
+            // kupon oynandı → kupon kutusunu boşalt
+            STORE.setSlip([]);
+            renderSlip();
+            renderBalance();
+            closeModal();
+            toast("Kupon oynandı · " + r.kupon.kod + " · " + money(r.kupon.tutar), "ok");
+          });
+        }
+      }
     },
     settings: {
       title: "Havale Hesabı ve Bildirim Ayarları",
@@ -578,7 +653,7 @@
     ui: {
       gameCard: gameCard, liveCard: liveCard, tourneyCard: tourneyCard,
       matchRow: matchRow, leagueBlock: leagueBlock,
-      openModal: openModal, closeModal: closeModal,
+      openModal: openModal, closeModal: closeModal, toast: toast,
       renderSlip: renderSlip, renderBalance: renderBalance, showSlip: showSlip, hideSlip: hideSlip,
       money: money, esc: esc
     },
