@@ -1,76 +1,76 @@
-/* ==========================================================================
-   Oyun Portal — giriş / kayıt / doğrulama akışı (arayüz taslağı)
-   localStorage'da çalışan örnek bir akış. Gerçek kimlik doğrulama yapmaz.
-   ========================================================================== */
+/* =====================================================================
+   OYUN PORTAL — GİRİŞ / KAYIT  (sıfırdan yeniden yazıldı)
+   ---------------------------------------------------------------------
+   TEK ADIM kayıt: tüm alanlar aynı ekranda, hepsi görünür.
+   Böylece "gizli adımdaki alan okunamıyor" sorunu kökten biter.
+
+   Sunucu: api-worker.js  (Cloudflare Worker + KV)
+     POST /kayit   { name, email, phone, pass }
+     POST /giris   { kimlik, pass }
+   ===================================================================== */
 (function () {
   "use strict";
 
+  /* ---------------- sabitler ---------------- */
   var API = "https://melos-telegram.ut380806.workers.dev";
-  var KEY_USER = "op_user";        // { name, email, phone, createdAt, uid }
-  var KEY_PENDING = "op_pending";  // kod bekleyen kayıt
+  var KEY_USER = "op_user";   // { uid, name, email, phone, createdAt }
 
+  /* ---------------- durum ---------------- */
   var state = {
-    mode: "login",     // login | register | verify
+    mode: "login",   // "login" | "register"
     user: null,
-    pending: null,
-    step: 1
+    busy: false
   };
 
-  /* ---------- depo ---------- */
-  function readUser() {
+  /* ---------------- yardımcılar ---------------- */
+  function $(id) { return document.getElementById(id); }
+
+  function val(id) {
+    var el = $(id);
+    return el ? String(el.value == null ? "" : el.value) : "";
+  }
+
+  function digits(v) { return String(v || "").replace(/[^0-9]/g, ""); }
+
+  function esc(v) {
+    return String(v == null ? "" : v)
+      .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;");
+  }
+
+  function validEmail(v) {
+    return /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(String(v || "").trim());
+  }
+
+  function validPhone(v) {
+    return digits(v).length >= 10;
+  }
+
+  function validPass(v) {
+    return String(v || "").length >= 6;
+  }
+
+  /* ---------------- kullanıcı saklama ---------------- */
+  function getUser() {
     try { return JSON.parse(localStorage.getItem(KEY_USER) || "null"); } catch (e) { return null; }
   }
+
   function saveUser(u) {
     try { localStorage.setItem(KEY_USER, JSON.stringify(u)); } catch (e) {}
     state.user = u;
   }
+
   function clearUser() {
-    try { localStorage.removeItem(KEY_USER); localStorage.removeItem(KEY_PENDING); } catch (e) {}
-    state.user = null;
-    state.pending = null;
-  }
-  function readPending() {
-    try { return JSON.parse(localStorage.getItem(KEY_PENDING) || "null"); } catch (e) { return null; }
-  }
-  function savePending(p) {
     try {
-      if (p) localStorage.setItem(KEY_PENDING, JSON.stringify(p));
-      else localStorage.removeItem(KEY_PENDING);
+      localStorage.removeItem(KEY_USER);
+      localStorage.removeItem("op_pending");   // eski sürümden kalan artık
     } catch (e) {}
-    state.pending = p;
+    state.user = null;
   }
 
-  /* ---------- doğrulama ---------- */
-  function validEmail(v) {
-    return /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(String(v || "").trim());
-  }
-  function validPhone(v) {
-    var d = String(v || "").replace(/[^\d]/g, "");
-    return d.length >= 10;
-  }
-  function validPass(v) {
-    return String(v || "").length >= 6;
-  }
-  function digits(v) { return String(v || "").replace(/[^\d]/g, ""); }
-
-
-  /* ---------- maskeler ---------- */
-  function maskEmail(e) {
-    var p = String(e || "").split("@");
-    if (p.length !== 2) return e || "";
-    var n = p[0];
-    var head = n.slice(0, Math.min(2, n.length));
-    return head + "***@" + p[1];
-  }
-  function maskPhone(ph) {
-    var d = digits(ph);
-    if (d.length < 4) return ph || "";
-    return "••• ••• " + d.slice(-2);
-  }
-
-  /* ---------- bildirim ---------- */
+  /* ---------------- toast ---------------- */
   function toast(msg, kind) {
-    var t = document.getElementById("toast");
+    var t = $("toast");
     if (!t) {
       t = document.createElement("div");
       t.id = "toast";
@@ -80,360 +80,304 @@
     t.textContent = msg;
     t.className = "toast show" + (kind ? " " + kind : "");
     clearTimeout(t._timer);
-    t._timer = setTimeout(function () {
-      t.className = "toast";
-    }, 3200);
+    t._timer = setTimeout(function () { t.className = "toast"; }, 3600);
   }
 
-  /* ======================================================================
-     EKRAN ÇİZİMİ
-     ====================================================================== */
-  function render() {
-    var root = document.getElementById("authRoot");
-    if (!root) return;
-
-    if (state.user) {
-      root.innerHTML = renderLoggedIn(state.user);
-      return;
-    }
-    if (state.mode === "register") {
-      root.innerHTML = renderRegister();
-      return;
-    }
-    root.innerHTML = renderLogin();
+  /* ---------------- alan hataları ---------------- */
+  function setErr(id, msg) {
+    var el = $(id);
+    if (!el) return;
+    el.textContent = msg || "";
   }
 
-  /* ---------- GİRİŞ ---------- */
-  function renderLogin() {
+  function clearErrs() {
+    ["liErr", "rgNameErr", "rgEmailErr", "rgPhoneErr", "rgPassErr", "rgPass2Err", "rgTermsErr"]
+      .forEach(function (id) { setErr(id, ""); });
+  }
+
+  /* ---------------- HTML: giriş ---------------- */
+  function htmlLogin() {
     return '' +
     '<div class="auth-card">' +
       '<div class="auth-head">' +
         '<div class="auth-brand"><em>OYUN</em>PORTAL<span>.</span></div>' +
         '<h1>Giriş yap</h1>' +
-        '<p>Hesabına giriş yaparak kupon ve bakiyene ulaş.</p>' +
+        '<p>Hesabına e-posta veya telefon numaranla gir.</p>' +
       '</div>' +
 
       '<div class="auth-tabs" role="tablist">' +
-        '<button class="is-active" data-mode="login" role="tab" aria-selected="true">Giriş</button>' +
-        '<button data-mode="register" role="tab" aria-selected="false">Kayıt ol</button>' +
+        '<button type="button" class="is-active" data-mode="login" role="tab" aria-selected="true">Giriş yap</button>' +
+        '<button type="button" data-mode="register" role="tab" aria-selected="false">Kayıt ol</button>' +
       '</div>' +
 
-      '<form id="loginForm" novalidate>' +
+      '<form id="loginForm" novalidate autocomplete="on">' +
         '<div class="field">' +
           '<label for="liId">E-posta veya telefon</label>' +
-          '<input id="liId" name="id" type="text" autocomplete="username" placeholder="ornek@gmail.com" required>' +
-          '<span class="field-err" id="liIdErr"></span>' +
+          '<input id="liId" type="text" inputmode="email" autocomplete="username" placeholder="ornek@gmail.com">' +
+          '<span class="field-err" id="liErr"></span>' +
         '</div>' +
         '<div class="field">' +
           '<label for="liPass">Şifre</label>' +
           '<div class="pass-wrap">' +
-            '<input id="liPass" name="pass" type="password" autocomplete="current-password" placeholder="••••••••" required>' +
-            '<button type="button" class="pass-toggle" data-toggle="liPass" aria-label="Şifreyi göster">👁</button>' +
+            '<input id="liPass" type="password" autocomplete="current-password" placeholder="••••••••">' +
+            '<button type="button" class="pass-toggle" data-pass="liPass" aria-label="Şifreyi göster">👁</button>' +
           '</div>' +
-          '<span class="field-err" id="liPassErr"></span>' +
         '</div>' +
-        '<div class="auth-row">' +
-          '<label class="check"><input type="checkbox" id="remember"> <span>Beni hatırla</span></label>' +
-          '<button type="button" class="link" id="forgotBtn">Şifremi unuttum</button>' +
-        '</div>' +
-        '<button class="auth-submit" type="submit">GİRİŞ YAP</button>' +
+        '<button class="auth-submit" type="submit" id="liBtn">GİRİŞ YAP</button>' +
       '</form>' +
 
-      '<div class="auth-divider"><span>veya</span></div>' +
-
-      '<div class="auth-alt">' +
-        '<button class="alt-btn" data-mode="register"><span>👤</span> Yeni hesap oluştur</button>' +
-      '</div>' +
-
-      '<p class="auth-note">Bu bir arayüz taslağıdır. Gerçek kimlik doğrulama yapılmaz; girdiğin bilgiler yalnızca bu tarayıcıda saklanır.</p>' +
-      '<div class="auth-warn">🔞 18 yaş altı kullanıcılar için uygun değildir. Oyun bir eğlence olmalıdır.</div>' +
+      '<p class="auth-note">Hesabın yok mu? Yukarıdan <b>Kayıt ol</b> sekmesine geç.</p>' +
     '</div>';
   }
 
-  /* ---------- KAYIT ---------- */
-  function renderRegister() {
+  /* ---------------- HTML: kayıt (TEK ADIM) ---------------- */
+  function htmlRegister() {
     return '' +
     '<div class="auth-card">' +
       '<div class="auth-head">' +
         '<div class="auth-brand"><em>OYUN</em>PORTAL<span>.</span></div>' +
         '<h1>Hesap oluştur</h1>' +
-        '<p>Birkaç adımda ücretsiz hesabını oluştur.</p>' +
+        '<p>Tüm bilgileri tek ekranda doldur, hemen başla.</p>' +
       '</div>' +
 
       '<div class="auth-tabs" role="tablist">' +
-        '<button data-mode="login" role="tab" aria-selected="false">Giriş</button>' +
-        '<button class="is-active" data-mode="register" role="tab" aria-selected="true">Kayıt ol</button>' +
+        '<button type="button" data-mode="login" role="tab" aria-selected="false">Giriş yap</button>' +
+        '<button type="button" class="is-active" data-mode="register" role="tab" aria-selected="true">Kayıt ol</button>' +
       '</div>' +
 
-      '<div class="steps" aria-hidden="true">' +
-        '<span class="step' + (state.step >= 1 ? " on" : "") + '"></span>' +
-        '<span class="step' + (state.step >= 2 ? " on" : "") + '"></span>' +
-        '<span class="step' + (state.step >= 3 ? " on" : "") + '"></span>' +
-      '</div>' +
+      '<form id="registerForm" novalidate autocomplete="on">' +
 
-      '<form id="registerForm" novalidate>' +
-
-        '<div class="reg-step' + (state.step === 1 ? "" : " hidden") + '" data-step="1">' +
-          '<div class="field">' +
-            '<label for="rgName">Ad Soyad</label>' +
-            '<input id="rgName" name="name" type="text" autocomplete="name" placeholder="Adın Soyadın">' +
-            '<span class="field-err" id="rgNameErr"></span>' +
-          '</div>' +
-          '<div class="field">' +
-            '<label for="rgEmail">E-posta</label>' +
-            '<input id="rgEmail" name="email" type="email" autocomplete="email" placeholder="ornek@gmail.com">' +
-            '<span class="field-err" id="rgEmailErr"></span>' +
-          '</div>' +
-          '<div class="field">' +
-            '<label for="rgPhone">Telefon</label>' +
-            '<div class="phone-wrap"><span class="cc">+90</span>' +
-              '<input id="rgPhone" name="phone" type="tel" inputmode="numeric" autocomplete="tel" placeholder="5XX XXX XX XX">' +
-            '</div>' +
-            '<span class="field-err" id="rgPhoneErr"></span>' +
-          '</div>' +
-          '<button class="auth-submit" type="button" data-next="2">DEVAM ET</button>' +
+        '<div class="field">' +
+          '<label for="rgName">Ad Soyad</label>' +
+          '<input id="rgName" type="text" autocomplete="name" placeholder="Adın Soyadın">' +
+          '<span class="field-err" id="rgNameErr"></span>' +
         '</div>' +
 
-        '<div class="reg-step' + (state.step === 2 ? "" : " hidden") + '" data-step="2">' +
-          '<div class="field">' +
-            '<label for="rgPass">Şifre</label>' +
-            '<div class="pass-wrap">' +
-              '<input id="rgPass" name="pass" type="password" autocomplete="new-password" placeholder="En az 6 karakter">' +
-              '<button type="button" class="pass-toggle" data-toggle="rgPass" aria-label="Şifreyi göster">👁</button>' +
-            '</div>' +
-            '<div class="strength" id="rgStrength"><span></span><span></span><span></span></div>' +
-            '<span class="field-err" id="rgPassErr"></span>' +
-          '</div>' +
-          '<div class="field">' +
-            '<label for="rgPass2">Şifre (tekrar)</label>' +
-            '<input id="rgPass2" name="pass2" type="password" autocomplete="new-password" placeholder="Şifreyi tekrar yaz">' +
-            '<span class="field-err" id="rgPass2Err"></span>' +
-          '</div>' +
-          '<div class="field">' +
-            '<label for="rgBirth">Doğum tarihi</label>' +
-            '<input id="rgBirth" name="birth" type="date">' +
-            '<span class="field-err" id="rgBirthErr"></span>' +
-          '</div>' +
-          '<div class="auth-btns">' +
-            '<button class="auth-submit ghost" type="button" data-back="1">GERİ</button>' +
-            '<button class="auth-submit" type="button" data-next="3">DEVAM ET</button>' +
-          '</div>' +
+        '<div class="field">' +
+          '<label for="rgEmail">E-posta</label>' +
+          '<input id="rgEmail" type="email" inputmode="email" autocomplete="email" placeholder="ornek@gmail.com">' +
+          '<span class="field-err" id="rgEmailErr"></span>' +
         '</div>' +
 
-        '<div class="reg-step' + (state.step === 3 ? "" : " hidden") + '" data-step="3">' +
-          '<label class="check big"><input type="checkbox" id="rgTerms"> ' +
-            '<span><b>Kullanım koşulları</b> ve <b>gizlilik politikasını</b> okudum, kabul ediyorum.</span></label>' +
-          '<label class="check big"><input type="checkbox" id="rgAge"> ' +
-            '<span><b>18 yaşından büyük olduğumu</b> beyan ediyorum.</span></label>' +
-          '<label class="check big"><input type="checkbox" id="rgPromo" checked> ' +
-            '<span>Kampanya ve bilgilendirme mesajları almak istiyorum (isteğe bağlı).</span></label>' +
-          '<span class="field-err" id="rgTermsErr"></span>' +
-          '<div class="auth-btns">' +
-            '<button class="auth-submit ghost" type="button" data-back="2">GERİ</button>' +
-            '<button class="auth-submit" type="submit">HESABI OLUŞTUR</button>' +
+        '<div class="field">' +
+          '<label for="rgPhone">Telefon</label>' +
+          '<div class="phone-wrap"><span class="cc">+90</span>' +
+            '<input id="rgPhone" type="tel" inputmode="numeric" autocomplete="tel" placeholder="5XX XXX XX XX" maxlength="14">' +
           '</div>' +
+          '<span class="field-err" id="rgPhoneErr"></span>' +
         '</div>' +
 
+        '<div class="field">' +
+          '<label for="rgPass">Şifre</label>' +
+          '<div class="pass-wrap">' +
+            '<input id="rgPass" type="password" autocomplete="new-password" placeholder="En az 6 karakter">' +
+            '<button type="button" class="pass-toggle" data-pass="rgPass" aria-label="Şifreyi göster">👁</button>' +
+          '</div>' +
+          '<span class="field-err" id="rgPassErr"></span>' +
+        '</div>' +
+
+        '<div class="field">' +
+          '<label for="rgPass2">Şifre (tekrar)</label>' +
+          '<div class="pass-wrap">' +
+            '<input id="rgPass2" type="password" autocomplete="new-password" placeholder="Şifreyi tekrar yaz">' +
+            '<button type="button" class="pass-toggle" data-pass="rgPass2" aria-label="Şifreyi göster">👁</button>' +
+          '</div>' +
+          '<span class="field-err" id="rgPass2Err"></span>' +
+        '</div>' +
+
+        '<label class="check big"><input type="checkbox" id="rgTerms"> ' +
+          '<span>Kullanım şartlarını ve gizlilik politikasını okudum, kabul ediyorum.</span></label>' +
+
+        '<label class="check big"><input type="checkbox" id="rgAge"> ' +
+          '<span>18 yaşından büyük olduğumu onaylıyorum.</span></label>' +
+
+        '<span class="field-err" id="rgTermsErr"></span>' +
+
+        '<button class="auth-submit" type="submit" id="rgBtn">HESABI OLUŞTUR</button>' +
       '</form>' +
 
-      '<p class="auth-note">Taslak: gönderdiğin bilgiler yalnızca bu tarayıcıda saklanır, hiçbir yere gönderilmez.</p>' +
+      '<p class="auth-note">Zaten hesabın var mı? Yukarıdan <b>Giriş yap</b> sekmesine geç.</p>' +
     '</div>';
   }
 
-  /* ---------- DOĞRULAMA ---------- */
+  /* ---------------- HTML: giriş yapılmış ---------------- */
+  function htmlLoggedIn(u) {
+    var ad = String(u.name || u.email || "").trim();
+    var ilk = ad ? ad.charAt(0).toUpperCase() : "?";
+    var uye = u.createdAt ? new Date(u.createdAt).toLocaleDateString("tr-TR") : "—";
 
-  /* ---------- GİRİŞ YAPILMIŞ ---------- */
-  function renderLoggedIn(u) {
-    var display = (u.name && String(u.name).trim()) ||
-                  (u.email ? String(u.email).split("@")[0] : "") ||
-                  (u.phone ? "+90 " + u.phone : "") || "Hoş geldin";
-    var first = display.trim().split(" ")[0];
-    var initial = display.trim().charAt(0).toUpperCase();
     return '' +
     '<div class="auth-card">' +
       '<div class="auth-head center">' +
-        '<div class="avatar">' + initial + '</div>' +
-        '<h1>Merhaba, ' + first + '</h1>' +
-        '<p>' + (u.email || u.phone || "") + '</p>' +
+        '<div class="avatar">' + esc(ilk) + '</div>' +
+        '<h1>Merhaba, ' + esc(ad.split(" ")[0] || "oyuncu") + '</h1>' +
+        '<p>Hesabına giriş yapılmış.</p>' +
       '</div>' +
+
       '<div class="acc-rows">' +
-        '<a class="acc-row" href="hesap.html"><span>👤</span><b>Hesap özeti</b><i>›</i></a>' +
-        '<a class="acc-row" href="hesap.html"><span>🧾</span><b>İşlem geçmişi</b><i>›</i></a>' +
-        '<a class="acc-row" href="sorumlu-oyun.html"><span>✚</span><b>Sorumlu oyun limitleri</b><i>›</i></a>' +
-        '<a class="acc-row" href="promosyonlar.html"><span>🎁</span><b>Kampanyalar</b><i>›</i></a>' +
+        '<div class="acc-row"><span>👤</span><b>' + esc(ad) + '</b></div>' +
+        (u.email ? '<div class="acc-row"><span>✉</span><b>' + esc(u.email) + '</b></div>' : '') +
+        (u.phone ? '<div class="acc-row"><span>📱</span><b>' + esc(u.phone) + '</b></div>' : '') +
+        '<div class="acc-row"><span>📅</span><b>Üyelik: ' + esc(uye) + '</b></div>' +
       '</div>' +
-      '<button class="auth-submit ghost" type="button" id="logoutBtn">ÇIKIŞ YAP</button>' +
-      '<p class="auth-note">Taslak hesap · yalnızca bu tarayıcıda saklanır.</p>' +
+
+      '<a class="auth-submit" href="hesap.html" style="display:block;text-align:center;text-decoration:none">HESABIMA GİT</a>' +
+      '<div class="auth-btns" style="margin-top:9px">' +
+        '<button class="auth-submit ghost" type="button" data-act="logout">ÇIKIŞ YAP</button>' +
+        '<a class="auth-submit ghost" href="index.html" style="display:grid;place-items:center;text-decoration:none">ANA SAYFA</a>' +
+      '</div>' +
     '</div>';
   }
 
-  /* ======================================================================
-     OLAYLAR
-     ====================================================================== */
-  function setErr(id, msg) {
-    var e = document.getElementById(id);
-    if (e) e.textContent = msg || "";
-    var input = e && e.previousElementSibling;
-    if (input && input.classList) input.classList.toggle("is-bad", !!msg);
-  }
-
-  function collect(form) {
-    var o = {};
-    Array.prototype.forEach.call(form.querySelectorAll("input"), function (i) {
-      var k = i.name || i.id;
-      if (k) o[k] = i.value;
-    });
-    return o;
-  }
-
-  function bind() {
-    var root = document.getElementById("authRoot");
+  /* ---------------- render ---------------- */
+  function render() {
+    var root = $("authRoot");
     if (!root) return;
 
-    /* mod değiştirme */
-    root.addEventListener("click", function (e) {
-      var m = e.target.closest("[data-mode]");
-      if (m) {
-        state.mode = m.dataset.mode;
-        state.step = 1;
+    if (state.user) { root.innerHTML = htmlLoggedIn(state.user); bindLoggedIn(); return; }
+    if (state.mode === "register") { root.innerHTML = htmlRegister(); bindTabs(); bindPassToggles(); return; }
+    root.innerHTML = htmlLogin();
+    bindTabs();
+    bindPassToggles();
+  }
+
+  /* ---------------- sekmeler ---------------- */
+  function bindTabs() {
+    var root = $("authRoot");
+    if (!root) return;
+    root.querySelectorAll("[data-mode]").forEach(function (b) {
+      b.addEventListener("click", function () {
+        var m = b.getAttribute("data-mode");
+        if (m === state.mode) return;
+        state.mode = m;
+        clearErrs();
         render();
-        window.scrollTo({ top: 0, behavior: "smooth" });
-        return;
-      }
-
-      var tog = e.target.closest("[data-toggle]");
-      if (tog) {
-        var inp = document.getElementById(tog.dataset.toggle);
-        if (inp) {
-          var show = inp.type === "password";
-          inp.type = show ? "text" : "password";
-          tog.textContent = show ? "🙈" : "👁";
-        }
-        return;
-      }
-
-      var nx = e.target.closest("[data-next]");
-      if (nx) { goStep(parseInt(nx.dataset.next, 10)); return; }
-
-      var bk = e.target.closest("[data-back]");
-      if (bk) { goStep(parseInt(bk.dataset.back, 10)); return; }
-
-      if (e.target.closest("[data-cancel]")) {
-        savePending(null);
-        state.mode = "register";
-        state.step = 1;
-        render();
-        return;
-      }
-
-      if (e.target.closest("#forgotBtn")) {
-        toast("Şifre sıfırlama bu taslakta kapalı.", "warn");
-        return;
-      }
-
-      if (e.target.closest("#logoutBtn")) {
-        clearUser();
-        state.mode = "login";
-        render();
-        toast("Çıkış yapıldı", "ok");
-        return;
-      }
-    });
-
-    /* şifre gücü */
-    root.addEventListener("input", function (e) {
-      if (e.target.id === "rgPass") {
-        var v = e.target.value;
-        var score = 0;
-        if (v.length >= 6) score++;
-        if (/[A-Z]/.test(v) && /[a-z]/.test(v)) score++;
-        if (/\d/.test(v) || /[^A-Za-z0-9]/.test(v)) score++;
-        var bar = document.getElementById("rgStrength");
-        if (bar) {
-          bar.className = "strength s" + score;
-          Array.prototype.forEach.call(bar.children, function (s, i) {
-            s.classList.toggle("on", i < score);
-          });
-        }
-      }
-      if (e.target.id === "rgPhone") {
-        var d = digits(e.target.value).slice(0, 10);
-        var out = d;
-        if (d.length > 3) out = d.slice(0, 3) + " " + d.slice(3);
-        if (d.length > 6) out = d.slice(0, 3) + " " + d.slice(3, 6) + " " + d.slice(6);
-        if (d.length > 8) out = d.slice(0, 3) + " " + d.slice(3, 6) + " " + d.slice(6, 8) + " " + d.slice(8);
-        if (e.target.value !== out) e.target.value = out;
-      }
-      if (e.target.id === "vfCode") {
-        e.target.value = digits(e.target.value).slice(0, 6);
-      }
-    });
-
-    /* form gönderimleri */
-    root.addEventListener("submit", function (e) {
-      e.preventDefault();
-      if (e.target.id === "loginForm") return doLogin(e.target);
-      if (e.target.id === "registerForm") return doRegister(e.target);
+      });
     });
   }
 
-  function goStep(n) {
-    if (n === 2) {
-      var name = document.getElementById("rgName");
-      var email = document.getElementById("rgEmail");
-      var phone = document.getElementById("rgPhone");
-      var ok = true;
-      if (!name.value.trim()) { setErr("rgNameErr", "Ad soyad gerekli"); ok = false; } else setErr("rgNameErr", "");
-      if (!validEmail(email.value)) { setErr("rgEmailErr", "Geçerli bir e-posta yaz"); ok = false; } else setErr("rgEmailErr", "");
-      if (!validPhone(phone.value)) { setErr("rgPhoneErr", "Geçerli bir telefon numarası yaz"); ok = false; } else setErr("rgPhoneErr", "");
-      if (!ok) return;
-    }
-    if (n === 3) {
-      var p1 = document.getElementById("rgPass");
-      var p2 = document.getElementById("rgPass2");
-      var b = document.getElementById("rgBirth");
-      var ok2 = true;
-      if (!validPass(p1.value)) { setErr("rgPassErr", "En az 6 karakter olmalı"); ok2 = false; } else setErr("rgPassErr", "");
-      if (p1.value !== p2.value) { setErr("rgPass2Err", "Şifreler aynı değil"); ok2 = false; } else setErr("rgPass2Err", "");
-      if (!b.value) { setErr("rgBirthErr", "Doğum tarihi gerekli"); ok2 = false; }
-      else {
-        var age = (Date.now() - new Date(b.value).getTime()) / (365.25 * 24 * 3600 * 1000);
-        if (age < 18) { setErr("rgBirthErr", "18 yaşından büyük olmalısın"); ok2 = false; }
-        else setErr("rgBirthErr", "");
-      }
-      if (!ok2) return;
-    }
-    state.step = n;
-    render();
+  /* ---------------- şifre göster/gizle ---------------- */
+  function bindPassToggles() {
+    var root = $("authRoot");
+    if (!root) return;
+    root.querySelectorAll("[data-pass]").forEach(function (b) {
+      b.addEventListener("click", function () {
+        var el = $(b.getAttribute("data-pass"));
+        if (!el) return;
+        el.type = el.type === "password" ? "text" : "password";
+        b.textContent = el.type === "password" ? "👁" : "🙈";
+      });
+    });
   }
 
-  function doLogin(form) {
-    var d = collect(form);
-    var idVal = String(d.id || "").trim();
-    var passVal = String(d.pass || "");
+  /* ---------------- çıkış ---------------- */
+  function bindLoggedIn() {
+    var root = $("authRoot");
+    if (!root) return;
+    var b = root.querySelector('[data-act="logout"]');
+    if (b) b.addEventListener("click", function () {
+      clearUser();
+      state.mode = "login";
+      toast("Çıkış yapıldı", "ok");
+      render();
+      syncHeader();
+    });
+  }
+
+  /* ---------------- KAYIT ---------------- */
+  function doRegister() {
+    if (state.busy) return;
+    clearErrs();
+
+    /* değerleri HER ZAMAN id ile oku — gizli/adım sorunu yok */
+    var name = val("rgName").trim();
+    var email = val("rgEmail").trim();
+    var phone = digits(val("rgPhone"));
+    var pass = val("rgPass");
+    var pass2 = val("rgPass2");
+    var terms = $("rgTerms");
+    var age = $("rgAge");
+
     var ok = true;
-
-    if (idVal.length < 3) { setErr("liIdErr", "E-posta veya telefon gerekli"); ok = false; }
-    else setErr("liIdErr", "");
-    if (!validPass(passVal)) { setErr("liPassErr", "Şifre en az 6 karakter olmalı"); ok = false; }
-    else setErr("liPassErr", "");
+    if (!name) { setErr("rgNameErr", "Adını yaz"); ok = false; }
+    if (!validEmail(email)) { setErr("rgEmailErr", "Geçerli bir e-posta yaz — örnek: ad@gmail.com"); ok = false; }
+    if (!validPhone(phone)) { setErr("rgPhoneErr", "Geçerli bir telefon numarası yaz (10 hane)"); ok = false; }
+    if (!validPass(pass)) { setErr("rgPassErr", "Şifre en az 6 karakter olmalı"); ok = false; }
+    if (pass !== pass2) { setErr("rgPass2Err", "Şifreler birbirini tutmuyor"); ok = false; }
+    if (!terms || !terms.checked || !age || !age.checked) {
+      setErr("rgTermsErr", "Devam etmek için iki kutuyu da işaretle");
+      ok = false;
+    }
     if (!ok) return;
 
-    var btn = form.querySelector("button[type=submit]") || form.querySelector("button");
+    var btn = $("rgBtn");
+    state.busy = true;
+    if (btn) { btn.disabled = true; btn.textContent = "HESAP OLUŞTURULUYOR…"; }
+
+    fetch(API + "/kayit", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ name: name, email: email, phone: phone, pass: pass })
+    })
+    .then(function (r) { return r.json().catch(function () { return {}; }); })
+    .then(function (j) {
+      state.busy = false;
+      if (btn) { btn.disabled = false; btn.textContent = "HESABI OLUŞTUR"; }
+
+      if (!j || !j.ok) {
+        var m = (j && j.error) || "Kayıt yapılamadı, tekrar dene";
+        if (/posta/i.test(m)) setErr("rgEmailErr", m);
+        else if (/telefon/i.test(m)) setErr("rgPhoneErr", m);
+        else if (/ifre/i.test(m)) setErr("rgPassErr", m);
+        else setErr("rgTermsErr", m);
+        toast(m, "warn");
+        return;
+      }
+
+      var k = j.kullanici || {};
+      saveUser({
+        uid: k.uid, name: k.name, email: k.email, phone: k.phone,
+        createdAt: k.createdAt || Date.now()
+      });
+      toast("Hesap oluşturuldu 🎉", "ok");
+      render();
+      syncHeader();
+    })
+    .catch(function (e) {
+      state.busy = false;
+      if (btn) { btn.disabled = false; btn.textContent = "HESABI OLUŞTUR"; }
+      setErr("rgTermsErr", "Sunucuya ulaşılamadı — internetini kontrol et");
+      console.warn("kayit hatasi:", e);
+    });
+  }
+
+  /* ---------------- GİRİŞ ---------------- */
+  function doLogin() {
+    if (state.busy) return;
+    clearErrs();
+
+    var kimlik = val("liId").trim();
+    var pass = val("liPass");
+
+    if (kimlik.length < 3) { setErr("liErr", "E-posta veya telefonunu yaz"); return; }
+    if (!validPass(pass)) { setErr("liErr", "Şifre en az 6 karakter olmalı"); return; }
+
+    var btn = $("liBtn");
+    state.busy = true;
     if (btn) { btn.disabled = true; btn.textContent = "GİRİŞ YAPILIYOR…"; }
 
     fetch(API + "/giris", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ kimlik: idVal, pass: passVal })
+      body: JSON.stringify({ kimlik: kimlik, pass: pass })
     })
     .then(function (r) { return r.json().catch(function () { return {}; }); })
     .then(function (j) {
+      state.busy = false;
       if (btn) { btn.disabled = false; btn.textContent = "GİRİŞ YAP"; }
 
       if (!j || !j.ok) {
-        setErr("liIdErr", (j && j.error) || "Giriş yapılamadı");
-        setErr("liPassErr", "");
+        setErr("liErr", (j && j.error) || "Giriş yapılamadı");
         return;
       }
 
@@ -442,193 +386,75 @@
         uid: k.uid, name: k.name, email: k.email, phone: k.phone,
         createdAt: k.createdAt || Date.now()
       });
-      notify("login", { name: k.name, email: k.email, phone: k.phone });
-      toast("Tekrar hoş geldin, " + (k.name || "") + "!", "ok");
+      toast("Hoş geldin, " + (String(k.name || "").split(" ")[0] || "oyuncu") + "!", "ok");
       render();
+      syncHeader();
     })
     .catch(function (e) {
+      state.busy = false;
       if (btn) { btn.disabled = false; btn.textContent = "GİRİŞ YAP"; }
-      setErr("liIdErr", "Sunucuya ulaşılamadı: " + e.message);
+      setErr("liErr", "Sunucuya ulaşılamadı — internetini kontrol et");
+      console.warn("giris hatasi:", e);
     });
   }
 
-  function doRegister(form) {
-    var terms = document.getElementById("rgTerms");
-    var age = document.getElementById("rgAge");
-    if (!terms.checked || !age.checked) {
-      setErr("rgTermsErr", "Devam etmek için iki kutuyu da işaretle");
-      return;
-    }
-    setErr("rgTermsErr", "");
-
-    /* ---- değerleri ID ile oku: gizli adımdaki alanlar collect() ile görünmez ---- */
-    var g = function (id) { var el = document.getElementById(id); return el ? String(el.value || "") : ""; };
-    var d = {
-      name:  g("rgName"),
-      email: g("rgEmail"),
-      phone: g("rgPhone"),
-      pass:  g("rgPass"),
-      pass2: g("rgPass2"),
-      birth: g("rgBirth")
-    };
-
-    /* ---- zorunlu alan kontrolü (kod adımı yok, burada yakala) ---- */
-    var hata = "";
-    if (!d.name || !d.name.trim()) hata = "Adını yaz";
-    else if (!validEmail(d.email)) hata = "Geçerli bir e-posta yaz (örnek: ad@gmail.com)";
-    else if (!validPhone(d.phone)) hata = "Geçerli bir telefon numarası yaz";
-    else if (!validPass(d.pass)) hata = "Şifre en az 6 karakter olmalı";
-    else if (String(d.pass) !== String(d.pass2)) hata = "Şifreler birbirini tutmuyor";
-
-    if (hata) {
-      setErr("rgTermsErr", hata);
-      toast(hata, "bad");
-      return;
-    }
-    setErr("rgTermsErr", "");
-
-    /* ---- doğrudan sunucuya kayıt (6 haneli kod adımı kaldırıldı) ---- */
-    var btn = form.querySelector("button[type=submit]") || form.querySelector(".auth-submit");
-    if (btn) { btn.disabled = true; btn.textContent = "HESAP OLUŞTURULUYOR…"; }
-
-    fetch(API + "/kayit", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        name: String(d.name).trim(),
-        email: String(d.email).trim(),
-        phone: digits(d.phone),
-        pass: String(d.pass)
-      })
-    })
-    .then(function (r) { return r.json().catch(function () { return {}; }); })
-    .then(function (j) {
-      if (btn) { btn.disabled = false; btn.textContent = "HESABI OLUŞTUR"; }
-
-      if (!j || !j.ok) {
-        setErr("rgTermsErr", (j && j.error) || "Kayıt yapılamadı, tekrar dene");
-        toast((j && j.error) || "Kayıt yapılamadı", "bad");
-        return;
+  /* ---------------- üst bardaki GİRİŞ butonu ---------------- */
+  function syncHeader() {
+    var u = state.user;
+    document.querySelectorAll('a.action-btn[href="giris.html"]').forEach(function (b) {
+      var t = b.textContent.trim().toUpperCase();
+      if (t !== "GİRİŞ" && t !== "HESABIM") return;
+      if (u) {
+        var nm = String(u.name || u.email || "").split(" ")[0].split("@")[0];
+        b.textContent = nm ? nm.toUpperCase() : "HESABIM";
+        b.setAttribute("href", "hesap.html");
       }
-
-      var k = j.kullanici || {};
-      saveUser({
-        uid: k.uid, name: k.name, email: k.email, phone: k.phone,
-        createdAt: k.createdAt || Date.now()
-      });
-      savePending(null);
-      notify("register", { name: k.name, email: k.email, phone: k.phone });
-      toast("Hesap oluşturuldu 🎉", "ok");
-      state.mode = "logged";
-      render();
-    })
-    .catch(function (e) {
-      if (btn) { btn.disabled = false; btn.textContent = "HESABI OLUŞTUR"; }
-      setErr("rgTermsErr", "Sunucuya ulaşılamadı: " + e.message);
     });
   }
 
-  function doVerify(form) {
-    var d = collect(form);
-    var p = state.pending;
-    if (!p) { state.mode = "register"; render(); return; }
-    if (!d.code || d.code.length !== 6) {
-      setErr("vfCodeErr", "6 haneli kodu yaz");
-      return;
-    }
-    if (d.code !== p.code) {
-      setErr("vfCodeErr", "Kod hatalı. Demo kodunu yukarıdan kopyalayabilirsin.");
-      return;
-    }
-    setErr("vfCodeErr", "");
+  /* ---------------- olaylar ---------------- */
+  function bindSubmit() {
+    document.addEventListener("submit", function (e) {
+      var f = e.target;
+      if (!f || !f.id) return;
+      if (f.id === "loginForm") { e.preventDefault(); doLogin(); return; }
+      if (f.id === "registerForm") { e.preventDefault(); doRegister(); return; }
+    });
 
-    var btn = form.querySelector("button[type=submit]") || form.querySelector("button");
-    if (btn) { btn.disabled = true; btn.textContent = "HESAP OLUŞTURULUYOR…"; }
-
-    fetch(API + "/kayit", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        name: p.name, email: p.email, phone: p.phone, pass: p.pass
-      })
-    })
-    .then(function (r) { return r.json().catch(function () { return {}; }); })
-    .then(function (j) {
-      if (btn) { btn.disabled = false; btn.textContent = "HESABI OLUŞTUR"; }
-
-      if (!j || !j.ok) {
-        // aynı e-posta / telefon → net mesaj, kayıt sayfasına dön
-        setErr("vfCodeErr", (j && j.error) || "Kayıt yapılamadı, tekrar dene");
-        if (j && (j.error || "").indexOf("zaten hesap var") > -1) {
-          setTimeout(function () { state.mode = "register"; savePending(null); render(); }, 2500);
-        }
-        return;
-      }
-
-      var k = j.kullanici || {};
-      saveUser({
-        uid: k.uid, name: k.name, email: k.email, phone: k.phone,
-        createdAt: k.createdAt || Date.now()
-      });
-      savePending(null);
-      notify("verify", { name: k.name, email: k.email, phone: k.phone, channel: p.channel });
-      toast("Hesap oluşturuldu 🎉", "ok");
-      render();
-    })
-    .catch(function (e) {
-      if (btn) { btn.disabled = false; btn.textContent = "HESABI OLUŞTUR"; }
-      setErr("vfCodeErr", "Sunucuya ulaşılamadı: " + e.message);
+    /* Enter ile gönderim (mobil klavye) */
+    document.addEventListener("keydown", function (e) {
+      if (e.key !== "Enter") return;
+      var t = e.target;
+      if (!t || !t.id) return;
+      if (t.id === "liPass") { e.preventDefault(); doLogin(); }
+      if (t.id === "rgPass2") { e.preventDefault(); doRegister(); }
     });
   }
 
-  /* ======================================================================
-     BAŞLAT
-     ====================================================================== */
+  /* ---------------- başlat ---------------- */
   function init() {
-    state.user = readUser();
-    state.pending = readPending();
-    if (state.pending) { savePending(null); state.pending = null; }  // kod adımı kaldırıldı
+    state.user = getUser();
 
-    // giriş yapılmışsa ana sayfadaki GİRİŞ butonu isim göstersin
-    if (state.user) {
-      var nm = (state.user.name || state.user.email || "").split(" ")[0].split("@")[0];
-      document.querySelectorAll('a.action-btn[href="giris.html"]').forEach(function (b) {
-        if (b.textContent.trim() === "GİRİŞ" || b.textContent.trim() === "HESABIM") {
-          b.textContent = nm ? nm.toUpperCase() : "HESABIM";
-          b.setAttribute("href", "hesap.html");
-        }
-      });
-    }
+    /* eski sürümden kalan yarım kayıt varsa temizle */
+    try { localStorage.removeItem("op_pending"); } catch (e) {}
 
-    // URL'de ?kayit=1 varsa doğrudan kayıt sekmesi
     var q = new URLSearchParams(location.search);
     if (q.get("kayit") === "1" && !state.user) state.mode = "register";
 
-    bind();
     render();
-
-    // giriş yapılmışsa üst bardaki butonları güncelle
-    if (state.user) {
-      document.querySelectorAll(".action-btn[data-modal='login']").forEach(function (b) {
-        b.textContent = (state.user.name || "Hesabım").split(" ")[0].toUpperCase();
-        b.setAttribute("href", "giris.html");
-      });
-    }
+    syncHeader();
   }
 
-  /* ---------- telegram köprüsü ---------- */
-  function notify(kind, data) {
-    if (window.Telegram && window.Telegram.send) {
-      try { window.Telegram.send(kind, data); } catch (e) { console.warn(e); }
-    }
-  }
-
+  /* ---------------- dışa aç ---------------- */
   window.Auth = {
-    getUser: readUser,
-    logout: function () { clearUser(); render(); },
+    getUser: getUser,
+    logout: function () { clearUser(); state.mode = "login"; render(); syncHeader(); },
     toast: toast,
-    render: render
+    render: render,
+    api: API
   };
+
+  bindSubmit();
 
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init);
   else init();
