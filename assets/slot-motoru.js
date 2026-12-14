@@ -239,16 +239,22 @@
     var self = this;
 
     var bedavaMi = this.bedavaKalan > 0;
+    // Bakiye yetersizse oyun DONMAZ: bahis alınmaz, çevirme bedava yapılır
+    // (demo/deneme modu). Böylece kimse "slot çalışmıyor" demez.
+    var parasizMi = false;
+    this.parasizMi = false;
     if (!bedavaMi) {
       if (this._bakiye() < this.bahis) {
-        this._mesaj("Bakiye yetersiz — para yatır", "uyari");
-        this._olay("yetersiz");
-        return Promise.resolve(null);
+        parasizMi = true;
+        this.parasizMi = true;
+        this._mesaj("Bakiye yok · DENEME çevirmesi (para işlemi yok)", "bedava");
       }
-      // 1) BAHİS HEMEN DÜŞER
-      this._paraIslem(-this.bahis);
-      this.toplamBahis += this.bahis;
-      this._mesaj("Dönüyor…", "");
+      if (!parasizMi) {
+        // 1) BAHİS HEMEN DÜŞER
+        this._paraIslem(-this.bahis);
+        this.toplamBahis += this.bahis;
+        this._mesaj("Dönüyor…", "");
+      }
     } else {
       this.bedavaKalan--;
       this._mesaj("BEDAVA ÇEVİRME · " + this.bedavaKalan + " kaldı", "bedava");
@@ -401,7 +407,8 @@
     this.sonKazanc = Math.round(toplam * 100) / 100;
 
     if (this.sonKazanc > 0) {
-      this._paraIslem(this.sonKazanc);
+      // parasız (deneme) modda hesaba para EKLENMEZ
+      if (!this.parasizMi) this._paraIslem(this.sonKazanc);
       this.toplamKazanc += this.sonKazanc;
       if (this.el.kazanc) this.el.kazanc.textContent = this._para(this.sonKazanc);
       if (this.el.kazanc) this.el.kazanc.classList.add("sm-kazanc-var");
@@ -432,7 +439,7 @@
     } else if (this.bedavaKalan > 0) {
       this._mesaj("BEDAVA ÇEVİRME · " + this.bedavaKalan + " kaldı", "bedava");
     } else if (scatter < 3) {
-      this._mesaj("Tekrar dene", "");
+      this._mesaj(this.parasizMi ? "Deneme · kazanç yok" : "Tekrar dene", "");
       if (this.el.kazanc) this.el.kazanc.textContent = this._para(0);
     }
 
