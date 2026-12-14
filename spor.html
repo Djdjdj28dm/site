@@ -173,6 +173,7 @@
 <script src="assets/wallet.js"></script>
 <script src="assets/canli-oranlar.js"></script>
 <script src="assets/oran-kontrol.js"></script>
+<script src="assets/marketler.js"></script>
 <script>
 (function(){
   "use strict";
@@ -230,6 +231,7 @@
         home: m.ev,
         away: m.dep,
         odds: [fiyat(o.ev), fiyat(o.beraberlik), fiyat(o.dep)],
+        enIyi: o,
         siteSayisi: (m.bahisler || []).length,
         sporAdi: String(m.sporAdi || m.spor || "").toLowerCase(),
         live: new Date(m.baslama).getTime() <= Date.now()
@@ -366,7 +368,7 @@
         '<section class="match-list">' +
           '<div class="league-head"><span class="flag">' + l.icon + '</span><span>' + U.esc(l.name) + '</span>' +
           '<span class="count">' + matches.length + ' maç</span><span class="chev">⌄</span></div>' +
-          matches.map(function(m){ return U.matchRow(m, l.name); }).join("") +
+          matches.map(function(m){ return U.matchRow(m, l.name) + (window.OP && OP.marketler ? OP.marketler.html(m, l.name) : ""); }).join("") +
         "</section>";
     });
 
@@ -420,25 +422,42 @@
   sekmeCiz();
   if(window.OP && OP.odds) OP.odds.start();
 
-  /* --- oran ekleme: önce diğer sitelerle karşılaştır ---
-     Kupon seçimine basıldığında OP.oranKontrol devreye girer:
-     maçın oranı piyasa ortalamasından %3+ düşükse uyarır,
-     kullanıcı "KUPONA EKLE" derse eklenir. Maç başlamamış olsa da eklenir. */
+  /* --- oran ekleme: DİREKT ekle, onay penceresi çıkmasın ---
+     Seçim kupona hemen girer. Karşılaştırma bilgisi (piyasa ortalaması,
+     düşük oran uyarısı) kupon satırının altında küçük bir not olarak durur. */
   document.addEventListener("click", function(e){
     var odd = e.target.closest && e.target.closest(".odd");
     if(!odd || odd.disabled) return;
     if(!window.OP || !OP.oranKontrol) return;
-    // app.js'in kendi ekleyicisini durdur, biz ekleyeceğiz
     e.stopPropagation();
     e.preventDefault();
 
     var macAdi = odd.dataset.match || "";
     var label = (odd.dataset.label || "").split(" · ")[0];
+
+    // 1) Önce ekle (anında)
+    if(window.OP.store){
+      var slip = OP.store.slip();
+      var ayni = slip.some(function(p){ return p.match === macAdi && p.label === label; });
+      if(ayni){
+        // aynı seçime tekrar basıldı → kupondan çıkar
+        OP.store.setSlip(slip.filter(function(p){ return !(p.match === macAdi && p.label === label); }));
+        U.renderSlip();
+        return;
+      }
+      slip = slip.filter(function(p){ return p.match !== macAdi; });
+      slip.push({ match: macAdi, label: label, odds: odd.dataset.odds, league: odd.dataset.league || "" });
+      if(slip.length > 12) slip.shift();
+      OP.store.setSlip(slip);
+      U.renderSlip();
+      U.showSlip();
+    } else {
+      odd.click();
+    }
+
+    // 2) Sonra arka planda karşılaştır (bilgi notu için)
     OP.oranKontrol.ac({ mac: macAdi, label: label, odds: odd.dataset.odds }).then(function(sonuc){
-      OP.oranKontrol.kutuGoster(sonuc, function(){
-        // app.js'in kendi tıklama işleyicisini tetikle: seçimi kupona ekler
-        odd.click();
-      });
+      OP.oranKontrol.notYaz(sonuc, label);
     });
   }, true);
 })();
