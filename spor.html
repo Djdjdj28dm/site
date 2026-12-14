@@ -390,6 +390,11 @@
   }
 
   /* --- sekmeler --- */
+  // app.js'in yardımcıları (kupon çizimi bunlarla yapılıyor)
+  var U = (window.OP && OP.ui) ? OP.ui : null;
+  function esc(x){ return String(x == null ? "" : x).replace(/[&<>"]/g, function(c){
+    return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]; }); }
+
   document.addEventListener("click", function(e){
     var t = e.target.closest("[data-sport]");
     if(t){
@@ -428,55 +433,83 @@
   document.addEventListener("click", function(e){
     var odd = e.target.closest && e.target.closest(".odd");
     if(!odd || odd.disabled) return;
-    if(!window.OP || !OP.oranKontrol) return;
+    // ÖNEMLİ: oranKontrol yüklenmediyse bile kupon çalışsın.
+    // (Eskiden burada erken return vardı; dosya yüklenmezse hiç eklemiyordu.)
+    if(!window.OP) return;
+
+    // Tarayıcıda tek tıklama iki kez işlenebiliyor (iki handler / dokunmatik
+    // çift olay). 250 ms içindeki ikinci tıklamayı yut → kupon silinmesin.
+    var simdi = Date.now();
+    if (odd._sonTik && simdi - odd._sonTik < 250) { e.stopPropagation(); e.preventDefault(); return; }
+    odd._sonTik = simdi;
+
     e.stopPropagation();
     e.preventDefault();
 
     var macAdi = odd.dataset.match || "";
     var label = (odd.dataset.label || "").split(" · ")[0];
 
-    // 1) Önce ekle (anında)
-    // Kupon "bir maç = bir seçim" mantığıyla çalışır: aynı maçtan yeni bir
-    // seçim yapınca önceki seçim düşer. Böylece kupon asla geçersiz olmaz.
-    // (Aynı seçime tekrar basmak da önceki seçimi kaldırır = geri al.)
-    if(window.OP.store){
-      var slip = OP.store.slip();
-      var ilkParca = function(x){ return String(x || "").split(" · ")[0].trim(); };
-      var ayniSecim = slip.some(function(p){
-        return p.match === macAdi && ilkParca(p.label) === label;
-      });
+    // 1) Önce ekle (anında) — tek yol: OP.store
+    // Kupon kuralı: bir maçtan tek seçim. Aynı seçime tekrar basınca çıkar.
+    if (window.OP && OP.store && OP.store.setSlip) {
+      var onceki = OP.store.slip() || [];
 
-      slip = slip.filter(function(p){ return p.match !== macAdi; });   // eski seçimi düşür
-      if(!ayniSecim){
-        slip.push({
+      // NOT: fonksiyon adı benzersiz olsun — aynı kapsamda başka bir
+      // "ilkParca" tanımı varsa fonksiyon hoisting yüzünden YANLIŞ olan çalışır
+      // ve hep aynı seçim sanılır (kupon sürekli silinirdi).
+      function secimAdi(x){ return String(x == null ? "" : x).split(" · ")[0].trim(); }
+
+      // Bu maçta ZATEN duran seçim (varsa)
+      var duran = null, i;
+      for (i = 0; i < onceki.length; i++) {
+        if (onceki[i] && onceki[i].match === macAdi) { duran = onceki[i]; break; }
+      }
+
+      // "Geri al" yalnızca seçim ZATEN duruyorsa ve aynısına basıldıysa olur.
+      // Aksi halde bu bir DEĞİŞTİRME tıklamasıdır.
+      var ayniSecim = !!(duran && secimAdi(duran.label) === label);
+
+      var yeni = [], j;
+      for (j = 0; j < onceki.length; j++) {
+        if (onceki[j] && onceki[j].match !== macAdi) yeni.push(onceki[j]);
+      }
+
+      if (!ayniSecim) {
+        yeni.push({
           match: macAdi,
-          label: label + " · " + (odd.dataset.league || ""),
+          label: label + (odd.dataset.league ? " · " + odd.dataset.league : ""),
           odds: odd.dataset.odds,
           league: odd.dataset.league || ""
         });
       }
-      if(slip.length > 12) slip.shift();
-      OP.store.setSlip(slip);
-      if(U.renderSlip) U.renderSlip();
-      if(!ayniSecim && U.showSlip) U.showSlip();
+      if (yeni.length > 12) yeni.shift();
+      OP.store.setSlip(yeni);
 
-      // Seçili görünümü hemen güncelle (app.js renderSlip tekrar çizmiyor)
-      document.querySelectorAll(".odd.is-picked").forEach(function(b){ b.classList.remove("is-picked"); });
-      var secili = OP.store.slip();
-      document.querySelectorAll(".odd").forEach(function(b){
-        var varMi = secili.some(function(p){
-          return p.match === b.dataset.match && ilkParca(p.label) === ilkParca(b.dataset.label);
-        });
-        if(varMi) b.classList.add("is-picked");
-      });
-    } else {
-      odd.click();
+      // kuponu HEMEN çiz ve göster
+      if (U && U.renderSlip) U.renderSlip();
+      if (!ayniSecim && U && U.showSlip) U.showSlip();
+
+      // seçili görünüm (mavi çerçeve)
+      var guncel = OP.store.slip() || [];
+      var hepsi = document.querySelectorAll(".odd");
+      for (i = 0; i < hepsi.length; i++) {
+        var b = hepsi[i];
+        var varMi = false;
+        for (var j = 0; j < guncel.length; j++) {
+          if (guncel[j].match === b.dataset.match &&
+              secimAdi(guncel[j].label) === secimAdi(b.dataset.label)) { varMi = true; break; }
+        }
+        if (varMi) b.classList.add("is-picked");
+        else b.classList.remove("is-picked");
+      }
     }
 
-    // 2) Sonra arka planda karşılaştır (bilgi notu için)
-    OP.oranKontrol.ac({ mac: macAdi, label: label, odds: odd.dataset.odds }).then(function(sonuc){
-      OP.oranKontrol.notYaz(sonuc, label);
-    });
+    // 2) Sonra arka planda karşılaştır (bilgi notu için) — varsa
+    if(OP.oranKontrol && OP.oranKontrol.ac){
+      OP.oranKontrol.ac({ mac: macAdi, label: label, odds: odd.dataset.odds }).then(function(sonuc){
+        if(OP.oranKontrol.notYaz) OP.oranKontrol.notYaz(sonuc, label);
+      }).catch(function(){});
+    }
   }, true);
 })();
 </script>
