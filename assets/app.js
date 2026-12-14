@@ -663,6 +663,23 @@
   /* ======================================================================
      9. BAŞLAT
      ====================================================================== */
+  /* Sürüm damgası: tarayıcı ESKİ app.js'i önbellekten okuyorsa
+     sayfa kendini bir kez sert yeniler (eski taslak penceresi görünmesin). */
+  var OP_SURUM = "2026-03-kupon2";
+  window.OP_SURUM = OP_SURUM;
+  (function surumKontrol() {
+    try {
+      var gel = localStorage.getItem("op_surum");
+      if (gel === OP_SURUM) return;
+      localStorage.setItem("op_surum", OP_SURUM);
+      // sürüm değişti → sayfayı bir kez tazele (eski önbellek temizlensin)
+      if (gel !== null) {
+        var u = new URL(location.href);
+        u.searchParams.set("v", OP_SURUM);
+        location.replace(u.toString());
+      }
+    } catch (e) {}
+  })();
   function init() {
     buildChrome();
     bindGlobal();
