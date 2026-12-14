@@ -1,5 +1,5 @@
 /* ==========================================================================
-   Oyun Portal — Cüzdan / Yatırım talebi akışı
+   Öz Milli Bet — Cüzdan / Yatırım talebi akışı
    --------------------------------------------------------------------------
    MANTIK (gerçek sitelerdeki gibi):
    1) Kullanıcı tutar + yöntem seçer, "Yatırım Talebi Gönder" der
