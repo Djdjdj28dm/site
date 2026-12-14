@@ -245,10 +245,9 @@
         <div class="as-item"><i>✓</i><span>Mobilde de tam uyumlu arayüz</span></div>
       </div>
     </div>
-    <div id="tgHost"></div>
     <div class="as-card">
       <h3>🔒 Güvenlik</h3>
-      <p>Bu bir taslaktır. Girdiğin bilgiler yalnızca kendi tarayıcında saklanır, hiçbir sunucuya gönderilmez.</p>
+      <p>Hesap bilgileri sunucuda saklanır. Şifren düz metin olarak tutulmaz, geri döndürülemez biçimde şifrelenir.</p>
     </div>
   </aside>
 
@@ -272,13 +271,6 @@
 
 </main>
 
-<script src="assets/telegram.js"></script>
 <script src="assets/auth.js"></script>
-<script>
-  document.addEventListener("DOMContentLoaded", function(){
-    var h = document.getElementById("tgHost");
-    if (h && window.Telegram) window.Telegram.settings(h);
-  });
-</script>
 </body>
 </html>
