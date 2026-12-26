@@ -148,7 +148,7 @@
         <div>
           <h3>Bilgilendirme</h3>
           <a href="sorumlu-oyun.html">Sorumlu oyun</a>
-          <a href="sorumlu-oyun.html">Gizlilik taslağı</a>
+          <a href="sorumlu-oyun.html">Gizlilik politikası</a>
           <a href="sorumlu-oyun.html">Kullanım koşulları</a>
         </div>
         <div>
@@ -250,6 +250,14 @@
 
     var kap = document.getElementById("oyunAlani");
     if (!kap) return;
+
+    /* Giriş yapılmadan oyun açılmaz (bakiye sunucuda tutuluyor) */
+    if (window.Wallet && window.Wallet.sunucuModu && !window.Wallet.sunucuModu()) {
+      if (window.Wallet.refresh) window.Wallet.refresh();
+      U.toast("Oynamak için giriş yapman gerekiyor.", "warn");
+      setTimeout(function () { location.href = "giris.html"; }, 700);
+      return;
+    }
 
     var bahis = parseInt(localStorage.getItem("op_slot_bahis") || "5", 10) || 5;
 

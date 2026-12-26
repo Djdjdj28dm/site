@@ -131,7 +131,7 @@
           <div class="wallet">
             <div class="w-label">BAKİYE</div>
             <div class="w-value" id="walletValue">₺0,00</div>
-            <div class="w-sub">Bu bakiye yalnızca arayüz denemesi içindir; gerçek para değildir.</div>
+            <div class="w-sub">Bakiyen hesabına bağlıdır; tüm cihazlarda aynı görünür.</div>
             <div class="w-actions">
               <button class="btn btn-primary" data-modal="deposit">Para Yatır</button>
               <button class="btn btn-ghost" data-modal="withdraw">Para Çek</button>
@@ -219,7 +219,7 @@
         <div>
           <h3>Bilgilendirme</h3>
           <a href="sorumlu-oyun.html">Sorumlu oyun</a>
-          <a href="sorumlu-oyun.html">Gizlilik taslağı</a>
+          <a href="sorumlu-oyun.html">Gizlilik politikası</a>
           <a href="sorumlu-oyun.html">Kullanım koşulları</a>
         </div>
         <div>
@@ -271,7 +271,7 @@
 
   /* işlem geçmişi — cüzdandan gelen gerçek kayıtlar */
   function TXROWS(){
-    return (window.Wallet ? window.Wallet.txList() : []).map(function(t){
+    var yerel = (window.Wallet ? window.Wallet.txList() : []).map(function(t){
       return {
         type: t.type || "deposit",
         ico: t.ico || "▣",
@@ -281,6 +281,30 @@
         status: t.status || ""
       };
     });
+
+    /* sunucudaki oyun hareketleri (bahis, slot, casino, kupon kazancı) */
+    var KAYNAK = {
+      bahis: { ico: "🧾", ad: "Bahis" },
+      slot: { ico: "🎰", ad: "Slot" },
+      casino: { ico: "🎡", ad: "Canlı Casino" },
+      "kupon-kazanc": { ico: "🏆", ad: "Kupon kazancı" },
+      oyun: { ico: "🎮", ad: "Oyun" }
+    };
+    var sunucu = (window.Wallet && window.Wallet.hareketler ? window.Wallet.hareketler() : []).map(function(h){
+      var k = KAYNAK[h.kaynak] || { ico: "▣", ad: h.kaynak || "İşlem" };
+      var tutar = Number(h.tutar) || 0;
+      var d = new Date(h.at || Date.now());
+      return {
+        type: "bet",
+        ico: k.ico,
+        name: k.ad,
+        date: d.toLocaleDateString("tr-TR") + " " + d.toLocaleTimeString("tr-TR", { hour: "2-digit", minute: "2-digit" }),
+        amount: (tutar > 0 ? "+" : "−") + U.money(Math.abs(tutar)),
+        status: tutar > 0 ? "KAZANÇ" : "BAHİS"
+      };
+    });
+
+    return sunucu.concat(yerel);
   }
 
   var activeTx = "all";
@@ -330,6 +354,11 @@
 
   renderTx();
   U.renderSlip();
+
+  /* sunucu hareket geçmişini çek ve listeyi tazele */
+  if (window.Wallet && window.Wallet.hareketCek) {
+    window.Wallet.hareketCek().then(function(){ renderTx(); });
+  }
 
   /* giriş yapılmamışsa uyar (cüzdan kullanımı hesap gerektirir) */
   (function(){

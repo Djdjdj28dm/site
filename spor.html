@@ -27,6 +27,23 @@
     padding:12px 14px;background:var(--panel);border:1px solid var(--line);border-radius:var(--r);
   }
   .filter-bar .f-label{font-size:11px;font-weight:800;color:var(--muted-2);letter-spacing:.05em}
+  /* lig seçim penceresi */
+  #ligKutu{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:9999;
+    width:min(440px,calc(100vw - 28px));max-height:70vh;overflow:auto;
+    background:#15181d;border:1px solid #2a2f38;border-radius:14px;padding:14px;
+    box-shadow:0 18px 50px rgba(0,0,0,.55)}
+  #ligKutu .lig-baslik{font-size:12px;font-weight:800;letter-spacing:.06em;color:#8b94a3;margin-bottom:10px}
+  #ligKutu .lig-liste{display:flex;flex-direction:column;gap:6px}
+  #ligKutu .lig-sec{text-align:left;padding:10px 12px;border-radius:10px;border:1px solid #23282f;
+    background:#1b1f26;color:#c7ccd4;font-size:12.5px;font-weight:600}
+  #ligKutu .lig-sec.is-on{border-color:var(--brand);color:#fff;background:#20262f}
+  #ligKutu .lig-kapat{width:100%;margin-top:12px;padding:10px;border:0;border-radius:10px;
+    background:#252a32;color:#c7ccd4;font-weight:800;font-size:12px}
+  /* katlanmış lig */
+  .match-list.is-collapsed .match-row,
+  .match-list.is-collapsed .mk,
+  .match-list.is-collapsed .match-list-body{display:none}
+  .match-list .league-head{cursor:pointer}
   .chip{
     padding:6px 12px;border-radius:100px;background:var(--panel-2);border:1px solid transparent;
     font-size:11.5px;font-weight:700;color:var(--muted);transition:.15s;
@@ -109,6 +126,7 @@
         <button class="chip" data-filter="today">Bugün</button>
         <button class="chip" data-filter="football">Futbol</button>
         <button class="chip" data-filter="other">Diğer</button>
+        <button class="chip" id="liglerBtn" type="button" style="margin-left:auto">⚙ Ligler</button>
       </div>
 
       <div style="display:grid;gap:12px" id="allMatches"></div>
@@ -132,7 +150,7 @@
         <div>
           <h3>Bilgilendirme</h3>
           <a href="sorumlu-oyun.html">Sorumlu oyun</a>
-          <a href="sorumlu-oyun.html">Gizlilik taslağı</a>
+          <a href="sorumlu-oyun.html">Gizlilik politikası</a>
           <a href="sorumlu-oyun.html">Kullanım koşulları</a>
         </div>
         <div>
@@ -178,11 +196,30 @@
 (function(){
   "use strict";
   var D = OP.data, U = OP.ui;
+
+  /* URL'deki ?s=... spor anahtarını site geneli anahtarlara çevir.
+     app.js "basketbol", "masatenisi" gibi Türkçe anahtar kullanıyor;
+     dışarıdan gelen İngilizce adlar da kabul edilsin. */
+  var SPOR_ALIAS = {
+    soccer: "futbol", football: "futbol", futbol: "futbol",
+    basketball: "basketbol", basketbol: "basketbol",
+    tennis: "tenis", tenis: "tenis",
+    volleyball: "voleybol", voleybol: "voleybol",
+    "ice-hockey": "hokey", icehockey: "hokey", hockey: "hokey", hokey: "hokey",
+    "table-tennis": "masatenisi", tabletennis: "masatenisi", masatenisi: "masatenisi",
+    esports: "espor", espor: "espor"
+  };
+  function sporAnahtari(v){
+    var k = String(v || "").trim().toLowerCase();
+    return SPOR_ALIAS[k] || k || "all";
+  }
+
   var params = new URLSearchParams(location.search);
-  var activeSport = params.get("s") || "all";
+  var activeSport = sporAnahtari(params.get("s"));
   var onlyLive = params.get("live") === "1";
   var activeFilter = onlyLive ? "live" : "all";
   var query = "";
+  var ligFiltre = params.get("lig") || "";   // tek lig seçiliyse adı
 
   /* --- canlı oran kaynağı ---
      OP.odds, Worker'daki /oranlar ucundan The Odds API verisini okur.
@@ -195,13 +232,28 @@
     if(isNaN(d.getTime())) return "--:--";
     return U.esc(d.toLocaleTimeString("tr-TR", { hour: "2-digit", minute: "2-digit" }));
   }
+  /* Bir ISO zamanının yerel gün başlangıcı (saat 00:00) */
+  function gunBas(iso){
+    var d = new Date(iso);
+    if(isNaN(d.getTime())) return null;
+    d.setHours(0, 0, 0, 0);
+    return d.getTime();
+  }
+  /* İki ISO zamanı arasındaki gün farkı — d.setHours() KULLANMAZ,
+     çünkü o çağrı tarihi yerinde değiştirip saati bozuyordu. */
+  function gunFarki(iso){
+    var a = gunBas(iso);
+    if(a === null) return 0;
+    var b = gunBas(new Date());
+    return Math.round((a - b) / 86400000);
+  }
   function gunAdi(iso){
-    if(!iso) return "Bugün";
+    var fark = gunFarki(iso);
+    if(fark === 0) return "Bugün";
+    if(fark === 1) return "Yarın";
     var d = new Date(iso);
     if(isNaN(d.getTime())) return "Bugün";
-    var bugun = new Date();
-    var fark = Math.floor((d.setHours(0,0,0,0) - bugun.setHours(0,0,0,0)) / 86400000);
-    return fark === 0 ? "Bugün" : fark === 1 ? "Yarın" : d.toLocaleDateString("tr-TR", { day: "2-digit", month: "short" });
+    return d.toLocaleDateString("tr-TR", { day: "2-digit", month: "short" });
   }
   function fiyat(v){ return typeof v === "number" ? v.toFixed(2) : "—"; }
 
@@ -283,9 +335,24 @@
     OP.odds.on(function(st){
       canli = st;
       durumYaz();
+      baslikYaz();
       sekmeCiz();
       if(st.maclar && st.maclar.length) render();
     });
+  }
+
+  /* --- sayfa başlığı: seçili spora göre --- */
+  var SPOR_ADI = { futbol: "Futbol", basketbol: "Basketbol", tenis: "Tenis", voleybol: "Voleybol",
+                   hokey: "Buz Hokeyi", masatenisi: "Masa Tenisi", espor: "eSpor" };
+  function baslikYaz(){
+    var t = document.getElementById("pageTitle");
+    var s2 = document.getElementById("pageSub");
+    var n = (canli.maclar || []).length;
+    if(t) t.textContent = activeSport === "all" ? "Spor Bahisleri" : (SPOR_ADI[activeSport] || "Spor") + " Bahisleri";
+    if(s2) s2.textContent = activeSport === "all"
+      ? "Tüm ligler · " + n + " maç · maç öncesi ve canlı oranlar"
+      : (SPOR_ADI[activeSport] || "Spor") + " · " + n + " maç açık";
+    document.title = (activeSport === "all" ? "Spor Bahisleri" : (SPOR_ADI[activeSport] || "Spor")) + " — Öz Milli Bet";
   }
 
   /* --- spor sekmeleri (rozetler gerçek maç sayısını gösterir) --- */
@@ -310,9 +377,7 @@
   function gunBasligi(iso){
     var d = new Date(iso);
     if(isNaN(d.getTime())) return "Tarih yok";
-    var bugun = new Date(); bugun.setHours(0,0,0,0);
-    var gun = new Date(d); gun.setHours(0,0,0,0);
-    var fark = Math.round((gun - bugun) / 86400000);
+    var fark = gunFarki(iso);
     var ad = d.toLocaleDateString("tr-TR", { day: "numeric", month: "long", weekday: "short" });
     if(fark === 0) return "Bugün · " + ad;
     if(fark === 1) return "Yarın · " + ad;
@@ -345,9 +410,13 @@
         if(l.matches[0] && l.matches[0].sporAdi && !sporaUygun(l.matches[0].sporAdi, activeSport)) return false;
         // canlı filtresi
         if(activeFilter === "live" && !m.live) return false;
-        // futbol / diğer
-        if(activeFilter === "football" && footballKeys().indexOf(l.id) === -1) return false;
-        if(activeFilter === "other" && footballKeys().indexOf(l.id) !== -1) return false;
+        // Bugün filtresi: maçın yerel günü bugün olmalı (eskiden hiç uygulanmıyordu)
+        if(activeFilter === "today" && m.baslama && gunFarki(m.baslama) !== 0) return false;
+        // futbol / diğer — "Futbol" çipi canlı verideki soccer maçlarını da kapsar
+        var mSpor = String(m.sporAdi || (l.matches[0] && l.matches[0].sporAdi) || "").toLowerCase();
+        var mFutbol = footballKeys().indexOf(l.id) !== -1 || mSpor === "soccer";
+        if(activeFilter === "football" && !mFutbol) return false;
+        if(activeFilter === "other" && mFutbol) return false;
         // arama
         if(query){
           var hay = (l.name + " " + m.home + " " + m.away).toLowerCase();
@@ -355,6 +424,7 @@
         }
         return true;
       });
+      if(ligFiltre && l.name !== ligFiltre) return;
       if(!matches.length) return;
       shown += matches.length;
 
@@ -380,7 +450,7 @@
           ? "Oran kaynağına ulaşılamadı. " + (canli.hata || "")
           : (canli.durum === "yukleniyor")
             ? "Oranlar yükleniyor…"
-            : (BOS_MESAJ[activeSport] || "Bu filtreye uyan maç yok.") +
+            : (activeFilter === "today" ? "Bugün için maç bulunamadı." : (BOS_MESAJ[activeSport] || "Bu filtreye uyan maç yok.")) +
               " (Son çekim: " + (canli.guncelleme ? new Date(canli.guncelleme).toLocaleTimeString("tr-TR",{hour:"2-digit",minute:"2-digit"}) : "—") +
               " · toplam " + (canli.maclar || []).length + " maç)";
         empty.innerHTML = "<b>" + U.esc(mesaj) + "</b>";
@@ -393,14 +463,23 @@
   // app.js'in yardımcıları (kupon çizimi bunlarla yapılıyor)
   var U = (window.OP && OP.ui) ? OP.ui : null;
   function esc(x){ return String(x == null ? "" : x).replace(/[&<>"]/g, function(c){
-    return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]; }); }
+    return {"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;"}[c]; }); }
 
   document.addEventListener("click", function(e){
     var t = e.target.closest("[data-sport]");
     if(t){
-      activeSport = t.dataset.sport;
+      activeSport = sporAnahtari(t.dataset.sport);
       document.querySelectorAll("[data-sport]").forEach(function(b){ b.classList.remove("is-active"); });
       t.classList.add("is-active");
+      baslikYaz();
+      render();
+      return;
+    }
+    var ls = e.target.closest("[data-lig]");
+    if(ls){
+      ligFiltre = ls.dataset.lig || "";
+      document.querySelectorAll("[data-lig]").forEach(function(b){ b.classList.remove("is-on"); });
+      ls.classList.add("is-on");
       render();
       return;
     }
@@ -409,6 +488,8 @@
       activeFilter = f.dataset.filter;
       document.querySelectorAll("[data-filter]").forEach(function(b){ b.classList.remove("is-on"); });
       f.classList.add("is-on");
+      var etiket = { all: "Tümü", live: "Canlı", today: "Bugün", football: "Futbol", other: "Diğer" }[activeFilter] || "";
+      if(etiket) OP.ui.toast("Filtre: " + etiket, "ok");
       render();
     }
   });
@@ -422,8 +503,53 @@
     });
   }
 
+  /* --- lig başlığına tıkla: ligi aç/kapa --- */
+  document.addEventListener("click", function(e){
+    var h = e.target.closest && e.target.closest(".league-head");
+    if(!h) return;
+    var sec = h.closest(".match-list");
+    if(!sec) return;
+    sec.classList.toggle("is-collapsed");
+    var chev = h.querySelector(".chev");
+    if(chev) chev.textContent = sec.classList.contains("is-collapsed") ? "›" : "⌄";
+  });
+
+  /* --- lig filtresi: "Tüm ligler" düğmesi --- */
+  var liglerBtn = document.getElementById("liglerBtn");
+  if(liglerBtn){
+    liglerBtn.addEventListener("click", function(){
+      ligFiltreAc();
+    });
+  }
+  function ligFiltreAc(){
+    var ligler = aktifLigler().map(function(l){ return l.name; });
+    var html = '<div class="lig-liste">' +
+      '<button class="lig-sec' + (!ligFiltre ? ' is-on' : '') + '" data-lig="">Tüm ligler</button>' +
+      ligler.map(function(n){
+        return '<button class="lig-sec' + (ligFiltre === n ? ' is-on' : '') + '" data-lig="' + U.esc(n) + '">' + U.esc(n) + '</button>';
+      }).join("") +
+    '</div>';
+    /* modal yoksa kendi penceremizi kuralım */
+    var eski = document.getElementById("ligKutu");
+    if(eski) eski.remove();
+    var kutu = document.createElement("div");
+    kutu.id = "ligKutu";
+    kutu.innerHTML = '<div class="lig-baslik">Lig seç</div>' + html +
+      '<button class="lig-kapat" id="ligKapat">KAPAT</button>';
+    document.body.appendChild(kutu);
+    kutu.addEventListener("click", function(ev){
+      if(ev.target.id === "ligKapat"){ kutu.remove(); return; }
+      var b = ev.target.closest("[data-lig]");
+      if(!b) return;
+      ligFiltre = b.dataset.lig || "";
+      kutu.remove();
+      render();
+    });
+  }
+
   render();
   durumYaz();
+  baslikYaz();
   sekmeCiz();
   if(window.OP && OP.odds) OP.odds.start();
 
@@ -472,6 +598,18 @@
       var yeni = [], j;
       for (j = 0; j < onceki.length; j++) {
         if (onceki[j] && onceki[j].match !== macAdi) yeni.push(onceki[j]);
+      }
+
+      /* Çelişen seçim kontrolü: farklı maçta 1↔2, Alt↔Üst, KG Var↔Yok */
+      if (!ayniSecim && !duran && OP.ui && OP.ui.celisir) {
+        var cakisan = null;
+        for (var q = 0; q < yeni.length; q++) {
+          if (OP.ui.celisir(yeni[q].label, label)) { cakisan = yeni[q]; break; }
+        }
+        if (cakisan) {
+          OP.ui.toast("Bu seçim kupondaki \"" + String(cakisan.label).split(" · ")[0] + "\" ile çelişiyor.", "warn");
+          return;
+        }
       }
 
       if (!ayniSecim) {

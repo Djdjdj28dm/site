@@ -62,6 +62,7 @@
           <span class="bal-value" id="balanceValue">₺0,00</span>
           <button class="bal-add" data-modal="deposit" aria-label="Para yatır">＋</button>
         </div>
+        <button class="action-btn" data-modal="bonus" aria-label="Bonus kodu">BONUS</button>
         <a class="action-btn" href="giris.html">GİRİŞ</a>
         <a class="action-btn primary" href="giris.html?kayit=1">ÜYE OL</a>
         <button class="icon-btn" data-modal="settings" aria-label="Ayarlar">
@@ -78,9 +79,9 @@
       <section class="hero" aria-label="Öne çıkan alan">
         <div class="hero-orb" aria-hidden="true"></div>
         <div class="hero-copy">
-          <span class="pill warn">◉ YEREL ARAYÜZ TASLAĞI</span>
+          <span class="pill warn">◉ CANLI ORANLAR</span>
           <h1>Maç öncesi ve <em>canlı</em> oranlar, tek ekranda.</h1>
-          <p>Bu sayfa yalnızca tasarım ve akış denemesi için hazırlanmıştır. Oranlar, kuponlar ve ödeme adımları temsilîdir; gerçek bir işlem yapılmaz.</p>
+          <p>Maç öncesi ve canlı bahis, slot ve canlı casino tek hesapta. Anında yatırım, hızlı çekim, 7/24 destek.</p>
           <div class="hero-cta">
             <a class="btn btn-primary" href="spor.html">Maçlara göz at</a>
             <button class="btn btn-ghost" data-modal="support">Nasıl çalışır?</button>
@@ -176,7 +177,7 @@
       <footer class="footer" id="responsible">
         <div>
           <div class="footer-brand"><em>ÖZ</em>MİLLİ BET<span style="color:var(--brand)">.</span></div>
-          <p>Öz Milli Bet · 18+ · Sorumlu oyun Tasarım denemesi amaçlıdır.</p>
+          <p>Öz Milli Bet · 18+ · Sorumlu oyun</p>
         </div>
         <div>
           <h3>Bölümler</h3>
@@ -188,7 +189,7 @@
         <div>
           <h3>Bilgilendirme</h3>
           <a href="sorumlu-oyun.html">Sorumlu oyun</a>
-          <a href="sorumlu-oyun.html">Gizlilik taslağı</a>
+          <a href="sorumlu-oyun.html">Gizlilik politikası</a>
           <a href="sorumlu-oyun.html">Kullanım koşulları</a>
           <a href="sorumlu-oyun.html">Çerez politikası</a>
         </div>
@@ -235,6 +236,7 @@
 <script src="assets/app.js?v=2026-03-kupon2"></script>
 <script src="assets/wallet.js"></script>
 <script src="assets/live-scores.js"></script>
+<script src="assets/canli-oranlar.js"></script>
 <script>
 (function(){
   "use strict";
@@ -283,10 +285,54 @@
     }
   }
 
-  /* --- maç blokları --- */
-  var blocks = document.getElementById("matchBlocks");
-  if(blocks){
-    blocks.innerHTML = D.LEAGUES.map(function(l){ return U.leagueBlock(l); }).join("");
+  /* --- maç blokları ---
+     Gerçek oranlar (Worker → The Odds API) varsa onlar gösterilir.
+     Veri gelmezse app.js'teki sabit LEAGUES listesi gösterilir. */
+  function oranLigler(){
+    var l = (window.OP && OP.odds && OP.odds.latest) ? OP.odds.latest() : null;
+    if(!l || !l.maclar || !l.maclar.length) return [];
+    var gruplar = {};
+    l.maclar.forEach(function(m){
+      var o = m.enIyi || {};
+      var key = m.lig || "Diğer";
+      if(!gruplar[key]) gruplar[key] = { id: "canli-" + key.toLowerCase().replace(/[^a-z0-9]+/g, "-"), name: key, icon: "•", matches: [] };
+      var d = new Date(m.baslama);
+      gruplar[key].matches.push({
+        time: isNaN(d.getTime()) ? "--:--" : d.toLocaleTimeString("tr-TR", { hour: "2-digit", minute: "2-digit" }),
+        day: "Bugün",
+        home: m.ev,
+        away: m.dep,
+        odds: [
+          typeof o.ev === "number" ? o.ev.toFixed(2) : "—",
+          typeof o.beraberlik === "number" ? o.beraberlik.toFixed(2) : "—",
+          typeof o.dep === "number" ? o.dep.toFixed(2) : "—"
+        ]
+      });
+    });
+    return Object.keys(gruplar).map(function(k){ return gruplar[k]; });
+  }
+
+  function macBloklariniCiz(){
+    var blocks = document.getElementById("matchBlocks");
+    if(!blocks) return;
+    var canli = oranLigler();
+    var liste = canli.length ? canli : D.LEAGUES;
+    blocks.innerHTML = liste.slice(0, 6).map(function(l){ return U.leagueBlock(l); }).join("");
+  }
+
+  macBloklariniCiz();
+
+  if(window.OP && OP.odds){
+    OP.odds.on(function(st){
+      if(!st || !st.maclar) return;
+      if(st.maclar.length){
+        macBloklariniCiz();
+        // hero sayaçları gerçek sayılarla
+        var sporN = Object.keys(st.sporSayilari || {}).length;
+        if(OP.ui && OP.ui.heroSayac) OP.ui.heroSayac(st.toplam || st.maclar.length, sporN || 0);
+      }
+    });
+    OP.odds.start();
   }
 
   /* --- slotlar --- */

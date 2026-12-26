@@ -135,7 +135,7 @@
         <div>
           <h3>Bilgilendirme</h3>
           <a href="sorumlu-oyun.html">Sorumlu oyun</a>
-          <a href="sorumlu-oyun.html">Gizlilik taslağı</a>
+          <a href="sorumlu-oyun.html">Gizlilik politikası</a>
           <a href="sorumlu-oyun.html">Kullanım koşulları</a>
         </div>
         <div>
@@ -174,6 +174,7 @@
 
 <script src="assets/app.js?v=2026-03-kupon2"></script>
 <script src="assets/wallet.js"></script>
+<script src="assets/casino-oyun.js"></script>
 <script>
 (function(){
   "use strict";
@@ -227,11 +228,20 @@
             '<span class="players"><i></i>' + t.players + ' oyuncu</span>' +
             '<span>Min ₺' + t.min + '</span>' +
           '</div>' +
-          '<button class="join" data-modal="support">MASAYA OTUR</button>' +
+          '<button class="join" data-masa="' + U.esc(t.name) + '" data-tip="' + t.cat + '">MASAYA OTUR</button>' +
         '</div>' +
       '</article>';
     }).join("");
   }
+
+  document.getElementById("tableGrid").addEventListener("click", function(e){
+    var b = e.target.closest("[data-masa]");
+    if(!b) return;
+    e.preventDefault();
+    var tip = b.dataset.tip;
+    if(tip !== "blackjack" && tip !== "baccarat" && tip !== "roulette") tip = "roulette";
+    if(window.OP_masaAc) window.OP_masaAc(b.dataset.masa, tip);
+  });
 
   document.getElementById("casinoCats").addEventListener("click", function(e){
     var b = e.target.closest("[data-cat]");

@@ -30,6 +30,7 @@
  *   GET  /talep/:kod         → müşteri kendi talebinin durumunu görür
  *   GET  /talepler           → panel: tüm talepler        (X-Admin-Key)
  *   POST /karar              → panel: onayla / reddet     (X-Admin-Key)
+ *   GET  /bakiye?uid=        → hesabın sunucudaki bakiyesi (herkese açık, sadece okuma)
  */
 
 const TTL = 60 * 60 * 24 * 90; // 90 gün
@@ -75,7 +76,30 @@ async function sha256(txt) {
 
 function publicUser(k) {
   return { uid: k.uid, name: k.name, email: k.email, phone: k.phone,
-           createdAt: k.createdAt, bakiye: k.bakiye || 0 };
+           createdAt: k.createdAt, bakiye: k.bakiye || 0,
+           toplamYatirim: k.toplamYatirim || 0,
+           bonuslar: Array.isArray(k.bonuslar) ? k.bonuslar : [] };
+}
+
+/** Hesap kaydını oku (yoksa null) */
+async function kullaniciOku(env, uid) {
+  if (!uid) return null;
+  try {
+    const raw = await env.TALEPLER.get("kullanici:" + uid);
+    return raw ? JSON.parse(raw) : null;
+  } catch (e) { return null; }
+}
+
+/** Hesabın talep kod listesine ekle (çekimde bakiye buna göre ayrılır) */
+async function kullaniciTalepEkle(env, uid, kod) {
+  try {
+    const anahtar = "kullaniciTalepler:" + uid;
+    const raw = await env.TALEPLER.get(anahtar);
+    const arr = raw ? JSON.parse(raw) : [];
+    const liste = Array.isArray(arr) ? arr : [];
+    if (liste.indexOf(kod) === -1) liste.unshift(kod);
+    await env.TALEPLER.put(anahtar, JSON.stringify(liste.slice(0, 200)), { expirationTtl: TTL });
+  } catch (e) { /* sessiz geç — talep yine de duruyor */ }
 }
 
 function isAdmin(request, env) {
@@ -101,6 +125,7 @@ function clean(body) {
     iban: s(body.iban, 34).replace(/[^A-Za-z0-9]/g, "").toUpperCase(),
     ref: s(body.ref, 40),
     createdAt: Number(body.createdAt) || Date.now(),
+    uid: s(body.uid, 40).trim(),                    // hesap kimliği (bakiye bunun altında tutulur)
     user: {
       name: s(body.user && body.user.name, 80),
       email: s(body.user && body.user.email, 120),
@@ -162,7 +187,7 @@ async function handle(request, env) {
         origin: env.ALLOWED_ORIGIN || "(ayarlanmamış)",
         kvIsimleri: Object.keys(env).filter(k => env[k] && typeof env[k].get === "function"),
         tumBindingler: Object.keys(env),
-        kodSurumu: "v4-esnek",
+        kodSurumu: "v8-hesap",
       };
       // origin opsiyonel: eksikse herkese açık çalışır, sadece uyarı
       const ready = checks.kv && checks.adminKey;
@@ -212,6 +237,9 @@ async function handle(request, env) {
 
       const record = { ...t, status: "pending", decidedAt: 0 };
       await env.TALEPLER.put(key, JSON.stringify(record), { expirationTtl: TTL });
+
+      // hesabın bekleyen talep listesine kodu ekle (çekimde bakiye buna göre ayrılır)
+      if (t.uid) await kullaniciTalepEkle(env, t.uid, t.code);
 
       // indeks listesi (panel hızlı okusun)
       const idx = await readIndex(env);
@@ -375,9 +403,206 @@ async function handle(request, env) {
 
       t.status = approve ? "approved" : "rejected";
       t.decidedAt = Date.now();
+
+      /* Bakiye SUNUCUDA işlenir — tarayıcıdaki değere güvenilmez.
+         yatırım onaylandı → bakiyeye ekle
+         çekim onaylandı   → bakiye zaten düşülmüştü, dokunma
+         çekim reddedildi  → tutarı geri ver                        */
+      let yeniBakiye = null;
+      if (t.uid) {
+        const k = await kullaniciOku(env, t.uid);
+        if (k) {
+          const mevcut = Number(k.bakiye) || 0;
+          if (t.tur !== "cek" && approve) yeniBakiye = mevcut + t.amount;
+          else if (t.tur === "cek" && !approve) yeniBakiye = mevcut + t.amount;
+          if (yeniBakiye !== null) {
+            k.bakiye = Math.round(yeniBakiye * 100) / 100;
+            /* onaylanan yatırımlar toplamı — bonus şartı için */
+            if (t.tur !== "cek" && approve) {
+              k.toplamYatirim = Math.round(((Number(k.toplamYatirim) || 0) + t.amount) * 100) / 100;
+            }
+            await env.TALEPLER.put("kullanici:" + k.uid, JSON.stringify(k));
+          }
+        }
+      }
+
       await env.TALEPLER.put(key, JSON.stringify(t), { expirationTtl: TTL });
 
-      return json({ ok: true, talep: t }, 200, headers);
+      return json({ ok: true, talep: t, bakiye: yeniBakiye }, 200, headers);
+    }
+
+    /* ================= BAKİYE ================= */
+
+    /* ---------- POST /bonus — bonus kodu kullan ----------
+       Her kod hesap başına yalnızca bir kez. Yatırım yapmış olmak şart. */
+    if (url.pathname === "/bonus" && request.method === "POST") {
+      let body;
+      try { body = await request.json(); }
+      catch (e) { return json({ ok: false, error: "Geçersiz JSON" }, 400, headers); }
+
+      const uid = s(body.uid, 40);
+      const kod = (s(body.kod, 30) || "").toUpperCase();
+      if (!uid || !kod) return json({ ok: false, error: "uid ve kod gerekli" }, 400, headers);
+
+      const KODLAR = {
+        HOSGELDIN100: { tutar: 100, ad: "Hoş geldin bonusu", min: 100, oran: 1, max: 2500 },
+        HAFTASONU: { tutar: 50, ad: "Hafta sonu oran avantajı", min: 50, oran: 0.1, max: 500 },
+        CASINOIADE: { tutar: 100, ad: "Canlı casino iadesi", min: 200, oran: 0.1, max: 1000 },
+        FREESPIN50: { tutar: 25, ad: "50 ücretsiz dönüş", min: 150, oran: 1, max: 25 },
+        VIPDAVET: { tutar: 500, ad: "VIP hoş geldin", min: 10000, oran: 1, max: 500 },
+        ARKADASIN: { tutar: 100, ad: "Arkadaşını davet et", min: 100, oran: 1, max: 100 }
+      };
+      const kural = KODLAR[kod];
+      if (!kural) return json({ ok: false, error: "Geçersiz bonus kodu" }, 400, headers);
+
+      const k = await kullaniciOku(env, uid);
+      if (!k) return json({ ok: false, error: "Hesap bulunamadı" }, 404, headers);
+
+      const kullanilan = Array.isArray(k.bonuslar) ? k.bonuslar : [];
+      if (kullanilan.indexOf(kod) > -1) {
+        return json({ ok: false, error: "Bu kodu zaten kullandın" }, 409, headers);
+      }
+      const toplamYatirim = Number(k.toplamYatirim) || 0;
+      if (toplamYatirim < kural.min) {
+        return json({ ok: false, error: "Bu bonus için en az ₺" + kural.min + " yatırım yapmalısın" }, 402, headers);
+      }
+
+      let tutar = Math.round((kural.tutar + toplamYatirim * kural.oran) * 100) / 100;
+      if (tutar > kural.max) tutar = kural.max;
+
+      k.bakiye = Math.round(((Number(k.bakiye) || 0) + tutar) * 100) / 100;
+      kullanilan.push(kod);
+      k.bonuslar = kullanilan;
+      await env.TALEPLER.put("kullanici:" + uid, JSON.stringify(k));
+
+      try {
+        const anahtar = "hareket:" + uid;
+        const raw = await env.TALEPLER.get(anahtar);
+        const arr = raw ? JSON.parse(raw) : [];
+        const liste = Array.isArray(arr) ? arr : [];
+        liste.unshift({ tutar, kaynak: "bonus", kod, bakiye: k.bakiye, at: Date.now() });
+        await env.TALEPLER.put(anahtar, JSON.stringify(liste.slice(0, 200)), { expirationTtl: TTL });
+      } catch (e) {}
+
+      return json({ ok: true, tutar, ad: kural.ad, bakiye: k.bakiye }, 200, headers);
+    }
+
+    /* ---------- POST /bildirim — Telegram'a yönetim bildirimi ----------
+       Yatırım / çekim talebi geldiğinde panelin haberi olsun diye.
+       Bot token sunucuda (TELEGRAM_BOT_TOKEN) durur, sayfaya yazılmaz. */
+    if (url.pathname === "/bildirim" && request.method === "POST") {
+      let body;
+      try { body = await request.json(); }
+      catch (e) { return json({ ok: false, error: "Geçersiz JSON" }, 400, headers); }
+
+      const token = env.TELEGRAM_BOT_TOKEN;
+      const chat = env.TELEGRAM_CHAT_ID;
+      if (!token || !chat) return json({ ok: false, error: "Telegram ayarı yok" }, 503, headers);
+
+      const baslik = s(body.baslik, 60) || "Bildirim";
+      const satirlar = Array.isArray(body.satirlar) ? body.satirlar.slice(0, 20) : [];
+      const metin = "*" + baslik.replace(/[*_`\[]/g, "") + "*\n" +
+        satirlar.map(function (x) { return "• " + s(x, 200); }).join("\n");
+
+      const r = await fetch("https://api.telegram.org/bot" + token + "/sendMessage", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ chat_id: chat, text: metin, parse_mode: "Markdown" })
+      });
+      const j = await r.json().catch(function () { return {}; });
+      return json({ ok: !!(j && j.ok), telegram: j }, 200, headers);
+    }
+
+    /* ---------- GET /hareketler?uid= — hesabın bakiye hareketleri ---------- */
+    if (url.pathname === "/hareketler" && request.method === "GET") {
+      const uid = s(url.searchParams.get("uid"), 40);
+      if (!uid) return json({ ok: false, error: "uid gerekli" }, 400, headers);
+      let liste = [];
+      try {
+        const raw = await env.TALEPLER.get("hareket:" + uid);
+        const arr = raw ? JSON.parse(raw) : [];
+        liste = Array.isArray(arr) ? arr : [];
+      } catch (e) { liste = []; }
+      return json({ ok: true, hareketler: liste.slice(0, 100) }, 200, headers);
+    }
+
+    /* ---------- POST /oyun-islem — bahis / slot / casino bakiye hareketi ----------
+       amount negatifse bakiyeden düşer (bahis), pozitifse ekler (kazanç).
+       Bakiye eksiye düşemez. Bütün hareketler KV'de kayıt altına alınır. */
+    if (url.pathname === "/oyun-islem" && request.method === "POST") {
+      let body;
+      try { body = await request.json(); }
+      catch (e) { return json({ ok: false, error: "Geçersiz JSON" }, 400, headers); }
+
+      const uid = s(body.uid, 40);
+      const tutar = Math.round((Number(body.amount) || 0) * 100) / 100;
+      const kaynak = s(body.kaynak, 30) || "oyun";
+      if (!uid) return json({ ok: false, error: "uid gerekli" }, 400, headers);
+      if (!tutar || Math.abs(tutar) > 1000000) {
+        return json({ ok: false, error: "Geçersiz tutar" }, 400, headers);
+      }
+
+      const k = await kullaniciOku(env, uid);
+      if (!k) return json({ ok: false, error: "Hesap bulunamadı" }, 404, headers);
+
+      const mevcut = Number(k.bakiye) || 0;
+      if (tutar < 0 && mevcut + tutar < 0) {
+        return json({ ok: false, error: "Bakiye yetersiz", bakiye: mevcut }, 402, headers);
+      }
+
+      k.bakiye = Math.round((mevcut + tutar) * 100) / 100;
+      await env.TALEPLER.put("kullanici:" + uid, JSON.stringify(k));
+
+      // hareket geçmişi (son 200)
+      try {
+        const anahtar = "hareket:" + uid;
+        const raw = await env.TALEPLER.get(anahtar);
+        const arr = raw ? JSON.parse(raw) : [];
+        const liste = Array.isArray(arr) ? arr : [];
+        liste.unshift({ tutar, kaynak, bakiye: k.bakiye, at: Date.now() });
+        await env.TALEPLER.put(anahtar, JSON.stringify(liste.slice(0, 200)), { expirationTtl: TTL });
+      } catch (e) { /* geçmiş yazılamazsa bakiye yine de işlendi */ }
+
+      return json({ ok: true, bakiye: k.bakiye, toplam: k.bakiye, bekleyenCekim: 0 }, 200, headers);
+    }
+
+    /* ---------- GET /bakiye?uid=... — hesabın sunucudaki bakiyesi ----------
+       Bakiye tarayıcıda tutulmaz. Yatırım onaylanınca sunucu artırır,
+       çekim talebinde sunucu ayırır, çekim onaylanınca düşer. */
+    if (url.pathname === "/bakiye" && request.method === "GET") {
+      const uid = s(url.searchParams.get("uid"), 40);
+      if (!uid) return json({ ok: false, error: "uid gerekli" }, 400, headers);
+
+      const k = await kullaniciOku(env, uid);
+      if (!k) return json({ ok: false, error: "Hesap bulunamadı" }, 404, headers);
+
+      // hesabın talepleri: bekleyen çekim tutarı bakiyeden ayrılmış sayılır
+      let kodlar = [];
+      try {
+        const raw = await env.TALEPLER.get("kullaniciTalepler:" + uid);
+        const arr = raw ? JSON.parse(raw) : [];
+        kodlar = Array.isArray(arr) ? arr : [];
+      } catch (e) { kodlar = []; }
+
+      let bekleyenCekim = 0;
+      for (const kod of kodlar) {
+        try {
+          const raw = await env.TALEPLER.get("talep:" + kod);
+          if (!raw) continue;
+          const t = JSON.parse(raw);
+          if (t.status === "pending" && t.tur === "cek") bekleyenCekim += Number(t.amount) || 0;
+        } catch (e) { /* bozuk kayıt → atla */ }
+      }
+      bekleyenCekim = Math.round(bekleyenCekim * 100) / 100;
+
+      const toplam = Math.round((Number(k.bakiye) || 0) * 100) / 100;
+      return json({
+        ok: true,
+        uid: k.uid,
+        bakiye: Math.round((toplam - bekleyenCekim) * 100) / 100,
+        toplam: toplam,
+        bekleyenCekim: bekleyenCekim
+      }, 200, headers);
     }
 
     return json({ ok: false, error: "Bilinmeyen uç nokta" }, 404, headers);

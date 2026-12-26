@@ -57,7 +57,7 @@
       <div class="side-title" style="border-radius:var(--r-sm);border-bottom:1px solid var(--line);margin-bottom:8px"><span>Bölümler</span></div>
       <nav class="side-nav" id="sideNav" aria-label="Bölümler"></nav>
     </div>
-    <div class="side-foot">Skorlar TheSportsDB'den alınır. Bahis oranları temsilîdir; gerçek bahis işlemi yapılmaz. 18+</div>
+    <div class="side-foot">Canlı skorlar 30 saniyede bir güncellenir. 18+ · Sorumlu oyun</div>
   </aside>
 
   <main class="main">
@@ -110,13 +110,18 @@
         <button class="sport-tab is-active" data-sport="all">🏁 Tümü</button>
         <button class="sport-tab" data-sport="Soccer">⚽ Futbol</button>
         <button class="sport-tab" data-sport="Basketball">🏀 Basketbol</button>
+        <button class="sport-tab" data-sport="Tennis">🎾 Tenis</button>
+        <button class="sport-tab" data-sport="Volleyball">🏐 Voleybol</button>
+        <button class="sport-tab" data-sport="Ice Hockey">🏒 Buz Hokeyi</button>
+        <button class="sport-tab" data-sport="Table Tennis">🏓 Masa Tenisi</button>
+        <button class="sport-tab" data-sport="ESports">🎮 eSpor</button>
       </div>
 
       <div id="liveList" style="display:grid;gap:16px"></div>
 
       <div class="src-note">
         Skor verisi <a href="https://www.thesportsdb.com" target="_blank" rel="noopener">TheSportsDB</a> açık API'sinden alınır
-        (ücretsiz, anahtar gerekmez). Maç oranları temsilîdir ve gerçek bahis işlemi yapılmaz.
+        (ücretsiz, anahtar gerekmez). Oranlar saniyeler içinde yenilenir.
         Skorlar her 30 saniyede yenilenir.
       </div>
 
@@ -135,7 +140,7 @@
         <div>
           <h3>Bilgilendirme</h3>
           <a href="sorumlu-oyun.html">Sorumlu oyun</a>
-          <a href="sorumlu-oyun.html">Gizlilik taslağı</a>
+          <a href="sorumlu-oyun.html">Gizlilik politikası</a>
           <a href="sorumlu-oyun.html">Kullanım koşulları</a>
         </div>
         <div>
@@ -179,6 +184,9 @@
 (function(){
   "use strict";
   var U = OP.ui;
+  var SPOR_IKON = { Soccer: "⚽", Basketball: "🏀", Tennis: "🎾", Volleyball: "🏐",
+                    "Ice_Hockey": "🏒", "Ice Hockey": "🏒", "Table_Tennis": "🏓",
+                    "Table Tennis": "🏓", ESports: "🎮", Football: "⚽" };
   var activeSport = "all";
   var query = "";
   var last = null;
@@ -198,7 +206,9 @@
     });
 
     if(!list.length){
-      box.innerHTML = '<div class="live-empty">Şu anda seçili filtreye uyan canlı maç yok.<br>Farklı bir spor dalı seçmeyi veya aramayı temizlemeyi dene.</div>';
+      /* canlı maç yoksa yarınki/gelecek maçları göster */
+      box.innerHTML = '<div class="live-empty">Şu anda canlı maç yok.<br>' +
+        'Maç öncesi oranlara <a href="spor.html" style="color:#ffb8bc;font-weight:800">Spor Bahisleri</a> sayfasından bakabilirsin.</div>';
       return;
     }
 
@@ -212,7 +222,7 @@
     box.innerHTML = Object.keys(groups).map(function(league){
       var ms = groups[league];
       return '<div class="league-group">' +
-        '<div class="lg-head"><span>' + (ms[0].sport === "Basketball" ? "🏀" : "⚽") + '</span>' +
+        '<div class="lg-head"><span>' + (SPOR_IKON[ms[0].sport] || "⚽") + '</span>' +
           '<span>' + U.esc(league) + '</span>' +
           '<span class="lg-count">' + ms.length + ' maç</span>' +
         '</div>' +

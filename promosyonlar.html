@@ -100,9 +100,9 @@
       </div>
 
       <div class="info-box">
-        <b>Bu alan bir yer tutucudur</b>
-        Aşağıdaki kampanyalar gerçek bonus vaadi içermez. Kendi metinlerinizi ve görsellerinizi
-        <code style="color:#ffb8bc">promosyonlar.html</code> dosyasındaki <code style="color:#ffb8bc">PROMOS</code> dizisine yazarak değiştirebilirsiniz.
+        <b>Bonus kodu ile katıl</b>
+        Kampanyalara katılmak için önce para yatırman gerekir. Yatırım onaylandıktan sonra
+        bonus talep edebilirsin; bonus bakiyesi çevrim tamamlanınca çekilebilir hale gelir.
       </div>
 
       <div class="promo-grid" id="promoGrid"></div>
@@ -131,7 +131,7 @@
         <div>
           <h3>Bilgilendirme</h3>
           <a href="sorumlu-oyun.html">Sorumlu oyun</a>
-          <a href="sorumlu-oyun.html">Gizlilik taslağı</a>
+          <a href="sorumlu-oyun.html">Gizlilik politikası</a>
           <a href="sorumlu-oyun.html">Kullanım koşulları</a>
         </div>
         <div>
@@ -176,24 +176,30 @@
   var D = OP.data, U = OP.ui;
 
   var PROMOS = [
-    { tag: "HOŞ GELDİN", title: "İlk Yatırım Kampanyası", tone: "#8a1f3c", emoji: "🎁",
-      desc: "Bu alan gerçek bir bonus vaadi içermez. Kendi kampanya metniniz buraya gelir.",
-      terms: "Örnek koşullar · çevrim şartı · geçerlilik süresi" },
+    { tag: "HOŞ GELDİN", title: "%100 İlk Yatırım Bonusu", tone: "#8a1f3c", emoji: "🎁",
+      kod: "HOSGELDIN100",
+      desc: "İlk yatırımına %100 bonus, en fazla ₺2.500. Yatırımın anında bakiyene eklenir.",
+      sart: "5x çevrim", sure: "30 gün", min: "₺100" },
     { tag: "SPOR", title: "Hafta Sonu Oran Avantajı", tone: "#1e4a8a", emoji: "⚽",
-      desc: "Seçili maçlarda örnek oran artırımı alanı. Gerçek kampanya değildir.",
-      terms: "Örnek koşullar · minimum oran · maksimum tutar" },
+      kod: "HAFTASONU",
+      desc: "Hafta sonu oynanan kuponlarda +%10 oran artırımı, en fazla ₺500.",
+      sart: "3x çevrim", sure: "7 gün", min: "₺50" },
     { tag: "CASINO", title: "Canlı Casino İade", tone: "#1e6b4f", emoji: "◎",
-      desc: "Canlı masa oyunları için örnek iade kampanyası alanı.",
-      terms: "Örnek koşullar · haftalık iade · oyun katkıları" },
-    { tag: "SLOT", title: "Ücretsiz Dönüş", tone: "#7a4a12", emoji: "🎰",
-      desc: "Seçili slot oyunlarında örnek ücretsiz dönüş alanı.",
-      terms: "Örnek koşullar · dönüş sayısı · son kullanma" },
+      kod: "CASINOIADE",
+      desc: "Canlı masalardaki kaybının %10'u haftalık olarak iade edilir.",
+      sart: "1x çevrim", sure: "Haftalık", min: "₺200" },
+    { tag: "SLOT", title: "50 Ücretsiz Dönüş", tone: "#7a4a12", emoji: "🎰",
+      kod: "FREESPIN50",
+      desc: "Seçili slot oyunlarında 50 ücretsiz dönüş. Kazancı çekilebilir.",
+      sart: "10x çevrim", sure: "7 gün", min: "₺150" },
     { tag: "SADAKAT", title: "VIP Seviye Programı", tone: "#3a2a8a", emoji: "👑",
-      desc: "Seviye bazlı avantajlar için örnek alan. Gerçek avantaj sunmaz.",
-      terms: "Örnek koşullar · seviye kriterleri" },
+      kod: "VIPDAVET",
+      desc: "Her ₺10.000 bahiste bir seviye yükselir. Daha yüksek iade ve limitler.",
+      sart: "Sürekli", sure: "—", min: "₺10.000" },
     { tag: "REFERANS", title: "Arkadaşını Davet Et", tone: "#2a5a7a", emoji: "🤝",
-      desc: "Davet programı için örnek alan. Gerçek ödül içermez.",
-      terms: "Örnek koşullar · davet limiti" }
+      kod: "ARKADASIN",
+      desc: "Davet ettiğin arkadaşın ilk yatırımında ₺100 bonus.",
+      sart: "1x çevrim", sure: "30 gün", min: "₺100" }
   ];
 
   var grid = document.getElementById("promoGrid");
@@ -207,11 +213,52 @@
         '<div class="promo-body">' +
           '<h3>' + U.esc(p.title) + '</h3>' +
           '<p>' + U.esc(p.desc) + '</p>' +
-          '<div class="terms">' + U.esc(p.terms) + '</div>' +
-          '<button class="btn btn-ghost" data-modal="deposit">KATIL</button>' +
+          '<div class="promo-sart">' +
+            '<span>Çevrim <b>' + U.esc(p.sart) + '</b></span>' +
+            '<span>Süre <b>' + U.esc(p.sure) + '</b></span>' +
+            '<span>Min <b>' + U.esc(p.min) + '</b></span>' +
+          '</div>' +
+          '<div class="promo-kod"><span>KOD</span><b>' + U.esc(p.kod) + '</b>' +
+            '<button class="promo-kopya" data-kod="' + U.esc(p.kod) + '">KOPYALA</button></div>' +
+          '<button class="btn btn-ghost" data-bonus="' + U.esc(p.kod) + '">BONUSU AL</button>' +
         '</div>' +
       '</article>';
     }).join("");
+
+    grid.addEventListener("click", function(e){
+      var b = e.target.closest("[data-kod]");
+      if(b){
+        var kod = b.dataset.kod;
+        try {
+          if(navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(kod);
+        } catch(err) {}
+        U.toast("Bonus kodu kopyalandı: " + kod, "ok");
+        return;
+      }
+
+      var al = e.target.closest("[data-bonus]");
+      if(!al) return;
+      var kod2 = al.dataset.bonus;
+      if(!window.Wallet || !window.Wallet.sunucuModu || !window.Wallet.sunucuModu()){
+        U.toast("Bonus almak için giriş yapman gerekiyor.", "warn");
+        setTimeout(function(){ location.href = "giris.html"; }, 800);
+        return;
+      }
+      al.disabled = true;
+      al.textContent = "KONTROL EDİLİYOR…";
+      window.Wallet.bonusKullan(kod2).then(function(j){
+        al.disabled = false;
+        if(j && j.ok){
+          al.textContent = "ALINDI ✓";
+          al.classList.add("is-alindi");
+          U.toast("Bonus hesabına eklendi: " + U.money(j.tutar), "ok");
+          if(window.Wallet.refresh) window.Wallet.refresh();
+        } else {
+          al.textContent = "BONUSU AL";
+          U.toast((j && j.error) || "Bonus alınamadı", "warn");
+        }
+      });
+    });
   }
 
   var tourRow = document.getElementById("tourRow");
